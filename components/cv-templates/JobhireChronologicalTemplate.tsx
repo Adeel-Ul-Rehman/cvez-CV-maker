@@ -100,7 +100,7 @@ export const JobhireChronologicalTemplate: React.FC<TemplateProps> = ({ data, co
         <div style={{ flex: 1 }}>
           <h1
             style={{
-              margin: '0 0 6px 0',
+              margin: (basics.headline || (basics as any).title) ? '0 0 2px 0' : '0 0 6px 0',
               fontSize: '22pt',
               fontWeight: 'bold',
               color: primaryColor,
@@ -110,6 +110,18 @@ export const JobhireChronologicalTemplate: React.FC<TemplateProps> = ({ data, co
           >
             {basics.fullName}
           </h1>
+          {(basics.headline || (basics as any).title) && (
+            <div
+              style={{
+                fontSize: '10.5pt',
+                fontWeight: 600,
+                color: '#374151',
+                marginBottom: '5px',
+              }}
+            >
+              {basics.headline || (basics as any).title}
+            </div>
+          )}
 
         {contactParts.length > 0 && (
           <div

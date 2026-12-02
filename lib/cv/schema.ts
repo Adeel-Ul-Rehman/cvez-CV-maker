@@ -163,6 +163,8 @@ export type CvSection = z.infer<typeof cvSectionSchema>;
 
 export const cvBasicsSchema = z.object({
   fullName: z.string().min(1, 'Full name is required').max(100),
+  headline: z.string().max(160).optional().nullable().or(z.literal('')),
+  title: z.string().max(160).optional().nullable().or(z.literal('')),
   email: z.string().email('Invalid email address').optional().nullable().or(z.literal('')),
   phone: z.string().max(30).optional().nullable(),
   location: z.string().max(100).optional().nullable(),
@@ -247,6 +249,7 @@ export function emptyCvData(fullName?: string): CvData {
   return {
     basics: {
       fullName: (fullName && fullName.trim()) || 'Your Name',
+      headline: '',
       email: '',
       phone: '',
       location: '',

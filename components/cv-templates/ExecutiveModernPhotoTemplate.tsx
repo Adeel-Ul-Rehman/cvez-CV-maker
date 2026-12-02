@@ -10,8 +10,8 @@ import { formatDateRange } from '@/lib/renderer/styles';
 export const ExecutiveModernPhotoTemplate: React.FC<TemplateProps> = ({ data, config }) => {
   const { basics, sections } = data;
   const primaryColor = config.primaryColor || '#0070C0';
-  const showPhoto = config.showPhoto !== false;
-  const photoUrl = basics.photoUrl || '/photo-test.jpg';
+  const showPhoto = config.showPhoto !== false && Boolean(basics.photoUrl);
+  const photoUrl = basics.photoUrl || '';
 
   const visibleSections = (sections || []).filter(
     (s: any) => s.visible !== false && Array.isArray(s.items) && s.items.length > 0
@@ -52,9 +52,7 @@ export const ExecutiveModernPhotoTemplate: React.FC<TemplateProps> = ({ data, co
   const remainingSections = visibleSections.filter((s: any) => !handledIds.has(s.id));
 
   const candidateTitle =
-    (basics as any).title ||
-    (experienceSection?.items?.[0] as any)?.role ||
-    'Senior Software Engineer';
+    basics.headline || (basics as any).title || '';
 
   return (
     <div
@@ -97,40 +95,44 @@ export const ExecutiveModernPhotoTemplate: React.FC<TemplateProps> = ({ data, co
               letterSpacing: '-0.3px',
             }}
           >
-            {basics.fullName || 'Alex Morgan'}
+            {basics.fullName || ''}
           </h1>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              gap: '12px',
-              flexWrap: 'wrap',
-              marginBottom: '3px',
-            }}
-          >
-            <span
+          {(candidateTitle || basics.location) && (
+            <div
               style={{
-                fontSize: '11pt',
-                fontWeight: 600,
-                color: '#1a1a1a',
-                fontFamily: "'Times New Roman', Times, serif",
+                display: 'flex',
+                alignItems: 'baseline',
+                gap: '12px',
+                flexWrap: 'wrap',
+                marginBottom: '3px',
               }}
             >
-              {candidateTitle}
-            </span>
-            {basics.location && (
-              <span
-                style={{
-                  fontSize: '9.5pt',
-                  color: '#4a4a4a',
-                  fontFamily: "'Times New Roman', Times, serif",
-                }}
-              >
-                {basics.location}
-              </span>
-            )}
-          </div>
+              {candidateTitle && (
+                <span
+                  style={{
+                    fontSize: '11pt',
+                    fontWeight: 600,
+                    color: '#1a1a1a',
+                    fontFamily: "'Times New Roman', Times, serif",
+                  }}
+                >
+                  {candidateTitle}
+                </span>
+              )}
+              {basics.location && (
+                <span
+                  style={{
+                    fontSize: '9.5pt',
+                    color: '#4a4a4a',
+                    fontFamily: "'Times New Roman', Times, serif",
+                  }}
+                >
+                  {basics.location}
+                </span>
+              )}
+            </div>
+          )}
 
           <div
             style={{
@@ -160,7 +162,7 @@ export const ExecutiveModernPhotoTemplate: React.FC<TemplateProps> = ({ data, co
           </div>
         </div>
 
-        {showPhoto && (
+        {showPhoto && photoUrl && (
           <div
             style={{
               width: '28mm',

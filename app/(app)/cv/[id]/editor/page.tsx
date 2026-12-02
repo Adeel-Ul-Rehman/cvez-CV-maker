@@ -27,6 +27,7 @@ import { TemplateRecommendModal } from '@/components/features/ai/template-recomm
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient, triggerBlobDownload } from '@/lib/api-client';
 import { compressImageTo100KB } from '@/lib/image-compressor';
+import { templateSupportsPhoto, getTemplate } from '@/templates/registry';
 import {
   DndContext,
   closestCenter,
@@ -289,11 +290,13 @@ export default function CvEditorPage() {
   // Core CV document state
   const [title, setTitle] = useState('');
   const [templateKey, setTemplateKey] = useState('jobhire-chronological');
+  const [supportsPhoto, setSupportsPhoto] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [publicSlug, setPublicSlug] = useState<string | null>(null);
 
   const [basics, setBasics] = useState<any>({
     fullName: '',
+    headline: '',
     email: '',
     phone: '',
     location: '',
@@ -364,10 +367,20 @@ export default function CvEditorPage() {
           const cv = res.data.cv;
           setTitle(cv.title || 'Untitled CV');
           setTemplateKey(cv.template_key);
+          setSupportsPhoto(
+            cv.supportsPhoto !== undefined
+              ? Boolean(cv.supportsPhoto)
+              : templateSupportsPhoto(cv.template_key)
+          );
           setIsPublic(Boolean(cv.is_public));
           setPublicSlug(cv.public_slug || null);
 
-          if (cv.data?.basics) setBasics(cv.data.basics);
+          if (cv.data?.basics) {
+            setBasics({
+              ...cv.data.basics,
+              headline: cv.data.basics.headline || cv.data.basics.title || '',
+            });
+          }
           if (cv.data?.sections) setSections(cv.data.sections);
           if (cv.config) setConfig(cv.config);
 
@@ -1043,6 +1056,12 @@ export default function CvEditorPage() {
                       onChange={(e) => handleBasicsChange('fullName', e.target.value)}
                     />
                     <Input
+                      label="Job Title / Headline"
+                      placeholder="e.g. Full Stack Developer | Product Designer"
+                      value={basics.headline || ''}
+                      onChange={(e) => handleBasicsChange('headline', e.target.value)}
+                    />
+                    <Input
                       label="Email"
                       value={basics.email || ''}
                       onChange={(e) => handleBasicsChange('email', e.target.value)}
@@ -1066,6 +1085,7 @@ export default function CvEditorPage() {
                       label="LinkedIn Profile"
                       value={basics.linkedin || ''}
                       onChange={(e) => handleBasicsChange('linkedin', e.target.value)}
+                      className="sm:col-span-2"
                     />
                   </div>
 
@@ -1090,7 +1110,8 @@ export default function CvEditorPage() {
                   </div>
                 </div>
 
-                {/* Profile Photo Upload & Positioning Card */}
+                {/* Profile Photo Upload & Positioning Card (Only for Photo Templates) */}
+                {supportsPhoto && (
                 <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -1241,6 +1262,7 @@ export default function CvEditorPage() {
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Draggable Sections */}
                 <DndContext
@@ -2072,7 +2094,8 @@ export default function CvEditorPage() {
                     </div>
                   </div>
 
-                  {/* Photo Styling Controls */}
+                  {/* Photo Styling Controls (Only for Photo Templates) */}
+                  {supportsPhoto && (
                   <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
@@ -2137,6 +2160,7 @@ export default function CvEditorPage() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Page Size Radio */}
                   <div className="space-y-2">
@@ -2504,9 +2528,17 @@ export default function CvEditorPage() {
         isOpen={templateModalOpen}
         onClose={() => setTemplateModalOpen(false)}
         onSelectTemplate={(key) => {
+          const nextSupportsPhoto = templateSupportsPhoto(key);
+          const nextConfig = {
+            ...config,
+            showPhoto: nextSupportsPhoto,
+          };
           setTemplateKey(key);
-          triggerAutosave(undefined, key, undefined, undefined, undefined);
-          toastSuccess(`Switched to template: ${key}`);
+          setSupportsPhoto(nextSupportsPhoto);
+          setConfig(nextConfig);
+          triggerAutosave(undefined, key, undefined, undefined, nextConfig);
+          const tplName = getTemplate(key)?.name || key;
+          toastSuccess(`Switched to template: ${tplName}`);
         }}
       />
 

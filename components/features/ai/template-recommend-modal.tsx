@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
 import { Sparkles, Check, ArrowRight } from 'lucide-react';
+import { getTemplate } from '@/templates/registry';
 
 interface Recommendation {
   templateKey: string;
@@ -64,18 +65,7 @@ export function TemplateRecommendModal({
   };
 
   const getTemplateFriendlyName = (key: string) => {
-    switch (key) {
-      case 'adeel-signature':
-        return 'Adeel Ul Rehman Signature';
-      case 'europass':
-        return 'Europass CV';
-      case 'jobhire-chronological':
-        return 'JobHire Chronological';
-      case 'jobhire-creative':
-        return 'JobHire Creative Modern';
-      default:
-        return key;
-    }
+    return getTemplate(key)?.name || key;
   };
 
   return (

@@ -189,7 +189,7 @@ export const JobhireCreativeTemplate: React.FC<TemplateProps> = ({ data, config 
         <div>
           <h1
             style={{
-              margin: '0 0 6px 0',
+              margin: (basics.headline || (basics as any).title) ? '0 0 2px 0' : '0 0 6px 0',
               fontSize: '24pt',
               fontWeight: 'bold',
               color: primaryColor,
@@ -198,6 +198,18 @@ export const JobhireCreativeTemplate: React.FC<TemplateProps> = ({ data, config 
           >
             {basics.fullName}
           </h1>
+          {(basics.headline || (basics as any).title) && (
+            <div
+              style={{
+                fontSize: '11pt',
+                fontWeight: 600,
+                color: '#374151',
+                marginBottom: '6px',
+              }}
+            >
+              {basics.headline || (basics as any).title}
+            </div>
+          )}
 
           {basics.summary && (
             <div

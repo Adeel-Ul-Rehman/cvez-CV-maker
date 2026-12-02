@@ -9,15 +9,17 @@ import { Badge } from '@/components/ui/badge';
 import { TemplateRecommendModal } from '@/components/features/ai/template-recommend-modal';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
-import { Sparkles, ArrowRight, Check } from 'lucide-react';
+import { Sparkles, ArrowRight, Check, Camera, FileText } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
 import { Spinner } from '@/components/ui/spinner';
+import { templateSupportsPhoto } from '@/templates/registry';
 
 interface TemplateOption {
   key: string;
   name: string;
   category: string;
   ats: boolean;
+  supportsPhoto: boolean;
   description: string;
   sampleUrl: string;
 }
@@ -28,6 +30,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'Adeel Ul Rehman Signature',
     category: 'Signature',
     ats: true,
+    supportsPhoto: false,
     description: 'Official single-column layout with deep navy headers and structured projects.',
     sampleUrl: '/api/templates/adeel-signature/sample-preview',
   },
@@ -36,6 +39,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'Executive Modern Photo',
     category: 'Modern',
     ats: false,
+    supportsPhoto: true,
     description: 'Two-column format with candidate photo, cobalt blue accents, and typography.',
     sampleUrl: '/api/templates/executive-modern-photo/sample-preview',
   },
@@ -44,6 +48,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'Creative Profile Two-Column',
     category: 'Creative',
     ats: false,
+    supportsPhoto: true,
     description: 'Vibrant layout with emerald green accents (#00B050), photo sidebar, and diamond bullets.',
     sampleUrl: '/api/templates/creative-profile/sample-preview',
   },
@@ -52,6 +57,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'Teal Minimalist Professional',
     category: 'Modern',
     ats: true,
+    supportsPhoto: false,
     description: 'Clean UK/EU layout with petrol blue accents (#156082) and timeline work history.',
     sampleUrl: '/api/templates/teal-minimalist/sample-preview',
   },
@@ -60,6 +66,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'Navy Executive Sidebar',
     category: 'Executive',
     ats: false,
+    supportsPhoto: false,
     description: 'Solid deep navy sidebar (#003060), crisp white typography, and executive focus.',
     sampleUrl: '/api/templates/navy-executive-sidebar/sample-preview',
   },
@@ -68,6 +75,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'Europass CV',
     category: 'EU Standard',
     ats: true,
+    supportsPhoto: true,
     description: 'Structured EU format with timeline milestones and photo support.',
     sampleUrl: '/api/templates/europass/sample-preview',
   },
@@ -76,6 +84,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'JobHire Chronological',
     category: 'ATS Friendly',
     ats: true,
+    supportsPhoto: false,
     description: 'Single-column chronological layout engineered for 100% ATS readability.',
     sampleUrl: '/api/templates/jobhire-chronological/sample-preview',
   },
@@ -84,6 +93,7 @@ const DEFAULT_TEMPLATES: TemplateOption[] = [
     name: 'JobHire Creative Modern',
     category: 'Creative',
     ats: false,
+    supportsPhoto: true,
     description: 'Modern two-column design with sidebar metrics and distinctive typography.',
     sampleUrl: '/api/templates/jobhire-creative/sample-preview',
   },
@@ -100,6 +110,7 @@ function NewCvForm() {
     preselectedTemplate || 'adeel-signature'
   );
   const [cvTitle, setCvTitle] = useState('My CV');
+  const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
   const [loading, setLoading] = useState(false);
   const [recommendModalOpen, setRecommendModalOpen] = useState(false);
 
@@ -115,6 +126,10 @@ function NewCvForm() {
               name: t.name,
               category: t.category,
               ats: t.isAts,
+              supportsPhoto:
+                t.supportsPhoto !== undefined
+                  ? Boolean(t.supportsPhoto)
+                  : templateSupportsPhoto(t.key),
               description: t.description,
               sampleUrl: t.sampleUrl,
             }));
@@ -186,17 +201,47 @@ function NewCvForm() {
       <form onSubmit={handleCreate} className="space-y-6 sm:space-y-8">
         {/* Step 1: Template Selection (2 columns on mobile, 3 on md) */}
         <div className="space-y-3 sm:space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="flex items-center justify-center h-6 w-6 rounded-full bg-primary-600 text-white font-bold text-xs">
-              1
-            </span>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-              Select Your Template
-            </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="flex items-center justify-center h-6 w-6 rounded-full bg-primary-600 text-white font-bold text-xs">
+                1
+              </span>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                Select Your Template
+              </h2>
+            </div>
+
+            {/* Category filter pills: All vs With Photo vs Without Photo */}
+            <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl self-start sm:self-auto">
+              {[
+                { key: 'all', label: 'All' },
+                { key: 'with-photo', label: 'With Photo' },
+                { key: 'no-photo', label: 'No Photo' },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setPhotoFilter(opt.key as any)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-colors ${
+                    photoFilter === opt.key
+                      ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
-            {templateOptions.map((tpl) => {
+            {templateOptions
+              .filter((tpl) => {
+                if (photoFilter === 'with-photo') return tpl.supportsPhoto;
+                if (photoFilter === 'no-photo') return !tpl.supportsPhoto;
+                return true;
+              })
+              .map((tpl) => {
               const isSelected = selectedTemplate === tpl.key;
 
               return (
@@ -211,6 +256,27 @@ function NewCvForm() {
                 >
                   <div className="relative aspect-[1/1.38] w-full rounded-lg sm:rounded-xl overflow-hidden bg-white mb-2 sm:mb-3 border border-slate-100 dark:border-slate-800">
                     <TemplatePreviewFrame templateKey={tpl.key} />
+
+                    {/* Photo / No-Photo Category Pill */}
+                    <div className="absolute top-1.5 left-1.5 pointer-events-none">
+                      {tpl.supportsPhoto ? (
+                        <Badge
+                          variant="primary"
+                          className="bg-blue-600/90 text-white text-[9px] sm:text-[10px] px-1.5 py-0.5 backdrop-blur-xs inline-flex items-center gap-0.5"
+                        >
+                          <Camera className="h-2.5 w-2.5" />
+                          <span>Photo</span>
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 text-[9px] sm:text-[10px] px-1.5 py-0.5 backdrop-blur-xs inline-flex items-center gap-0.5"
+                        >
+                          <FileText className="h-2.5 w-2.5" />
+                          <span>No Photo</span>
+                        </Badge>
+                      )}
+                    </div>
 
                     {isSelected && (
                       <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 h-6 w-6 sm:h-7 sm:w-7 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md">

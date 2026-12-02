@@ -23,6 +23,7 @@ import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
 import { compressImageTo100KB } from '@/lib/image-compressor';
+import { templateSupportsPhoto } from '@/templates/registry';
 import {
   User,
   Briefcase,
@@ -146,8 +147,11 @@ export default function CvWizardPage() {
 
   // CV Data State
   const [cvTitle, setCvTitle] = useState('');
+  const [templateKey, setTemplateKey] = useState('');
+  const [supportsPhoto, setSupportsPhoto] = useState(false);
   const [basics, setBasics] = useState({
     fullName: '',
+    headline: '',
     email: '',
     phone: '',
     location: '',
@@ -185,8 +189,18 @@ export default function CvWizardPage() {
         if (res.data?.cv) {
           const cv = res.data.cv;
           setCvTitle(cv.title || 'My CV');
+          setTemplateKey(cv.template_key || '');
+          setSupportsPhoto(
+            cv.supportsPhoto !== undefined
+              ? Boolean(cv.supportsPhoto)
+              : templateSupportsPhoto(cv.template_key)
+          );
           if (cv.data?.basics) {
-            setBasics((prev) => ({ ...prev, ...cv.data.basics }));
+            setBasics((prev) => ({
+              ...prev,
+              ...cv.data.basics,
+              headline: cv.data.basics.headline || cv.data.basics.title || '',
+            }));
           }
           if (cv.data?.sections) {
             const expSec = cv.data.sections.find((s: any) => s.type === 'experience');
@@ -470,7 +484,7 @@ export default function CvWizardPage() {
           }`}
         >
           <FileEdit className="h-4 w-4" />
-          <span>Edit Step ({currentStep}/8)</span>
+          <span>Edit Step ({currentStep}/{STEPS.length})</span>
         </button>
 
         <button
@@ -622,6 +636,12 @@ export default function CvWizardPage() {
                   onChange={(e) => setBasics({ ...basics, fullName: e.target.value })}
                 />
                 <Input
+                  label="Job Title / Professional Headline"
+                  placeholder="e.g. Full Stack Developer | Product Designer"
+                  value={basics.headline || ''}
+                  onChange={(e) => setBasics({ ...basics, headline: e.target.value })}
+                />
+                <Input
                   label="Email Address"
                   type="email"
                   placeholder="alex.morgan@example.com"
@@ -651,10 +671,12 @@ export default function CvWizardPage() {
                   placeholder="https://linkedin.com/in/alexmorgan"
                   value={basics.linkedin || ''}
                   onChange={(e) => setBasics({ ...basics, linkedin: e.target.value })}
+                  className="sm:col-span-2"
                 />
               </div>
 
-              {/* Profile Photo (Optional - Skip or Upload) */}
+              {/* Profile Photo (Only shown for templates that support a profile image) */}
+              {supportsPhoto && (
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -742,11 +764,12 @@ export default function CvWizardPage() {
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Add a professional headshot (up to 600 KB, auto-compressed to &lt; 100 KB) or skip this option if your template doesn&apos;t require it.
+                      Add a professional headshot (up to 600 KB, auto-compressed to &lt; 100 KB) for your chosen template.
                     </p>
                   </div>
                 </div>
               </div>
+              )}
 
               <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between">

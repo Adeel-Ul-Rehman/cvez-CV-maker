@@ -35,3 +35,12 @@ export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 export function getTemplate(key: string): TemplateDefinition | undefined {
   return TEMPLATES.find((template) => template.key === key);
 }
+
+/**
+ * Returns true if the template is designed with a profile picture slot.
+ */
+export function templateSupportsPhoto(key: string): boolean {
+  const tpl = getTemplate(key);
+  if (!tpl) return false;
+  return Boolean(tpl.defaultConfig?.showPhoto);
+}

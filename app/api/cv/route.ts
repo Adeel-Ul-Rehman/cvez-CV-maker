@@ -5,7 +5,7 @@ import { createCvSchema } from '@/lib/schemas/cv';
 import { cvConfigSchema, cvDataSchema, defaultConfigFor, emptyCvData } from '@/lib/cv/schema';
 import { MAX_CVS_PER_USER } from '@/lib/cv/limits';
 import { badRequest, forbidden, handleApiError, notFound } from '@/lib/errors';
-import { getTemplate } from '@/templates/registry';
+import { getTemplate, templateSupportsPhoto } from '@/templates/registry';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,11 +90,15 @@ export async function POST(req: NextRequest) {
 
       // 3. Prepare and validate config
       const defaultConf = defaultConfigFor(templateKey);
+      const supportsPhoto = templateSupportsPhoto(templateKey);
       const mergedConfig = {
         ...defaultConf,
         wizardCompleted: false,
         wizardStep: 1,
         ...(partialConfig || {}),
+        showPhoto: supportsPhoto
+          ? (partialConfig?.showPhoto ?? defaultConf.showPhoto)
+          : false,
       };
 
       const validatedConfig = cvConfigSchema.parse(mergedConfig);

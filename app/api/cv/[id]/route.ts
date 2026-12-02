@@ -6,9 +6,25 @@ import { cvConfigSchema, cvDataSchema } from '@/lib/cv/schema';
 import { snapshotCurrentVersion, pruneOldVersions } from '@/lib/cv/versions';
 import { generateUniquePublicSlug } from '@/lib/cv/slug';
 import { badRequest, handleApiError, notFound } from '@/lib/errors';
-import { getTemplate } from '@/templates/registry';
+import { getTemplate, templateSupportsPhoto } from '@/templates/registry';
 
 export const dynamic = 'force-dynamic';
+
+async function resolveSupportsPhoto(templateKey: string): Promise<boolean> {
+  const reg = getTemplate(templateKey);
+  if (reg) return Boolean(reg.defaultConfig?.showPhoto);
+  try {
+    const rows = await sql`
+      SELECT definition FROM templates WHERE template_key = ${templateKey} LIMIT 1;
+    `;
+    if (rows?.[0]?.definition?.defaultConfig?.showPhoto !== undefined) {
+      return Boolean(rows[0].definition.defaultConfig.showPhoto);
+    }
+  } catch {
+    // fallback
+  }
+  return false;
+}
 
 interface RouteParams {
   params: { id: string };
@@ -33,6 +49,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     }
 
     const cv = rows[0];
+    const supportsPhoto = await resolveSupportsPhoto(cv.template_key);
 
     const versionRows = await sql`
       SELECT COUNT(*) as count FROM cv_versions WHERE cv_id = ${cvId};
@@ -44,6 +61,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       data: {
         cv: {
           ...cv,
+          supportsPhoto,
           versionCount: count,
           version_count: count,
         },
@@ -109,13 +127,18 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       }
 
       // 3. Resolve merged config
+      const effectiveTemplateKey = templateKey || existing.template_key;
+      const supportsPhoto = templateSupportsPhoto(effectiveTemplateKey);
       let finalConfig = existing.config;
-      if (partialConfig) {
+      if (partialConfig || templateKey) {
         const currentConfig = existing.config || {};
         const merged = {
           ...currentConfig,
-          ...partialConfig,
+          ...(partialConfig || {}),
         };
+        if (!supportsPhoto) {
+          merged.showPhoto = false;
+        }
         finalConfig = cvConfigSchema.parse(merged);
       }
 

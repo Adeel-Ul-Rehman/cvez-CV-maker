@@ -42,9 +42,7 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
     getSection('awards') || getSection('custom', 'award');
 
   const candidateTitle =
-    (basics as any).title ||
-    (experienceSection?.items?.[0] as any)?.role ||
-    'Professional';
+    basics.headline || (basics as any).title || '';
 
   // Section Heading Component with custom accent styling
   const SectionHeader = ({ title }: { title: string }) => (
@@ -125,20 +123,22 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
               letterSpacing: '-0.3px',
             }}
           >
-            {basics.fullName || 'Candidate Name'}
+            {basics.fullName || ''}
           </h1>
 
-          <div
-            style={{
-              fontSize: '11pt',
-              fontWeight: 600,
-              color: primaryColor,
-              marginBottom: '4px',
-              fontFamily,
-            }}
-          >
-            {candidateTitle}
-          </div>
+          {candidateTitle && (
+            <div
+              style={{
+                fontSize: '11pt',
+                fontWeight: 600,
+                color: primaryColor,
+                marginBottom: '4px',
+                fontFamily,
+              }}
+            >
+              {candidateTitle}
+            </div>
+          )}
 
           {/* Contact row */}
           <div

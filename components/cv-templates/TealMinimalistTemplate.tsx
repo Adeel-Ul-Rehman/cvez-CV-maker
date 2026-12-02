@@ -32,6 +32,7 @@ export const TealMinimalistTemplate: React.FC<TemplateProps> = ({ data, config }
   const strengthsSection = getSection('strengths');
   const languagesSection = getSection('languages');
   const customSection = getSection('custom');
+  const candidateTitle = basics.headline || (basics as any).title || '';
 
   const SectionHeading = ({ title }: { title: string }) => (
     <div
@@ -73,7 +74,7 @@ export const TealMinimalistTemplate: React.FC<TemplateProps> = ({ data, config }
       <div style={{ marginBottom: '10px' }}>
         <h1
           style={{
-            margin: '0 0 6px 0',
+            margin: candidateTitle ? '0 0 2px 0' : '0 0 6px 0',
             fontSize: '24pt',
             fontWeight: 700,
             lineHeight: 1.15,
@@ -81,8 +82,22 @@ export const TealMinimalistTemplate: React.FC<TemplateProps> = ({ data, config }
             fontFamily,
           }}
         >
-          {basics.fullName || 'Candidate Name'}
+          {basics.fullName || ''}
         </h1>
+
+        {candidateTitle && (
+          <div
+            style={{
+              fontSize: '10.5pt',
+              fontWeight: 600,
+              color: '#333333',
+              marginBottom: '6px',
+              fontFamily,
+            }}
+          >
+            {candidateTitle}
+          </div>
+        )}
 
         {/* Contact info grid */}
         <div
@@ -315,7 +330,7 @@ export const TealMinimalistTemplate: React.FC<TemplateProps> = ({ data, config }
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', marginTop: '4px' }}>
           {strengthsSection && (
             <div>
-              <SectionHeading title="Strengths" />
+              <SectionHeading title={strengthsSection.title || 'Strengths'} />
               <div style={{ fontSize: '8.8pt', color: '#333333' }}>
                 {strengthsSection.items.slice(0, 3).map((item: any, idx: number) => (
                   <div key={idx} style={{ marginBottom: '2px' }}>
@@ -328,7 +343,7 @@ export const TealMinimalistTemplate: React.FC<TemplateProps> = ({ data, config }
           )}
           {languagesSection && (
             <div>
-              <SectionHeading title="Languages" />
+              <SectionHeading title={languagesSection.title || 'Languages'} />
               <div style={{ fontSize: '8.8pt', color: '#333333' }}>
                 {languagesSection.items.map((lang: any, idx: number) => (
                   <div key={idx} style={{ marginBottom: '2px' }}>

@@ -49,8 +49,7 @@ export const AdeelSignatureTemplate: React.FC<TemplateProps> = ({ data, config }
   const remainingSections = visibleSections.filter((s: any) => !handledIds.has(s.id));
 
   const candidateTitle =
-    (basics as any).title ||
-    'Full Stack Developer | AI/ML & Automation Enthusiast';
+    basics.headline || (basics as any).title || '';
 
   // Section Header Component with deep navy text and thin accent underline
   const SectionHeader = ({ title }: { title: string }) => (
@@ -111,20 +110,22 @@ export const AdeelSignatureTemplate: React.FC<TemplateProps> = ({ data, config }
             fontFamily,
           }}
         >
-          {basics.fullName || 'ADEEL UL REHMAN'}
+          {basics.fullName || ''}
         </h1>
 
-        <div
-          style={{
-            fontSize: '9.2pt',
-            fontWeight: 600,
-            color: '#333333',
-            marginBottom: '3px',
-            fontFamily,
-          }}
-        >
-          {candidateTitle}
-        </div>
+        {candidateTitle && (
+          <div
+            style={{
+              fontSize: '9.2pt',
+              fontWeight: 600,
+              color: '#333333',
+              marginBottom: '3px',
+              fontFamily,
+            }}
+          >
+            {candidateTitle}
+          </div>
+        )}
 
         {/* Contact info row */}
         <div
@@ -197,26 +198,41 @@ export const AdeelSignatureTemplate: React.FC<TemplateProps> = ({ data, config }
       {skillsSection && (
         <div>
           <SectionHeader title={skillsSection.title || 'TECHNICAL SKILLS'} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '8.2pt', lineHeight: 1.3 }}>
-            {skillsSection.items.map((sk: any, i: number) => {
-              const name = typeof sk === 'string' ? sk : sk.name;
-              // If skills are stored in categorized lines "Category: Item1, Item2"
-              const parts = name.split(':');
-              if (parts.length > 1) {
-                return (
-                  <div key={i}>
-                    <strong style={{ color: '#000000' }}>{parts[0]}:</strong>
-                    <span style={{ color: '#2b2b2b' }}>{parts.slice(1).join(':')}</span>
+          {(() => {
+            const categorized = skillsSection.items.filter((sk: any) =>
+              (typeof sk === 'string' ? sk : sk.name || '').includes(':')
+            );
+            const plain = skillsSection.items.filter(
+              (sk: any) => !(typeof sk === 'string' ? sk : sk.name || '').includes(':')
+            );
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '8.2pt', lineHeight: 1.3 }}>
+                {categorized.map((sk: any, i: number) => {
+                  const name = typeof sk === 'string' ? sk : sk.name;
+                  const parts = name.split(':');
+                  return (
+                    <div key={`cat-${i}`}>
+                      <strong style={{ color: '#000000' }}>{parts[0]}:</strong>
+                      <span style={{ color: '#2b2b2b' }}>{parts.slice(1).join(':')}</span>
+                    </div>
+                  );
+                })}
+                {plain.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px' }}>
+                    {plain.map((sk: any, i: number) => {
+                      const name = typeof sk === 'string' ? sk : sk.name;
+                      return (
+                        <span key={`plain-${i}`} style={{ color: '#2b2b2b' }}>
+                          • {name}
+                        </span>
+                      );
+                    })}
                   </div>
-                );
-              }
-              return (
-                <div key={i} style={{ display: 'inline' }}>
-                  <span style={{ color: '#2b2b2b' }}>• {name} </span>
-                </div>
-              );
-            })}
-          </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 

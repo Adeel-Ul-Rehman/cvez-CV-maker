@@ -46,11 +46,13 @@ export async function generateAdeelSignatureDocx(
     photoBuffer = await fetchImageBuffer(basics.photoUrl);
   }
 
+  const headlineText = (basics as any).headline || (basics as any).title || '';
+
   const nameParagraph = new Paragraph({
-    spacing: { after: 40 },
+    spacing: { after: headlineText ? 20 : 40 },
     children: [
       new TextRun({
-        text: basics.fullName.toUpperCase(),
+        text: (basics.fullName || '').toUpperCase(),
         bold: true,
         font: fontFamily,
         size: 38, // 19pt
@@ -58,6 +60,21 @@ export async function generateAdeelSignatureDocx(
       }),
     ],
   });
+
+  const headlineParagraph = headlineText
+    ? new Paragraph({
+        spacing: { after: 40 },
+        children: [
+          new TextRun({
+            text: headlineText,
+            bold: true,
+            font: fontFamily,
+            size: 20, // 10pt
+            color: '334155',
+          }),
+        ],
+      })
+    : null;
 
   const contactParts: string[] = [
     basics.location,
@@ -79,6 +96,8 @@ export async function generateAdeelSignatureDocx(
     ),
   });
 
+  const headerChildren = [nameParagraph, ...(headlineParagraph ? [headlineParagraph] : []), contactParagraph];
+
   if (photoBuffer) {
     const photoTable = new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
@@ -89,7 +108,7 @@ export async function generateAdeelSignatureDocx(
             new TableCell({
               width: { size: 80, type: WidthType.PERCENTAGE },
               borders: NO_TABLE_BORDERS,
-              children: [nameParagraph, contactParagraph],
+              children: headerChildren,
             }),
             new TableCell({
               width: { size: 20, type: WidthType.PERCENTAGE },
@@ -113,8 +132,7 @@ export async function generateAdeelSignatureDocx(
     });
     docChildren.push(photoTable);
   } else {
-    docChildren.push(nameParagraph);
-    docChildren.push(contactParagraph);
+    headerChildren.forEach((p) => docChildren.push(p));
   }
 
   // Header separator bar

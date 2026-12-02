@@ -20,8 +20,11 @@ import {
   Filter,
   CheckCircle,
   Layers,
+  Camera,
+  FileText,
 } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
+import { templateSupportsPhoto } from '@/templates/registry';
 
 interface TemplateItem {
   key: string;
@@ -29,6 +32,7 @@ interface TemplateItem {
   description: string;
   category: string;
   isAts: boolean;
+  supportsPhoto?: boolean;
   sampleUrl: string;
 }
 
@@ -40,6 +44,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
       'Official signature CV of Adeel Ul Rehman. High-density single-column format with deep navy headings (#1F3864) strictly on one page.',
     category: 'Modern',
     isAts: true,
+    supportsPhoto: false,
     sampleUrl: '/api/templates/adeel-signature/sample-preview',
   },
   {
@@ -49,6 +54,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
       'Distinctive two-column format with candidate photo, deep cobalt blue accents, and clean typography strictly on one page.',
     category: 'Modern',
     isAts: false,
+    supportsPhoto: true,
     sampleUrl: '/api/templates/executive-modern-photo/sample-preview',
   },
   {
@@ -58,6 +64,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
       'Vibrant two-column layout featuring emerald green accents (#00B050), photo profile sidebar, and diamond bullet points on one page.',
     category: 'Creative',
     isAts: false,
+    supportsPhoto: true,
     sampleUrl: '/api/templates/creative-profile/sample-preview',
   },
   {
@@ -67,6 +74,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
       'Clean modern UK/EU layout with petrol blue accents (#156082), prominent contact header, and timeline work history on one page.',
     category: 'Modern',
     isAts: true,
+    supportsPhoto: false,
     sampleUrl: '/api/templates/teal-minimalist/sample-preview',
   },
   {
@@ -76,6 +84,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
       'Executive CV layout with a solid deep navy sidebar (#003060), crisp white typography, and structured career experience.',
     category: 'Modern',
     isAts: false,
+    supportsPhoto: false,
     sampleUrl: '/api/templates/navy-executive-sidebar/sample-preview',
   },
   {
@@ -84,6 +93,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
     description: 'Official European Union standard with structured timeline and profile photo.',
     category: 'EU',
     isAts: true,
+    supportsPhoto: true,
     sampleUrl: '/api/templates/europass/sample-preview',
   },
   {
@@ -92,6 +102,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
     description: 'Classic single-column layout engineered for 100% ATS parser readability.',
     category: 'Classic',
     isAts: true,
+    supportsPhoto: false,
     sampleUrl: '/api/templates/jobhire-chronological/sample-preview',
   },
   {
@@ -100,6 +111,7 @@ const ALL_TEMPLATES: TemplateItem[] = [
     description: 'Distinctive two-column creative format with accent sidebar and skill ratings.',
     category: 'Creative',
     isAts: false,
+    supportsPhoto: true,
     sampleUrl: '/api/templates/jobhire-creative/sample-preview',
   },
 ];
@@ -110,6 +122,7 @@ export default function TemplatesPage() {
   const router = useRouter();
   const [templatesList, setTemplatesList] = useState<TemplateItem[]>(ALL_TEMPLATES);
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
   const [atsOnly, setAtsOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [aiSearching, setAiSearching] = useState(false);
@@ -161,6 +174,9 @@ export default function TemplatesPage() {
 
   // Filter templates
   const filteredTemplates = templatesList.filter((tpl) => {
+    const hasPhoto = tpl.supportsPhoto ?? templateSupportsPhoto(tpl.key);
+    if (photoFilter === 'with-photo' && !hasPhoto) return false;
+    if (photoFilter === 'no-photo' && hasPhoto) return false;
     if (atsOnly && !tpl.isAts) return false;
     if (selectedCategory !== 'All') {
       if (selectedCategory === 'ATS' && !tpl.isAts) return false;
@@ -259,6 +275,32 @@ export default function TemplatesPage() {
           >
             {atsOnly ? '✓ ATS Only' : 'ATS Only'}
           </button>
+          <button
+            type="button"
+            onClick={() =>
+              setPhotoFilter(photoFilter === 'with-photo' ? 'all' : 'with-photo')
+            }
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+              photoFilter === 'with-photo'
+                ? 'bg-blue-600 text-white font-semibold'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+            }`}
+          >
+            {photoFilter === 'with-photo' ? '✓ With Photo' : 'With Photo'}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setPhotoFilter(photoFilter === 'no-photo' ? 'all' : 'no-photo')
+            }
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+              photoFilter === 'no-photo'
+                ? 'bg-slate-700 text-white font-semibold'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+            }`}
+          >
+            {photoFilter === 'no-photo' ? '✓ No Photo' : 'No Photo'}
+          </button>
         </div>
       </div>
 
@@ -296,6 +338,33 @@ export default function TemplatesPage() {
             </div>
           </div>
 
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Photo Layout
+            </h4>
+            <div className="space-y-1.5">
+              {[
+                { key: 'all', label: 'All Templates' },
+                { key: 'with-photo', label: 'With Profile Photo' },
+                { key: 'no-photo', label: 'Without Photo (Text Only)' },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setPhotoFilter(opt.key as any)}
+                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-between cursor-pointer ${
+                    photoFilter === opt.key
+                      ? 'bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {photoFilter === opt.key && <CheckCircle className="h-3.5 w-3.5" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
             <Checkbox
               id="ats-filter"
@@ -318,6 +387,7 @@ export default function TemplatesPage() {
                 label: 'Reset Filters',
                 onClick: () => {
                   setSelectedCategory('All');
+                  setPhotoFilter('all');
                   setAtsOnly(false);
                   setAiRanking(null);
                 },
@@ -364,6 +434,23 @@ export default function TemplatesPage() {
                         >
                           {template.category}
                         </Badge>
+                        {(template.supportsPhoto ?? templateSupportsPhoto(template.key)) ? (
+                          <Badge
+                            variant="primary"
+                            className="bg-blue-600/90 text-white text-[9px] sm:text-[11px] px-1.5 py-0.5 backdrop-blur-xs inline-flex items-center gap-0.5"
+                          >
+                            <Camera className="h-2.5 w-2.5" />
+                            <span>Photo</span>
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 text-[9px] sm:text-[11px] px-1.5 py-0.5 backdrop-blur-xs inline-flex items-center gap-0.5"
+                          >
+                            <FileText className="h-2.5 w-2.5" />
+                            <span>No Photo</span>
+                          </Badge>
+                        )}
                         {template.isAts && (
                           <Badge
                             variant="success"

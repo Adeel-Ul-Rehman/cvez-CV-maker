@@ -15,6 +15,7 @@ export function getSampleDataForTemplate(templateKey: string): CvData {
     return {
       basics: {
         fullName: 'ADEEL UL REHMAN',
+        headline: 'Full Stack Developer | AI/ML & Automation Enthusiast',
         email: 'ajadeel229@gmail.com',
         phone: '0309 0005634',
         location: 'Lahore, Pakistan',
@@ -164,6 +165,7 @@ export function getSampleDataForTemplate(templateKey: string): CvData {
     return {
       basics: {
         fullName: 'Oliver Vance',
+        headline: 'UI/UX Designer & Frontend Developer',
         email: 'oliver.vance@example.com',
         phone: '+1 (555) 782-9410',
         location: 'Austin, TX, United States',
@@ -283,6 +285,7 @@ export function getSampleDataForTemplate(templateKey: string): CvData {
     return {
       basics: {
         fullName: 'Daniel Morgan',
+        headline: 'Operations & Client Support Specialist',
         email: 'daniel.morgan@example.co.uk',
         phone: '+44 7911 123456',
         location: 'Edinburgh, EH4 4AL, United Kingdom',
@@ -388,6 +391,7 @@ export function getSampleDataForTemplate(templateKey: string): CvData {
     return {
       basics: {
         fullName: 'EVELYN HARPER',
+        headline: 'Director of Strategic Operations',
         email: 'evelyn.harper@example.com',
         phone: '+1 (555) 349-8201',
         location: 'New York, NY, United States',
@@ -500,6 +504,7 @@ export function getSampleDataForTemplate(templateKey: string): CvData {
     return {
       basics: {
         fullName: 'Marcus Sterling',
+        headline: 'Lead Full Stack Engineer',
         email: 'marcus.sterling@example.com',
         phone: '+1 (555) 914-2309',
         location: 'San Francisco, CA, United States',
@@ -599,6 +604,7 @@ export function getSampleDataForTemplate(templateKey: string): CvData {
   return {
     basics: {
       fullName: 'Alexander Wright',
+      headline: 'Staff Software & Infrastructure Engineer',
       email: 'alexander.wright@example.com',
       phone: '+1 (555) 234-5678',
       location: 'San Francisco, CA',

@@ -34,10 +34,8 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
   const strengthsSection = getSection('strengths');
   const projectsSection = getSection('projects');
 
-  // Candidate photo fallback
-  const photoUrl =
-    basics.photoUrl ||
-    (config.showPhoto !== false ? '/samples/creative-profile-photo.jpg' : null);
+  const photoUrl = basics.photoUrl || null;
+  const candidateTitle = basics.headline || (basics as any).title || '';
 
   const SectionHeader = ({ title }: { title: string }) => (
     <div
@@ -172,10 +170,10 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
           </div>
         </div>
 
-        {/* HOBBIES / STRENGTHS in Left Column */}
+        {/* STRENGTHS in Left Column */}
         {strengthsSection && (
           <div style={{ marginTop: '4px' }}>
-            <SectionHeader title="STRENGTHS:" />
+            <SectionHeader title={`${strengthsSection.title || 'STRENGTHS'}:`} />
             <div style={{ fontSize: '8.5pt', lineHeight: 1.45, color: '#222222' }}>
               {strengthsSection.items.slice(0, 4).map((s: any, idx: number) => (
                 <div key={idx} style={{ marginBottom: '3px', display: 'flex', alignItems: 'flex-start' }}>
@@ -195,7 +193,7 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
         {/* LANGUAGES */}
         {languagesSection && (
           <div style={{ marginTop: '4px' }}>
-            <SectionHeader title="LANGUAGES:" />
+            <SectionHeader title={`${languagesSection.title || 'LANGUAGES'}:`} />
             <div style={{ fontSize: '8.8pt', lineHeight: 1.5, color: '#222222' }}>
               {languagesSection.items.map((l: any, idx: number) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', marginBottom: '2px' }}>
@@ -236,9 +234,9 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
               fontFamily,
             }}
           >
-            {basics.fullName || 'Candidate Name'}
+            {basics.fullName || ''}
           </h1>
-          {(basics as any).title && (
+          {candidateTitle && (
             <div
               style={{
                 fontSize: '10.5pt',
@@ -249,7 +247,7 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
                 marginTop: '3px',
               }}
             >
-              {(basics as any).title}
+              {candidateTitle}
             </div>
           )}
         </div>
@@ -257,7 +255,7 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
         {/* EDUCATION */}
         {educationSection && (
           <div>
-            <SectionHeader title="EDUCATION" />
+            <SectionHeader title={educationSection.title || 'EDUCATION'} />
             <div style={{ fontSize: '9pt', lineHeight: 1.45 }}>
               {educationSection.items.map((edu: any, idx: number) => (
                 <div key={idx} style={{ marginBottom: '4px', display: 'flex', alignItems: 'flex-start' }}>
@@ -291,7 +289,7 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
         {/* EXPERIENCE */}
         {experienceSection && (
           <div>
-            <SectionHeader title="EXPERIENCE" />
+            <SectionHeader title={experienceSection.title || 'EXPERIENCE'} />
             <div style={{ fontSize: '9pt', lineHeight: 1.45 }}>
               {experienceSection.items.map((exp: any, idx: number) => (
                 <div key={idx} style={{ marginBottom: '6px' }}>
@@ -337,7 +335,7 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
         {/* SKILLS */}
         {skillsSection && (
           <div>
-            <SectionHeader title="SKILLS" />
+            <SectionHeader title={skillsSection.title || 'SKILLS'} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px 10px', fontSize: '9pt' }}>
               {skillsSection.items.map((skill: any, idx: number) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center' }}>
@@ -357,7 +355,7 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
         {/* INTERESTS */}
         {interestsSection && (
           <div>
-            <SectionHeader title="INTERESTS" />
+            <SectionHeader title={interestsSection.title || 'INTERESTS'} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px 10px', fontSize: '9pt' }}>
               {interestsSection.items.map((item: any, idx: number) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center' }}>
@@ -376,7 +374,7 @@ export const CreativeProfileTemplate: React.FC<TemplateProps> = ({ data, config 
         {/* PROJECTS */}
         {projectsSection && (
           <div>
-            <SectionHeader title="PROJECTS" />
+            <SectionHeader title={projectsSection.title || 'PROJECTS'} />
             <div style={{ fontSize: '9pt', lineHeight: 1.45 }}>
               {projectsSection.items.slice(0, 3).map((proj: any, idx: number) => (
                 <div key={idx} style={{ marginBottom: '4px', display: 'flex', alignItems: 'flex-start' }}>

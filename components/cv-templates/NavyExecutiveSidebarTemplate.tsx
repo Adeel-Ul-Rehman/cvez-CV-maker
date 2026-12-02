@@ -34,13 +34,12 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
   const languagesSection = getSection('languages');
 
   // Split full name into first and last name if possible
-  const fullNameParts = (basics.fullName || 'FIRST NAME LAST NAME').trim().split(/\s+/);
-  const firstName = fullNameParts.length > 1 ? fullNameParts.slice(0, -1).join(' ') : fullNameParts[0];
+  const fullNameParts = (basics.fullName || '').trim().split(/\s+/).filter(Boolean);
+  const firstName = fullNameParts.length > 1 ? fullNameParts.slice(0, -1).join(' ') : (fullNameParts[0] || '');
   const lastName = fullNameParts.length > 1 ? fullNameParts[fullNameParts.length - 1] : '';
 
   const candidateTitle =
-    (basics as any).title ||
-    'YOUR JOB TITLE';
+    basics.headline || (basics as any).title || '';
 
   return (
     <div
@@ -155,7 +154,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                 fontFamily,
               }}
             >
-              EDUCATION
+              {educationSection.title || 'EDUCATION'}
             </div>
             <div style={{ fontSize: '8.8pt', lineHeight: 1.45, color: '#e2e8f0' }}>
               {educationSection.items.map((edu: any, idx: number) => (
@@ -190,7 +189,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                 fontFamily,
               }}
             >
-              SKILLS
+              {skillsSection.title || 'SKILLS'}
             </div>
             <div style={{ fontSize: '8.8pt', lineHeight: 1.5, color: '#e2e8f0' }}>
               {skillsSection.items.map((skill: any, idx: number) => (
@@ -217,7 +216,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                 fontFamily,
               }}
             >
-              LANGUAGES
+              {languagesSection.title || 'LANGUAGES'}
             </div>
             <div style={{ fontSize: '8.8pt', lineHeight: 1.45, color: '#e2e8f0' }}>
               {languagesSection.items.map((lang: any, idx: number) => (
@@ -275,19 +274,21 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
             </h1>
           )}
 
-          <div
-            style={{
-              fontSize: '12pt',
-              fontWeight: 700,
-              letterSpacing: '1.2px',
-              textTransform: 'uppercase',
-              color: primaryColor,
-              marginTop: '6px',
-              fontFamily,
-            }}
-          >
-            {candidateTitle}
-          </div>
+          {candidateTitle && (
+            <div
+              style={{
+                fontSize: '12pt',
+                fontWeight: 700,
+                letterSpacing: '1.2px',
+                textTransform: 'uppercase',
+                color: primaryColor,
+                marginTop: '6px',
+                fontFamily,
+              }}
+            >
+              {candidateTitle}
+            </div>
+          )}
         </div>
 
         {/* EXPERIENCE */}
@@ -306,7 +307,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                 fontFamily,
               }}
             >
-              EXPERIENCE
+              {experienceSection.title || 'EXPERIENCE'}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -380,7 +381,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                 fontFamily,
               }}
             >
-              PROJECTS
+              {projectsSection.title || 'PROJECTS'}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -414,7 +415,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                 fontFamily,
               }}
             >
-              KEY STRENGTHS
+              {strengthsSection.title || 'KEY STRENGTHS'}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px 14px', fontSize: '8.8pt' }}>
               {strengthsSection.items.slice(0, 4).map((s: any, idx: number) => (
