@@ -32,6 +32,8 @@ export const skillLevelEnum = z.enum(['beginner', 'intermediate', 'advanced', 'e
 export const skillItemSchema = z.object({
   name: z.string().min(1, 'Skill name is required').max(160),
   level: skillLevelEnum.optional().nullable(),
+  description: z.string().max(400).optional().nullable(),
+  category: z.string().max(80).optional().nullable(),
 });
 
 export const projectItemSchema = z.object({
@@ -91,10 +93,20 @@ export const awardItemSchema = z.object({
 // Discriminated Sections Schema
 // -------------------------------------------------------------
 
+export const sectionDisplayStyleEnum = z.enum([
+  'auto',
+  'tags',
+  'detailed',
+  'bullets',
+  'paragraph',
+]);
+export type SectionDisplayStyle = z.infer<typeof sectionDisplayStyleEnum>;
+
 const baseSectionSchema = {
   id: z.string().default(() => crypto.randomUUID()),
   title: z.string().min(1, 'Section title is required').max(80),
   visible: z.boolean().default(true),
+  displayStyle: sectionDisplayStyleEnum.optional().nullable(),
 };
 
 export const cvSectionSchema = z.discriminatedUnion('type', [
@@ -220,6 +232,7 @@ export const cvConfigSchema = z.object({
   primaryColor: z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Must be a valid hex color'),
   spacingScale: z.number().min(0.8).max(1.2),
   showPhoto: z.boolean().default(true),
+  showSkillLevels: z.boolean().optional(),
   photoPosition: z.enum(['left', 'center', 'right']).default('right').optional(),
   photoShape: z.enum(['square', 'rounded', 'circle']).default('rounded').optional(),
   lineHeight: z.number().min(1.0).max(2.2).default(1.45).optional(),

@@ -200,16 +200,28 @@ export const AdeelSignatureTemplate: React.FC<TemplateProps> = ({ data, config }
           <SectionHeader title={skillsSection.title || 'TECHNICAL SKILLS'} />
           {(() => {
             const categorized = skillsSection.items.filter((sk: any) =>
-              (typeof sk === 'string' ? sk : sk.name || '').includes(':')
+              (typeof sk === 'string' ? sk : sk.name || '').includes(':') ||
+              (typeof sk !== 'string' && Boolean(sk?.description?.trim()))
             );
             const plain = skillsSection.items.filter(
-              (sk: any) => !(typeof sk === 'string' ? sk : sk.name || '').includes(':')
+              (sk: any) =>
+                !(typeof sk === 'string' ? sk : sk.name || '').includes(':') &&
+                !(typeof sk !== 'string' && Boolean(sk?.description?.trim()))
             );
 
             return (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '8.2pt', lineHeight: 1.3 }}>
                 {categorized.map((sk: any, i: number) => {
                   const name = typeof sk === 'string' ? sk : sk.name;
+                  const desc = typeof sk === 'string' ? '' : (sk?.description || '').trim();
+                  if (desc) {
+                    return (
+                      <div key={`cat-${i}`}>
+                        <strong style={{ color: '#000000' }}>{name}:</strong>
+                        <span style={{ color: '#2b2b2b' }}> {desc}</span>
+                      </div>
+                    );
+                  }
                   const parts = name.split(':');
                   return (
                     <div key={`cat-${i}`}>

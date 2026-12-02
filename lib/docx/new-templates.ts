@@ -338,35 +338,80 @@ export async function generateAdeelSignatureDocx(
         }
       }
     } else if (section.type === 'skills') {
-      const skillRuns: TextRun[] = [];
       const items = section.items as any[];
-      items.forEach((item, idx) => {
-        skillRuns.push(
-          new TextRun({
-            text: item.name,
-            bold: true,
-            font: fontFamily,
-            size: 19,
-            color: '0F172A',
-          })
-        );
-        if (idx < items.length - 1) {
-          skillRuns.push(
+      const hasDesc = items.some((sk) => Boolean(sk?.description?.trim()));
+      const showLevels = (config as any).showSkillLevels !== false;
+      const ds = (section as any).displayStyle || 'auto';
+
+      if (ds === 'detailed' || ds === 'bullets' || (ds === 'auto' && hasDesc)) {
+        for (const item of items) {
+          const runs: TextRun[] = [
             new TextRun({
-              text: '   •   ',
+              text: `•  ${item.name}`,
+              bold: true,
               font: fontFamily,
               size: 19,
-              color: '94A3B8',
+              color: '0F172A',
+            }),
+          ];
+          if (showLevels && item.level) {
+            runs.push(
+              new TextRun({
+                text: ` (${item.level})`,
+                font: fontFamily,
+                size: 18,
+                color: '64748B',
+              })
+            );
+          }
+          if (item.description) {
+            runs.push(
+              new TextRun({
+                text: `: ${item.description}`,
+                font: fontFamily,
+                size: 19,
+                color: '334155',
+              })
+            );
+          }
+          docChildren.push(
+            new Paragraph({
+              spacing: { after: 35 },
+              indent: { left: convertMillimetersToTwip(4) },
+              children: runs,
             })
           );
         }
-      });
-      docChildren.push(
-        new Paragraph({
-          spacing: { before: 60, after: 120 },
-          children: skillRuns,
-        })
-      );
+      } else {
+        const skillRuns: TextRun[] = [];
+        items.forEach((item, idx) => {
+          skillRuns.push(
+            new TextRun({
+              text: `${item.name}${showLevels && item.level ? ` (${item.level})` : ''}`,
+              bold: true,
+              font: fontFamily,
+              size: 19,
+              color: '0F172A',
+            })
+          );
+          if (idx < items.length - 1) {
+            skillRuns.push(
+              new TextRun({
+                text: '   •   ',
+                font: fontFamily,
+                size: 19,
+                color: '94A3B8',
+              })
+            );
+          }
+        });
+        docChildren.push(
+          new Paragraph({
+            spacing: { before: 60, after: 120 },
+            children: skillRuns,
+          })
+        );
+      }
     } else if (section.type === 'projects') {
       for (const item of section.items as any[]) {
         const headerTable = new Table({

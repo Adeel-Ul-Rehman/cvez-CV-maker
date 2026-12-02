@@ -45,6 +45,7 @@ export function ImproveSummaryModal({
   }, [isOpen, cvContext?.headline, jobTitle]);
 
   const hasContext = Boolean(
+    cvContext?.templateName ||
     (cvContext?.experiences && cvContext.experiences.length > 0) ||
     (cvContext?.education && cvContext.education.length > 0) ||
     (cvContext?.skills && cvContext.skills.length > 0)
@@ -95,10 +96,17 @@ export function ImproveSummaryModal({
           <div className="flex items-center gap-2 p-2.5 rounded-xl bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800 text-xs text-primary-800 dark:text-primary-300">
             <Layers className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
             <span>
-              <strong>Smart CV Context active:</strong> AI will automatically synthesize your{' '}
-              {cvContext?.experiences?.length ? `${cvContext.experiences.length} experience(s)` : ''}
-              {cvContext?.education?.length ? `, ${cvContext.education.length} degree(s)` : ''}
-              {cvContext?.skills?.length ? `, ${cvContext.skills.length} skill(s)` : ''} into tailored summaries.
+              <strong>Smart CV Context active:</strong>{' '}
+              {cvContext?.templateName ? `Template "${cvContext.templateName}" · ` : ''}
+              AI synthesizes your{' '}
+              {[
+                cvContext?.experiences?.length ? `${cvContext.experiences.length} experience(s)` : '',
+                cvContext?.education?.length ? `${cvContext.education.length} degree(s)` : '',
+                cvContext?.skills?.length ? `${cvContext.skills.length} skill(s)` : '',
+              ]
+                .filter(Boolean)
+                .join(', ') || 'entered CV details'}{' '}
+              into tailored summaries.
             </span>
           </div>
         )}

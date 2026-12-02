@@ -24,6 +24,20 @@ import { optimizeForOnePage } from '@/lib/cv/one-page-optimizer';
 import { shareViaNativeSheet, sharePdfFileViaNativeSheet } from '@/lib/mobile-share';
 import { AtsCheckModal } from '@/components/features/ai/ats-check-modal';
 import { TemplateRecommendModal } from '@/components/features/ai/template-recommend-modal';
+import { PasteResumeModal, type ParsedResumePayload } from '@/components/features/ai/paste-resume-modal';
+import { SkillsSectionEditor, InterestsSectionEditor } from '@/components/features/cv/skills-interests-editors';
+import {
+  ExperienceSectionEditor,
+  EducationSectionEditor,
+  ProjectsSectionEditor,
+  CredentialsSectionEditor,
+  LanguagesSectionEditor,
+  StrengthsSectionEditor,
+  CustomSectionEditor,
+  ReferencesSectionEditor,
+} from '@/components/features/cv/structured-section-editors';
+import { buildCvContext } from '@/lib/ai/build-cv-context';
+import type { SectionDisplayStyle } from '@/lib/cv/schema';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient, triggerBlobDownload } from '@/lib/api-client';
 import { compressImageTo100KB } from '@/lib/image-compressor';
@@ -81,6 +95,7 @@ interface CvConfig {
   primaryColor: string;
   spacingScale: number;
   showPhoto: boolean;
+  showSkillLevels?: boolean;
   photoPosition?: 'left' | 'center' | 'right';
   photoShape?: 'square' | 'rounded' | 'circle';
   lineHeight?: number;
@@ -344,6 +359,7 @@ export default function CvEditorPage() {
   } | null>(null);
   const [atsModalOpen, setAtsModalOpen] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [pasteModalOpen, setPasteModalOpen] = useState(false);
 
   // Confirm delete section dialog
   const [sectionToDelete, setSectionToDelete] = useState<string | null>(null);
@@ -591,6 +607,70 @@ export default function CvEditorPage() {
     setConfig(updatedConfig);
     triggerAutosave(undefined, undefined, undefined, undefined, updatedConfig);
     toastSuccess('Layout Optimized for 1 Page', result.explanation);
+  };
+
+  // Apply AI-parsed resume text (Merge or Replace)
+  const handleApplyParsedResume = (parsed: ParsedResumePayload, mode: 'merge' | 'replace') => {
+    const nextBasics =
+      mode === 'replace'
+        ? {
+            ...basics,
+            fullName: parsed.basics.fullName || basics.fullName,
+            headline: parsed.basics.headline || '',
+            email: parsed.basics.email || '',
+            phone: parsed.basics.phone || '',
+            location: parsed.basics.location || '',
+            website: parsed.basics.website || '',
+            linkedin: parsed.basics.linkedin || '',
+            summary: parsed.basics.summary || '',
+          }
+        : {
+            ...basics,
+            fullName: basics.fullName && basics.fullName !== 'Your Name' ? basics.fullName : parsed.basics.fullName || basics.fullName,
+            headline: basics.headline || parsed.basics.headline || '',
+            email: basics.email || parsed.basics.email || '',
+            phone: basics.phone || parsed.basics.phone || '',
+            location: basics.location || parsed.basics.location || '',
+            website: basics.website || parsed.basics.website || '',
+            linkedin: basics.linkedin || parsed.basics.linkedin || '',
+            summary: basics.summary || parsed.basics.summary || '',
+          };
+
+    const mergeSec = (list: any[], type: string, defaultTitle: string, items: any[]) => {
+      if (!items || items.length === 0) return list;
+      const idx = list.findIndex((s) => s.type === type);
+      if (idx === -1) {
+        return [
+          ...list,
+          { id: `${type}-${Date.now()}`, type, title: defaultTitle, visible: true, items },
+        ];
+      }
+      const nextList = [...list];
+      if (mode === 'replace') {
+        nextList[idx] = { ...nextList[idx], items };
+      } else if (type === 'skills') {
+        const seen = new Set((nextList[idx].items || []).map((i: any) => (i.name || '').toLowerCase()));
+        const extra = items.filter((i: any) => !seen.has((i.name || '').toLowerCase()));
+        nextList[idx] = { ...nextList[idx], items: [...(nextList[idx].items || []), ...extra] };
+      } else {
+        nextList[idx] = { ...nextList[idx], items: [...(nextList[idx].items || []), ...items] };
+      }
+      return nextList;
+    };
+
+    let nextSecs = mode === 'replace' ? [] : [...sections];
+    nextSecs = mergeSec(nextSecs, 'experience', 'Work Experience', parsed.experience);
+    nextSecs = mergeSec(nextSecs, 'education', 'Education', parsed.education);
+    nextSecs = mergeSec(nextSecs, 'skills', 'Skills & Proficiencies', parsed.skills);
+    nextSecs = mergeSec(nextSecs, 'projects', 'Projects & Initiatives', parsed.projects);
+    nextSecs = mergeSec(nextSecs, 'certifications', 'Certifications', parsed.certifications);
+    nextSecs = mergeSec(nextSecs, 'languages', 'Languages', parsed.languages);
+    nextSecs = mergeSec(nextSecs, 'interests', 'Interests & Activities', parsed.interests);
+
+    setBasics(nextBasics);
+    setSections(nextSecs);
+    triggerAutosave(undefined, undefined, nextBasics, nextSecs, undefined);
+    toastSuccess(mode === 'replace' ? 'Replaced CV draft with extracted details' : 'Merged extracted resume details');
   };
 
   // Insert bullet from Library into target item
@@ -1045,9 +1125,21 @@ export default function CvEditorPage() {
               <div className="space-y-6">
                 {/* Personal Basics Card */}
                 <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Contact & Header Details
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Contact &amp; Header Details
+                    </h3>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPasteModalOpen(true)}
+                      leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
+                      className="text-xs h-7 px-2.5 border-primary-200 dark:border-primary-800 text-primary-700 dark:text-primary-300"
+                    >
+                      Paste Old CV (AI Auto-Fill)
+                    </Button>
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input
@@ -1286,615 +1378,170 @@ export default function CvEditorPage() {
                           canMoveUp={secIdx > 0}
                           canMoveDown={secIdx < sections.length - 1}
                         >
-                          {/* Experience Section Body */}
-                          {section.type === 'experience' && (
-                            <div className="space-y-4">
-                              {(section.items || []).map((item: any, itemIdx: number) => (
-                                <div
-                                  key={itemIdx}
-                                  className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-3"
-                                >
-                                  <div className="flex justify-between items-center">
-                                    <span className="text-xs font-bold text-slate-500 truncate max-w-[200px]">
-                                      #{itemIdx + 1} {item.role ? `• ${item.role}` : ''}
-                                    </span>
-                                    <div className="flex items-center gap-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleMoveItem(secIdx, itemIdx, 'up')}
-                                        disabled={itemIdx === 0}
-                                        className={`p-1 rounded transition-colors ${
-                                          itemIdx > 0
-                                            ? 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                            : 'text-slate-200 dark:text-slate-800 cursor-not-allowed'
-                                        }`}
-                                        title="Move up"
-                                      >
-                                        <ArrowUp className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleMoveItem(secIdx, itemIdx, 'down')}
-                                        disabled={itemIdx === (section.items || []).length - 1}
-                                        className={`p-1 rounded transition-colors ${
-                                          itemIdx < (section.items || []).length - 1
-                                            ? 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                            : 'text-slate-200 dark:text-slate-800 cursor-not-allowed'
-                                        }`}
-                                        title="Move down"
-                                      >
-                                        <ArrowDown className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDuplicateItem(secIdx, itemIdx)}
-                                        className="p-1 text-slate-400 hover:text-primary-600 transition-colors"
-                                        title="Duplicate role"
-                                      >
-                                        <Copy className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const updatedSecs = [...sections];
-                                          updatedSecs[secIdx].items = updatedSecs[secIdx].items.filter(
-                                            (_: any, i: number) => i !== itemIdx
-                                          );
-                                          setSections(updatedSecs);
-                                          triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                        }}
-                                        className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
-                                        title="Delete role"
-                                      >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                      </button>
-                                    </div>
-                                  </div>
+                          {(() => {
+                            const updateSectionPatch = (patch: Record<string, any>) => {
+                              const updatedSecs = [...sections];
+                              updatedSecs[secIdx] = { ...updatedSecs[secIdx], ...patch };
+                              setSections(updatedSecs);
+                              triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
+                            };
+                            const setItems = (nextItems: any[]) => updateSectionPatch({ items: nextItems });
+                            const setStyle = (style: SectionDisplayStyle) =>
+                              updateSectionPatch({ displayStyle: style });
+                            const activeHeadline =
+                              (basics as any).headline ||
+                              sections.find((s) => s.type === 'experience')?.items?.[0]?.role ||
+                              '';
 
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <Input
-                                      placeholder="Company"
-                                      value={item.company || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].company = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                    <Input
-                                      placeholder="Role / Title"
-                                      value={item.role || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].role = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                    <Input
-                                      placeholder="Start Date"
-                                      value={item.startDate || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].startDate = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                    <Input
-                                      placeholder="End Date"
-                                      value={item.endDate || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].endDate = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                  </div>
-
-                                  <div className="space-y-1">
-                                    <div className="flex justify-between items-center">
-                                      <span className="text-[11px] font-semibold text-slate-500">
-                                        Responsibilities &amp; Achievements
-                                      </span>
-                                      <div className="flex items-center gap-2">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setBulletLibraryTarget({
-                                              secIdx,
-                                              itemIdx,
-                                              role: item.role,
-                                            });
-                                            setBulletLibraryOpen(true);
-                                          }}
-                                          className="text-[11px] text-slate-600 dark:text-slate-400 font-medium flex items-center gap-1 hover:text-primary-600 transition-colors"
-                                        >
-                                          <BookOpen className="h-3 w-3 text-slate-500" />
-                                          <span>Library</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveBulletTarget({
-                                              sectionId: section.id,
-                                              itemIndex: itemIdx,
-                                              role: item.role,
-                                              company: item.company,
-                                              description: item.description || '',
-                                            });
-                                            setBulletsModalOpen(true);
-                                          }}
-                                          className="text-[11px] text-primary-600 dark:text-primary-400 font-medium flex items-center gap-1 hover:underline"
-                                        >
-                                          <Sparkles className="h-3 w-3" />
-                                          <span>AI Polish</span>
-                                        </button>
-                                      </div>
-                                    </div>
-                                    <Textarea
-                                      rows={2}
-                                      value={item.description || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].description = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                  </div>
-                                </div>
-                              ))}
-
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                fullWidth
-                                onClick={() => {
-                                  const updatedSecs = [...sections];
-                                  updatedSecs[secIdx].items.push({
-                                    company: '',
-                                    role: '',
-                                    startDate: '',
-                                    endDate: '',
-                                    current: false,
-                                    location: '',
-                                    description: '',
-                                  });
-                                  setSections(updatedSecs);
-                                  triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                }}
-                                leftIcon={<Plus className="h-3.5 w-3.5" />}
-                              >
-                                Add Position
-                              </Button>
-                            </div>
-                          )}
-
-                          {/* Education Section Body */}
-                          {section.type === 'education' && (
-                            <div className="space-y-3">
-                              {(section.items || []).map((item: any, itemIdx: number) => (
-                                <div
-                                  key={itemIdx}
-                                  className="p-3 rounded-xl border border-slate-100 dark:border-slate-800 space-y-2"
-                                >
-                                  <div className="flex justify-between items-center">
-                                    <span className="text-xs font-bold text-slate-500 truncate max-w-[200px]">
-                                      #{itemIdx + 1} {item.degree ? `• ${item.degree}` : ''}
-                                    </span>
-                                    <div className="flex items-center gap-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleMoveItem(secIdx, itemIdx, 'up')}
-                                        disabled={itemIdx === 0}
-                                        className={`p-1 rounded transition-colors ${
-                                          itemIdx > 0
-                                            ? 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                            : 'text-slate-200 dark:text-slate-800 cursor-not-allowed'
-                                        }`}
-                                        title="Move up"
-                                      >
-                                        <ArrowUp className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleMoveItem(secIdx, itemIdx, 'down')}
-                                        disabled={itemIdx === (section.items || []).length - 1}
-                                        className={`p-1 rounded transition-colors ${
-                                          itemIdx < (section.items || []).length - 1
-                                            ? 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                            : 'text-slate-200 dark:text-slate-800 cursor-not-allowed'
-                                        }`}
-                                        title="Move down"
-                                      >
-                                        <ArrowDown className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDuplicateItem(secIdx, itemIdx)}
-                                        className="p-1 text-slate-400 hover:text-primary-600 transition-colors"
-                                        title="Duplicate education"
-                                      >
-                                        <Copy className="h-3.5 w-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const updatedSecs = [...sections];
-                                          updatedSecs[secIdx].items = updatedSecs[secIdx].items.filter(
-                                            (_: any, i: number) => i !== itemIdx
-                                          );
-                                          setSections(updatedSecs);
-                                          triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                        }}
-                                        className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
-                                        title="Delete education"
-                                      >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <Input
-                                      placeholder="Institution / School"
-                                      value={item.institution || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].institution = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                    <Input
-                                      placeholder="Degree"
-                                      value={item.degree || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].degree = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                  </div>
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <Input
-                                      placeholder="Field of Study"
-                                      value={item.field || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].field = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                    <Input
-                                      placeholder="Graduation Year"
-                                      value={item.startDate || ''}
-                                      onChange={(e) => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items[itemIdx].startDate = e.target.value;
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                    />
-                                  </div>
-                                </div>
-                              ))}
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                fullWidth
-                                onClick={() => {
-                                  const updatedSecs = [...sections];
-                                  updatedSecs[secIdx].items.push({
-                                    institution: '',
-                                    degree: '',
-                                    field: '',
-                                    startDate: '',
-                                  });
-                                  setSections(updatedSecs);
-                                  triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                }}
-                                leftIcon={<Plus className="h-3.5 w-3.5" />}
-                              >
-                                Add Degree
-                              </Button>
-                            </div>
-                          )}
-
-                          {/* Skills Section Body */}
-                          {section.type === 'skills' && (
-                            <div className="space-y-3">
-                              <div className="flex flex-wrap gap-2">
-                                {(section.items || []).map((skill: any, itemIdx: number) => (
-                                  <span
-                                    key={itemIdx}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                                  >
-                                    <span>{skill.name}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const updatedSecs = [...sections];
-                                        updatedSecs[secIdx].items = updatedSecs[secIdx].items.filter(
-                                          (_: any, i: number) => i !== itemIdx
-                                        );
-                                        setSections(updatedSecs);
-                                        triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                      }}
-                                      className="text-slate-400 hover:text-rose-500"
-                                    >
-                                      ×
-                                    </button>
-                                  </span>
-                                ))}
-                              </div>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setSkillsModalOpen(true)}
-                                leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                              >
-                                Recommend Skills via AI
-                              </Button>
-                            </div>
-                          )}
-
-                          {/* Other Sections (Strengths, Projects, Certifications, Languages, Interests, References, Awards, Custom) */}
-                          {section.type !== 'experience' &&
-                            section.type !== 'education' &&
-                            section.type !== 'skills' && (
+                            return (
                               <div className="space-y-3">
-                                {(section.items || []).map((item: any, itemIdx: number) => (
-                                  <div
-                                    key={itemIdx}
-                                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 bg-slate-50/50 dark:bg-slate-900/50"
-                                  >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-[11px] font-bold uppercase text-slate-500">
-                                        Item #{itemIdx + 1}
-                                      </span>
-                                      <div className="flex items-center gap-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => handleMoveItem(secIdx, itemIdx, 'up')}
-                                          disabled={itemIdx === 0}
-                                          className={`p-1 rounded transition-colors ${
-                                            itemIdx > 0
-                                              ? 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                              : 'text-slate-200 dark:text-slate-800 cursor-not-allowed'
-                                          }`}
-                                          title="Move up"
-                                        >
-                                          <ArrowUp className="h-3.5 w-3.5" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleMoveItem(secIdx, itemIdx, 'down')}
-                                          disabled={itemIdx === (section.items || []).length - 1}
-                                          className={`p-1 rounded transition-colors ${
-                                            itemIdx < (section.items || []).length - 1
-                                              ? 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                                              : 'text-slate-200 dark:text-slate-800 cursor-not-allowed'
-                                          }`}
-                                          title="Move down"
-                                        >
-                                          <ArrowDown className="h-3.5 w-3.5" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleDuplicateItem(secIdx, itemIdx)}
-                                          className="p-1 text-slate-400 hover:text-primary-600 transition-colors"
-                                          title="Duplicate item"
-                                        >
-                                          <Copy className="h-3.5 w-3.5" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            const updatedSecs = [...sections];
-                                            updatedSecs[secIdx].items = updatedSecs[secIdx].items.filter(
-                                              (_: any, i: number) => i !== itemIdx
-                                            );
-                                            setSections(updatedSecs);
-                                            triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                          }}
-                                          className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
-                                          title="Delete item"
-                                        >
-                                          <Trash2 className="h-3.5 w-3.5" />
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {/* Strengths Item Editor */}
-                                    {section.type === 'strengths' && (
-                                      <div className="space-y-2">
-                                        <Input
-                                          placeholder="Strength / Competency Title"
-                                          value={item.title || ''}
-                                          onChange={(e) => {
-                                            const updatedSecs = [...sections];
-                                            updatedSecs[secIdx].items[itemIdx].title = e.target.value;
-                                            setSections(updatedSecs);
-                                            triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                          }}
-                                        />
-                                        <Textarea
-                                          placeholder="Description or context..."
-                                          rows={2}
-                                          value={item.description || ''}
-                                          onChange={(e) => {
-                                            const updatedSecs = [...sections];
-                                            updatedSecs[secIdx].items[itemIdx].description = e.target.value;
-                                            setSections(updatedSecs);
-                                            triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                          }}
-                                        />
-                                      </div>
-                                    )}
-
-                                    {/* Interests Item Editor */}
-                                    {section.type === 'interests' && (
-                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                        <Input
-                                          placeholder="Interest / Activity"
-                                          value={item.name || ''}
-                                          onChange={(e) => {
-                                            const updatedSecs = [...sections];
-                                            updatedSecs[secIdx].items[itemIdx].name = e.target.value;
-                                            setSections(updatedSecs);
-                                            triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                          }}
-                                        />
-                                        <Input
-                                          placeholder="Detail / Achievement (optional)"
-                                          value={item.description || ''}
-                                          onChange={(e) => {
-                                            const updatedSecs = [...sections];
-                                            updatedSecs[secIdx].items[itemIdx].description = e.target.value;
-                                            setSections(updatedSecs);
-                                            triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                          }}
-                                        />
-                                      </div>
-                                    )}
-
-                                    {/* References Item Editor */}
-                                    {section.type === 'references' && (
-                                      <div className="space-y-2">
-                                        <div className="grid grid-cols-2 gap-2">
-                                          <Input
-                                            placeholder="Reference Name"
-                                            value={item.name || ''}
-                                            onChange={(e) => {
-                                              const updatedSecs = [...sections];
-                                              updatedSecs[secIdx].items[itemIdx].name = e.target.value;
-                                              setSections(updatedSecs);
-                                              triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                            }}
-                                          />
-                                          <Input
-                                            placeholder="Relationship / Role"
-                                            value={item.relationship || ''}
-                                            onChange={(e) => {
-                                              const updatedSecs = [...sections];
-                                              updatedSecs[secIdx].items[itemIdx].relationship = e.target.value;
-                                              setSections(updatedSecs);
-                                              triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                            }}
-                                          />
-                                        </div>
-                                        <div className="grid grid-cols-3 gap-2">
-                                          <Input
-                                            placeholder="Company"
-                                            value={item.company || ''}
-                                            onChange={(e) => {
-                                              const updatedSecs = [...sections];
-                                              updatedSecs[secIdx].items[itemIdx].company = e.target.value;
-                                              setSections(updatedSecs);
-                                              triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                            }}
-                                          />
-                                          <Input
-                                            placeholder="Email"
-                                            value={item.email || ''}
-                                            onChange={(e) => {
-                                              const updatedSecs = [...sections];
-                                              updatedSecs[secIdx].items[itemIdx].email = e.target.value;
-                                              setSections(updatedSecs);
-                                              triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                            }}
-                                          />
-                                          <Input
-                                            placeholder="Phone"
-                                            value={item.phone || ''}
-                                            onChange={(e) => {
-                                              const updatedSecs = [...sections];
-                                              updatedSecs[secIdx].items[itemIdx].phone = e.target.value;
-                                              setSections(updatedSecs);
-                                              triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                            }}
-                                          />
-                                        </div>
-                                      </div>
-                                    )}
-
-                                    {/* Default / Projects / Certs / Languages / Custom Editor */}
-                                    {section.type !== 'strengths' &&
-                                      section.type !== 'interests' &&
-                                      section.type !== 'references' && (
-                                        <div className="space-y-2">
-                                          <Input
-                                            placeholder="Title / Name"
-                                            value={item.name || item.title || ''}
-                                            onChange={(e) => {
-                                              const updatedSecs = [...sections];
-                                              if (item.name !== undefined) {
-                                                updatedSecs[secIdx].items[itemIdx].name = e.target.value;
-                                              } else {
-                                                updatedSecs[secIdx].items[itemIdx].title = e.target.value;
-                                              }
-                                              setSections(updatedSecs);
-                                              triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                            }}
-                                          />
-                                          {(item.description !== undefined || section.type === 'custom' || section.type === 'projects') && (
-                                            <Textarea
-                                              placeholder="Description or details..."
-                                              rows={2}
-                                              value={item.description || ''}
-                                              onChange={(e) => {
-                                                const updatedSecs = [...sections];
-                                                updatedSecs[secIdx].items[itemIdx].description = e.target.value;
-                                                setSections(updatedSecs);
-                                                triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                              }}
-                                            />
-                                          )}
-                                        </div>
-                                      )}
-                                  </div>
-                                ))}
-                                <div className="flex gap-2">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    fullWidth
-                                    onClick={() => {
-                                      const updatedSecs = [...sections];
-                                      const blankItem =
-                                        section.type === 'strengths'
-                                          ? { title: 'New Strength', description: '' }
-                                          : section.type === 'interests'
-                                          ? { name: 'New Interest', description: '' }
-                                          : section.type === 'references'
-                                          ? { name: 'Reference Name', relationship: '', company: '', email: '', phone: '' }
-                                          : { name: 'New Item', description: '' };
-                                      updatedSecs[secIdx].items.push(blankItem);
-                                      setSections(updatedSecs);
-                                      triggerAutosave(undefined, undefined, undefined, updatedSecs, undefined);
-                                    }}
-                                    leftIcon={<Plus className="h-3.5 w-3.5" />}
-                                  >
-                                    Add Item
-                                  </Button>
-                                  {section.type === 'strengths' && (
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() => setStrengthsModalOpen(true)}
-                                      leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                                    >
-                                      AI Suggest
-                                    </Button>
-                                  )}
+                                {/* Section Heading Rename Bar */}
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
+                                    Heading:
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={section.title || ''}
+                                    onChange={(e) => updateSectionPatch({ title: e.target.value })}
+                                    className="flex-1 min-w-0 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-primary-500/30"
+                                    placeholder="Section heading..."
+                                  />
                                 </div>
+
+                                {section.type === 'experience' && (
+                                  <ExperienceSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                    onOpenBulletLibrary={(itemIdx) => {
+                                      setBulletLibraryTarget({
+                                        secIdx,
+                                        itemIdx,
+                                        role: section.items?.[itemIdx]?.role,
+                                      });
+                                      setBulletLibraryOpen(true);
+                                    }}
+                                    onOpenAiBullets={(itemIdx) => {
+                                      const item = section.items?.[itemIdx];
+                                      setActiveBulletTarget({
+                                        sectionId: section.id,
+                                        itemIndex: itemIdx,
+                                        role: item?.role || '',
+                                        company: item?.company || '',
+                                        description: item?.description || '',
+                                      });
+                                      setBulletsModalOpen(true);
+                                    }}
+                                  />
+                                )}
+
+                                {section.type === 'education' && (
+                                  <EducationSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                  />
+                                )}
+
+                                {section.type === 'skills' && (
+                                  <SkillsSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                    showSkillLevels={
+                                      config.showSkillLevels !== undefined
+                                        ? config.showSkillLevels
+                                        : (section.items || []).some((sk: any) => Boolean(sk?.level))
+                                    }
+                                    onToggleSkillLevels={(show) => handleConfigChange('showSkillLevels', show)}
+                                    headline={activeHeadline}
+                                    onOpenAiModal={() => setSkillsModalOpen(true)}
+                                  />
+                                )}
+
+                                {section.type === 'projects' && (
+                                  <ProjectsSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                    onOpenAiProjectBullets={(itemIdx) => {
+                                      const item = section.items?.[itemIdx];
+                                      setActiveBulletTarget({
+                                        sectionId: section.id,
+                                        itemIndex: itemIdx,
+                                        role: item?.name || 'Project',
+                                        company: 'Project',
+                                        description: item?.description || '',
+                                      });
+                                      setBulletsModalOpen(true);
+                                    }}
+                                  />
+                                )}
+
+                                {(section.type === 'certifications' || section.type === 'awards') && (
+                                  <CredentialsSectionEditor
+                                    type={section.type}
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                  />
+                                )}
+
+                                {section.type === 'languages' && (
+                                  <LanguagesSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                  />
+                                )}
+
+                                {section.type === 'strengths' && (
+                                  <StrengthsSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                    headline={activeHeadline}
+                                    onOpenAiModal={() => setStrengthsModalOpen(true)}
+                                  />
+                                )}
+
+                                {section.type === 'interests' && (
+                                  <InterestsSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                    headline={activeHeadline}
+                                  />
+                                )}
+
+                                {section.type === 'references' && (
+                                  <ReferencesSectionEditor
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                  />
+                                )}
+
+                                {section.type === 'custom' && (
+                                  <CustomSectionEditor
+                                    title={section.title || ''}
+                                    items={section.items || []}
+                                    onChange={setItems}
+                                    displayStyle={section.displayStyle}
+                                    onDisplayStyleChange={setStyle}
+                                  />
+                                )}
                               </div>
-                            )}
+                            );
+                          })()}
                         </SortableSectionItem>
                       ))}
                     </div>
@@ -2399,216 +2046,162 @@ export default function CvEditorPage() {
         variant="danger"
       />
 
-      {/* AI Modals with Full CV Context */}
-      <ImproveSummaryModal
-        isOpen={summaryModalOpen}
-        onClose={() => setSummaryModalOpen(false)}
-        currentSummary={basics.summary || ''}
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || (sections.find((s) => s.type === 'experience')?.items?.[0]?.role) || '',
-          summary: basics.summary,
-          experiences: (sections.find((s) => s.type === 'experience')?.items || []).map((e: any) => ({
-            role: e.role,
-            company: e.company,
-            description: e.description,
-            startDate: e.startDate,
-            endDate: e.endDate,
-          })),
-          education: (sections.find((s) => s.type === 'education')?.items || []).map((ed: any) => ({
-            degree: ed.degree,
-            institution: ed.institution,
-            field: ed.field,
-            graduationDate: ed.endDate,
-          })),
-          skills: (sections.find((s) => s.type === 'skills')?.items || []).map((s: any) => s.name || s),
-          strengths: (sections.find((s) => s.type === 'strengths')?.items || []).map((st: any) => st.name || st.title || st),
-          certifications: (sections.find((s) => s.type === 'certifications')?.items || []).map((c: any) => c.name || c.title || c),
-        }}
-        onApply={(text) => handleBasicsChange('summary', text)}
-      />
+      {/* AI Modals with Full CV & Template Context */}
+      {(() => {
+        const editorCvCtx = buildCvContext({ basics, sections, templateKey });
+        return (
+          <>
+            <PasteResumeModal
+              isOpen={pasteModalOpen}
+              onClose={() => setPasteModalOpen(false)}
+              templateKey={templateKey}
+              onApply={handleApplyParsedResume}
+            />
 
-      {activeBulletTarget && (
-        <ImproveBulletsModal
-          isOpen={bulletsModalOpen}
-          onClose={() => {
-            setBulletsModalOpen(false);
-            setActiveBulletTarget(null);
-          }}
-          currentDescription={activeBulletTarget.description}
-          role={activeBulletTarget.role}
-          company={activeBulletTarget.company}
-          cvContext={{
-            fullName: basics.fullName,
-            headline: (basics as any).headline || activeBulletTarget.role || '',
-            skills: (sections.find((s) => s.type === 'skills')?.items || []).map((s: any) => s.name || s),
-            strengths: (sections.find((s) => s.type === 'strengths')?.items || []).map((st: any) => st.name || st.title || st),
-          }}
-          onApply={(bullet) => {
-            const { sectionId, itemIndex } = activeBulletTarget;
-            const updated = [...sections];
-            const sec = updated.find((s) => s.id === sectionId);
-            if (sec && sec.items[itemIndex]) {
-              const cur = sec.items[itemIndex].description || '';
-              sec.items[itemIndex].description = cur ? `${cur}\n• ${bullet}` : `• ${bullet}`;
-              setSections(updated);
-              triggerAutosave(undefined, undefined, undefined, updated, undefined);
-            }
-          }}
-        />
-      )}
+            <ImproveSummaryModal
+              isOpen={summaryModalOpen}
+              onClose={() => setSummaryModalOpen(false)}
+              currentSummary={basics.summary || ''}
+              cvContext={editorCvCtx}
+              onApply={(text) => handleBasicsChange('summary', text)}
+            />
 
-      <ImproveSkillsModal
-        isOpen={skillsModalOpen}
-        onClose={() => setSkillsModalOpen(false)}
-        currentSkills={
-          sections.find((s) => s.type === 'skills')?.items?.map((it: any) => it.name) || []
-        }
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || (sections.find((s) => s.type === 'experience')?.items?.[0]?.role) || '',
-          experiences: (sections.find((s) => s.type === 'experience')?.items || []).map((e: any) => ({
-            role: e.role,
-            company: e.company,
-            description: e.description,
-          })),
-          education: (sections.find((s) => s.type === 'education')?.items || []).map((ed: any) => ({
-            degree: ed.degree,
-            institution: ed.institution,
-            field: ed.field,
-          })),
-          skills: (sections.find((s) => s.type === 'skills')?.items || []).map((s: any) => s.name || s),
-        }}
-        onAddSkill={(skill) => {
-          const updated = [...sections];
-          let skillSec = updated.find((s) => s.type === 'skills');
-          if (!skillSec) {
-            skillSec = {
-              id: `skills-${Date.now()}`,
-              type: 'skills',
-              title: 'Skills',
-              visible: true,
-              items: [],
-            };
-            updated.push(skillSec);
-          }
-          if (!skillSec.items.some((i: any) => i.name.toLowerCase() === skill.name.toLowerCase())) {
-            skillSec.items.push(skill);
-            setSections(updated);
-            triggerAutosave(undefined, undefined, undefined, updated, undefined);
-          }
-        }}
-      />
+            {activeBulletTarget && (
+              <ImproveBulletsModal
+                isOpen={bulletsModalOpen}
+                onClose={() => {
+                  setBulletsModalOpen(false);
+                  setActiveBulletTarget(null);
+                }}
+                currentDescription={activeBulletTarget.description}
+                role={activeBulletTarget.role}
+                company={activeBulletTarget.company}
+                cvContext={editorCvCtx}
+                onApply={(bullet) => {
+                  const { sectionId, itemIndex } = activeBulletTarget;
+                  const updated = [...sections];
+                  const sec = updated.find((s) => s.id === sectionId);
+                  if (sec && sec.items[itemIndex]) {
+                    const cur = sec.items[itemIndex].description || '';
+                    sec.items[itemIndex].description = cur ? `${cur}\n• ${bullet}` : `• ${bullet}`;
+                    setSections(updated);
+                    triggerAutosave(undefined, undefined, undefined, updated, undefined);
+                  }
+                }}
+              />
+            )}
 
-      <SuggestStrengthsModal
-        isOpen={strengthsModalOpen}
-        onClose={() => setStrengthsModalOpen(false)}
-        currentStrengths={
-          sections.find((s) => s.type === 'strengths')?.items?.map((st: any) => st.title || st.name) || []
-        }
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || (sections.find((s) => s.type === 'experience')?.items?.[0]?.role) || '',
-          summary: basics.summary,
-          experiences: (sections.find((s) => s.type === 'experience')?.items || []).map((e: any) => ({
-            role: e.role,
-            company: e.company,
-            description: e.description,
-          })),
-          education: (sections.find((s) => s.type === 'education')?.items || []).map((ed: any) => ({
-            degree: ed.degree,
-            institution: ed.institution,
-            field: ed.field,
-          })),
-          skills: (sections.find((s) => s.type === 'skills')?.items || []).map((s: any) => s.name || s),
-          strengths: (sections.find((s) => s.type === 'strengths')?.items || []).map((st: any) => st.title || st.name || st),
-        }}
-        onAddStrength={(strength) => {
-          const updated = [...sections];
-          let strSec = updated.find((s) => s.type === 'strengths');
-          if (!strSec) {
-            strSec = {
-              id: `strengths-${Date.now()}`,
-              type: 'strengths',
-              title: 'Strengths & Highlights',
-              visible: true,
-              items: [],
-            };
-            updated.push(strSec);
-          }
-          if (!strSec.items.some((i: any) => (i.title || i.name || '').toLowerCase() === strength.title.toLowerCase())) {
-            strSec.items.push(strength);
-            setSections(updated);
-            triggerAutosave(undefined, undefined, undefined, updated, undefined);
-          }
-        }}
-      />
+            <ImproveSkillsModal
+              isOpen={skillsModalOpen}
+              onClose={() => setSkillsModalOpen(false)}
+              currentSkills={
+                sections.find((s) => s.type === 'skills')?.items?.map((it: any) => it.name) || []
+              }
+              cvContext={editorCvCtx}
+              onAddSkill={(skill) => {
+                const updated = [...sections];
+                let skillSec = updated.find((s) => s.type === 'skills');
+                if (!skillSec) {
+                  skillSec = {
+                    id: `skills-${Date.now()}`,
+                    type: 'skills',
+                    title: 'Skills',
+                    visible: true,
+                    items: [],
+                  };
+                  updated.push(skillSec);
+                }
+                if (!skillSec.items.some((i: any) => i.name.toLowerCase() === skill.name.toLowerCase())) {
+                  skillSec.items.push({
+                    name: skill.name,
+                    level: config.showSkillLevels ? skill.level || 'intermediate' : null,
+                  });
+                  setSections(updated);
+                  triggerAutosave(undefined, undefined, undefined, updated, undefined);
+                }
+              }}
+            />
 
-      <AtsCheckModal
-        isOpen={atsModalOpen}
-        onClose={() => setAtsModalOpen(false)}
-        cvId={cvId}
-      />
+            <SuggestStrengthsModal
+              isOpen={strengthsModalOpen}
+              onClose={() => setStrengthsModalOpen(false)}
+              currentStrengths={
+                sections.find((s) => s.type === 'strengths')?.items?.map((st: any) => st.title || st.name) || []
+              }
+              cvContext={editorCvCtx}
+              onAddStrength={(strength) => {
+                const updated = [...sections];
+                let strSec = updated.find((s) => s.type === 'strengths');
+                if (!strSec) {
+                  strSec = {
+                    id: `strengths-${Date.now()}`,
+                    type: 'strengths',
+                    title: 'Strengths & Highlights',
+                    visible: true,
+                    items: [],
+                  };
+                  updated.push(strSec);
+                }
+                if (!strSec.items.some((i: any) => (i.title || i.name || '').toLowerCase() === strength.title.toLowerCase())) {
+                  strSec.items.push(strength);
+                  setSections(updated);
+                  triggerAutosave(undefined, undefined, undefined, updated, undefined);
+                }
+              }}
+            />
 
-      <TemplateRecommendModal
-        isOpen={templateModalOpen}
-        onClose={() => setTemplateModalOpen(false)}
-        onSelectTemplate={(key) => {
-          const nextSupportsPhoto = templateSupportsPhoto(key);
-          const nextConfig = {
-            ...config,
-            showPhoto: nextSupportsPhoto,
-          };
-          setTemplateKey(key);
-          setSupportsPhoto(nextSupportsPhoto);
-          setConfig(nextConfig);
-          triggerAutosave(undefined, key, undefined, undefined, nextConfig);
-          const tplName = getTemplate(key)?.name || key;
-          toastSuccess(`Switched to template: ${tplName}`);
-        }}
-      />
+            <AtsCheckModal
+              isOpen={atsModalOpen}
+              onClose={() => setAtsModalOpen(false)}
+              cvId={cvId}
+            />
 
-      {/* Target Job ATS Match Scanner */}
-      <JobMatchModal
-        isOpen={jobMatchModalOpen}
-        onClose={() => setJobMatchModalOpen(false)}
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || (sections.find((s) => s.type === 'experience')?.items?.[0]?.role) || '',
-          summary: basics.summary,
-          experiences: (sections.find((s) => s.type === 'experience')?.items || []).map((e: any) => ({
-            role: e.role,
-            company: e.company,
-            description: e.description,
-          })),
-          education: (sections.find((s) => s.type === 'education')?.items || []).map((ed: any) => ({
-            degree: ed.degree,
-            institution: ed.institution,
-            field: ed.field,
-          })),
-          skills: (sections.find((s) => s.type === 'skills')?.items || []).map((s: any) => s.name || s),
-          strengths: (sections.find((s) => s.type === 'strengths')?.items || []).map((st: any) => st.title || st.name || st),
-        }}
-        onAddSkill={(skillName) => {
-          const updated = [...sections];
-          let skillSec = updated.find((s) => s.type === 'skills');
-          if (!skillSec) {
-            skillSec = {
-              id: `skills-${Date.now()}`,
-              type: 'skills',
-              title: 'Skills',
-              visible: true,
-              items: [],
-            };
-            updated.push(skillSec);
-          }
-          if (!skillSec.items.some((i: any) => (i.name || '').toLowerCase() === skillName.toLowerCase())) {
-            skillSec.items.push({ name: skillName, level: 'intermediate' });
-            setSections(updated);
-            triggerAutosave(undefined, undefined, undefined, updated, undefined);
-          }
-        }}
-      />
+            <TemplateRecommendModal
+              isOpen={templateModalOpen}
+              onClose={() => setTemplateModalOpen(false)}
+              onSelectTemplate={(key) => {
+                const nextSupportsPhoto = templateSupportsPhoto(key);
+                const nextConfig = {
+                  ...config,
+                  showPhoto: nextSupportsPhoto,
+                };
+                setTemplateKey(key);
+                setSupportsPhoto(nextSupportsPhoto);
+                setConfig(nextConfig);
+                triggerAutosave(undefined, key, undefined, undefined, nextConfig);
+                const tplName = getTemplate(key)?.name || key;
+                toastSuccess(`Switched to template: ${tplName}`);
+              }}
+            />
+
+            {/* Target Job ATS Match Scanner */}
+            <JobMatchModal
+              isOpen={jobMatchModalOpen}
+              onClose={() => setJobMatchModalOpen(false)}
+              cvContext={editorCvCtx}
+              onAddSkill={(skillName) => {
+                const updated = [...sections];
+                let skillSec = updated.find((s) => s.type === 'skills');
+                if (!skillSec) {
+                  skillSec = {
+                    id: `skills-${Date.now()}`,
+                    type: 'skills',
+                    title: 'Skills',
+                    visible: true,
+                    items: [],
+                  };
+                  updated.push(skillSec);
+                }
+                if (!skillSec.items.some((i: any) => (i.name || '').toLowerCase() === skillName.toLowerCase())) {
+                  skillSec.items.push({ name: skillName, level: null });
+                  setSections(updated);
+                  triggerAutosave(undefined, undefined, undefined, updated, undefined);
+                }
+              }}
+            />
+          </>
+        );
+      })()}
 
       {/* Prewritten Bullet Library Modal */}
       <BulletLibraryModal

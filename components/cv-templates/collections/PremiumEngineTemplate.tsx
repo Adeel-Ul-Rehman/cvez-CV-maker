@@ -54,6 +54,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
     Boolean(basics.photoUrl);
   const photoShape = (config as any).photoShape;
   const photoPosition = (config as any).photoPosition || 'right';
+  const showSkillLevels = (config as any).showSkillLevels !== false;
 
   const contactItems = [
     basics.phone,
@@ -236,7 +237,10 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
   };
 
   const renderSkillsBody = (sec: any, dark = false) => {
-    if (bp.skillStyle === 'bars') {
+    const ds = sec?.displayStyle || 'auto';
+    const hasDescriptions = (sec.items || []).some((sk: any) => typeof sk !== 'string' && Boolean(sk?.description?.trim()));
+
+    if (ds === 'auto' && !hasDescriptions && bp.skillStyle === 'bars') {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
           {sec.items.map((sk: any, idx: number) => {
@@ -246,7 +250,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
               <div key={idx}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: `${basePt - 1}pt`, fontWeight: 600, color: dark ? '#f1f5f9' : '#1e293b', marginBottom: '2px' }}>
                   <span>{name}</span>
-                  {sk.level && <span style={{ fontSize: `${basePt - 1.5}pt`, opacity: 0.75 }}>{sk.level}</span>}
+                  {showSkillLevels && sk.level && <span style={{ fontSize: `${basePt - 1.5}pt`, opacity: 0.75 }}>{sk.level}</span>}
                 </div>
                 <div style={{ height: '5px', width: '100%', backgroundColor: dark ? 'rgba(255,255,255,0.16)' : '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
                   <div style={{ height: '100%', width, backgroundColor: primaryColor, borderRadius: '999px' }} />
@@ -258,7 +262,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
       );
     }
 
-    if (bp.skillStyle === 'tags-outline') {
+    if ((ds === 'auto' && !hasDescriptions && bp.skillStyle === 'tags-outline') || ds === 'tags') {
       return (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 6px' }}>
           {sec.items.map((sk: any, idx: number) => {
@@ -276,6 +280,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
                 }}
               >
                 {name}
+                {showSkillLevels && sk?.level ? ` · ${sk.level}` : ''}
               </span>
             );
           })}
@@ -287,6 +292,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
       skillStyle: bp.skillStyle === 'grid' ? 'grid' : bp.skillStyle === 'inline' ? 'inline' : 'pills',
       bulletChar: bp.bulletChar,
       darkText: dark,
+      showSkillLevels,
     });
   };
 
@@ -351,6 +357,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
       skillStyle: bp.skillStyle === 'grid' ? 'grid' : bp.skillStyle === 'inline' ? 'inline' : 'pills',
       bulletChar: bp.bulletChar,
       darkText: dark,
+      showSkillLevels,
     });
   };
 

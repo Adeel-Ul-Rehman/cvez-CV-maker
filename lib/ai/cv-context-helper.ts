@@ -8,6 +8,14 @@ export function formatCvContextForPrompt(cvContext?: CvContext | null): string {
 
   const parts: string[] = [];
 
+  // Template style / target format
+  if (cvContext.templateName || cvContext.templateKey) {
+    const tplLabel = [cvContext.templateName || cvContext.templateKey, cvContext.templateCategory]
+      .filter(Boolean)
+      .join(' — ');
+    parts.push(`Selected CV Template: ${tplLabel}`);
+  }
+
   // Basics / Target
   if (cvContext.fullName || cvContext.headline) {
     const candidateParts = [];
@@ -57,6 +65,23 @@ export function formatCvContextForPrompt(cvContext?: CvContext | null): string {
   // Certifications
   if (cvContext.certifications && cvContext.certifications.length > 0) {
     parts.push(`Certifications: ${cvContext.certifications.slice(0, 8).join(', ')}`);
+  }
+
+  // Projects
+  if (cvContext.projects && cvContext.projects.length > 0) {
+    const projLines = cvContext.projects
+      .slice(0, 4)
+      .map((p) => {
+        const desc = p.description ? `: ${p.description.replace(/\n+/g, ' ').slice(0, 110)}` : '';
+        return `  * ${p.name || 'Project'}${desc}`;
+      })
+      .join('\n');
+    parts.push(`Key Projects:\n${projLines}`);
+  }
+
+  // Interests
+  if (cvContext.interests && cvContext.interests.length > 0) {
+    parts.push(`Interests: ${cvContext.interests.slice(0, 10).join(', ')}`);
   }
 
   if (parts.length === 0) return '';

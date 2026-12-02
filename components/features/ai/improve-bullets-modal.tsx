@@ -35,22 +35,32 @@ export function ImproveBulletsModal({
   cvContext,
   onApply,
 }: ImproveBulletsModalProps) {
-  const [descriptionInput, setDescriptionInput] = useState(
-    currentDescription || 'Led key project deliverables, improved team productivity, and optimized core systems.'
-  );
+  const [descriptionInput, setDescriptionInput] = useState(currentDescription || '');
   const [jobDescription, setJobDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<BulletSuggestion[]>([]);
   const [provider, setProvider] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (isOpen) {
+      const seed =
+        currentDescription?.trim() ||
+        [role, company].filter(Boolean).join(' at ') ||
+        'Led key project deliverables and improved core workflows.';
+      setDescriptionInput(seed);
+      setSuggestions([]);
+    }
+  }, [isOpen, currentDescription, role, company]);
+
   const hasSkillsOrStrengths = Boolean(
+    cvContext?.templateName ||
     (cvContext?.skills && cvContext.skills.length > 0) ||
     (cvContext?.strengths && cvContext.strengths.length > 0)
   );
 
   const handleGenerate = async () => {
-    if (!descriptionInput.trim() || descriptionInput.trim().length < 10) {
-      toastError('Description too short', 'Please provide at least 10 characters describing your work.');
+    if (!descriptionInput.trim() || descriptionInput.trim().length < 3) {
+      toastError('Notes too short', 'Please provide at least a role, project name, or a few words.');
       return;
     }
 
@@ -99,9 +109,12 @@ export function ImproveBulletsModal({
           <div className="flex items-center gap-2 p-2.5 rounded-xl bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800 text-xs text-primary-800 dark:text-primary-300">
             <Layers className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
             <span>
-              <strong>Smart CV Context active:</strong> AI will tailor bullets using your skills (
-              {cvContext?.skills?.slice(0, 5).join(', ') || 'skills'}
-              {cvContext?.skills && cvContext.skills.length > 5 ? '...' : ''}).
+              <strong>Smart CV Context active:</strong>{' '}
+              {cvContext?.templateName ? `Template "${cvContext.templateName}" · ` : ''}
+              AI tailors bullets using your{' '}
+              {cvContext?.skills?.length
+                ? `skills (${cvContext.skills.slice(0, 4).join(', ')}${cvContext.skills.length > 4 ? '...' : ''})`
+                : 'full CV profile'}.
             </span>
           </div>
         )}
@@ -121,11 +134,11 @@ export function ImproveBulletsModal({
 
         <Textarea
           label="Rough Notes / What you worked on"
-          placeholder="e.g. worked on fixing bugs and made the site load 20% faster..."
+          placeholder="e.g. managed inventory, reduced dispatch errors by 20%..."
           rows={3}
           value={descriptionInput}
           onChange={(e) => setDescriptionInput(e.target.value)}
-          helperText="Minimum 10 characters required"
+          helperText="Even a short phrase or role/project title works — AI expands it cleanly"
         />
 
         <Input

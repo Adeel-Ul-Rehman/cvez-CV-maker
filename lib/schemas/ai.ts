@@ -14,9 +14,12 @@ export const templateRecommendSchema = z.object({
 
 export const cvContextSchema = z
   .object({
-    fullName: z.string().optional().nullable(),
-    headline: z.string().optional().nullable(),
-    summary: z.string().optional().nullable(),
+    fullName: z.string().max(120).optional().nullable(),
+    headline: z.string().max(160).optional().nullable(),
+    summary: z.string().max(2000).optional().nullable(),
+    templateKey: z.string().max(80).optional().nullable(),
+    templateName: z.string().max(120).optional().nullable(),
+    templateCategory: z.string().max(80).optional().nullable(),
     experiences: z
       .array(
         z.object({
@@ -27,6 +30,7 @@ export const cvContextSchema = z
           endDate: z.string().optional().nullable(),
         })
       )
+      .max(20)
       .optional()
       .nullable(),
     education: z
@@ -38,11 +42,23 @@ export const cvContextSchema = z
           graduationDate: z.string().optional().nullable(),
         })
       )
+      .max(15)
       .optional()
       .nullable(),
-    skills: z.array(z.string()).optional().nullable(),
-    strengths: z.array(z.string()).optional().nullable(),
-    certifications: z.array(z.string()).optional().nullable(),
+    skills: z.array(z.string()).max(60).optional().nullable(),
+    strengths: z.array(z.string()).max(30).optional().nullable(),
+    certifications: z.array(z.string()).max(30).optional().nullable(),
+    projects: z
+      .array(
+        z.object({
+          name: z.string().optional().nullable(),
+          description: z.string().optional().nullable(),
+        })
+      )
+      .max(15)
+      .optional()
+      .nullable(),
+    interests: z.array(z.string()).max(30).optional().nullable(),
   })
   .optional()
   .nullable();
@@ -65,7 +81,7 @@ export const improveSummarySchema = z.object({
 export const improveBulletsSchema = z.object({
   description: z
     .string()
-    .min(10, 'Description must be at least 10 characters')
+    .min(3, 'Please enter at least a few words or a role/project title')
     .max(2000, 'Description cannot exceed 2000 characters'),
   role: z.string().max(100).optional().nullable(),
   company: z.string().max(100).optional().nullable(),
@@ -230,4 +246,99 @@ export const templateSearchAiOutputSchema = z.object({
       reason: z.string(),
     })
   ),
+});
+
+export const parseResumeSchema = z.object({
+  rawText: z
+    .string()
+    .min(30, 'Please paste at least 30 characters of your resume or profile text')
+    .max(15000, 'Text is too long (maximum 15,000 characters)'),
+  templateKey: z.string().max(80).optional().nullable(),
+});
+
+export const parseResumeAiOutputSchema = z.object({
+  basics: z
+    .object({
+      fullName: z.string().optional().nullable(),
+      headline: z.string().optional().nullable(),
+      email: z.string().optional().nullable(),
+      phone: z.string().optional().nullable(),
+      location: z.string().optional().nullable(),
+      website: z.string().optional().nullable(),
+      linkedin: z.string().optional().nullable(),
+      summary: z.string().optional().nullable(),
+    })
+    .optional(),
+  experience: z
+    .array(
+      z.object({
+        company: z.string(),
+        role: z.string(),
+        startDate: z.string().optional().nullable(),
+        endDate: z.string().optional().nullable(),
+        current: z.boolean().optional().nullable(),
+        location: z.string().optional().nullable(),
+        description: z.string().optional().nullable(),
+      })
+    )
+    .optional(),
+  education: z
+    .array(
+      z.object({
+        institution: z.string(),
+        degree: z.string(),
+        field: z.string().optional().nullable(),
+        startDate: z.string().optional().nullable(),
+        endDate: z.string().optional().nullable(),
+        current: z.boolean().optional().nullable(),
+        location: z.string().optional().nullable(),
+        description: z.string().optional().nullable(),
+      })
+    )
+    .optional(),
+  skills: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string().optional().nullable(),
+      })
+    )
+    .optional(),
+  projects: z
+    .array(
+      z.object({
+        name: z.string(),
+        url: z.string().optional().nullable(),
+        startDate: z.string().optional().nullable(),
+        endDate: z.string().optional().nullable(),
+        description: z.string().optional().nullable(),
+      })
+    )
+    .optional(),
+  certifications: z
+    .array(
+      z.object({
+        name: z.string(),
+        issuer: z.string().optional().nullable(),
+        date: z.string().optional().nullable(),
+        description: z.string().optional().nullable(),
+      })
+    )
+    .optional(),
+  languages: z
+    .array(
+      z.object({
+        name: z.string(),
+        proficiency: z.string().optional().nullable(),
+      })
+    )
+    .optional(),
+  interests: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string().optional().nullable(),
+      })
+    )
+    .optional(),
 });

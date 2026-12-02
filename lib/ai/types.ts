@@ -21,7 +21,8 @@ export type AiFeatureName =
   | 'job_match'
   | 'bullet_library'
   | 'ats_check'
-  | 'template_search';
+  | 'template_search'
+  | 'parse_resume';
 
 export type AiErrorCode =
   | 'RATE_LIMIT'

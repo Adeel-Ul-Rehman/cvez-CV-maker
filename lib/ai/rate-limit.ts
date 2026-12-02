@@ -12,6 +12,7 @@ const FEATURE_LIMITS: Record<AiFeatureName, number> = {
   bullet_library: 25,
   ats_check: 5,
   template_search: 30,
+  parse_resume: 8,
 };
 
 const ONE_HOUR_MS = 60 * 60 * 1000;

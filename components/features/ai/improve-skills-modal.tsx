@@ -51,6 +51,7 @@ export function ImproveSkillsModal({
   }, [isOpen, cvContext, jobTitle]);
 
   const hasBackgroundContext = Boolean(
+    cvContext?.templateName ||
     (cvContext?.experiences && cvContext.experiences.length > 0) ||
     (cvContext?.education && cvContext.education.length > 0)
   );
@@ -103,9 +104,11 @@ export function ImproveSkillsModal({
           <div className="flex items-center gap-2 p-2.5 rounded-xl bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800 text-xs text-primary-800 dark:text-primary-300">
             <Layers className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
             <span>
-              <strong>Smart CV Context active:</strong> AI will analyze missing skills based on your{' '}
-              {cvContext?.experiences?.length ? `${cvContext.experiences.length} past job(s)` : ''}
-              {cvContext?.education?.length ? ` and education in ${cvContext.education[0]?.field || cvContext.education[0]?.degree || 'your field'}` : ''}.
+              <strong>Smart CV Context active:</strong>{' '}
+              {cvContext?.templateName ? `Template "${cvContext.templateName}" · ` : ''}
+              AI recommends missing skills based on your{' '}
+              {cvContext?.experiences?.length ? `${cvContext.experiences.length} role(s)` : 'target domain'}
+              {cvContext?.education?.length ? ` and ${cvContext.education[0]?.field || cvContext.education[0]?.degree || 'education'}` : ''}.
             </span>
           </div>
         )}

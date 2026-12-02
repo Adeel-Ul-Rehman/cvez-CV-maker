@@ -16,8 +16,20 @@ import { ImproveBulletsModal } from '@/components/features/ai/improve-bullets-mo
 import { ImproveSummaryModal } from '@/components/features/ai/improve-summary-modal';
 import { ImproveSkillsModal } from '@/components/features/ai/improve-skills-modal';
 import { SuggestStrengthsModal } from '@/components/features/ai/suggest-strengths-modal';
+import { PasteResumeModal, type ParsedResumePayload } from '@/components/features/ai/paste-resume-modal';
 import { CvStrengthMeter } from '@/components/features/cv/cv-strength-meter';
 import { BulletLibraryModal } from '@/components/features/cv/bullet-library-modal';
+import { SkillsSectionEditor, InterestsSectionEditor } from '@/components/features/cv/skills-interests-editors';
+import {
+  ExperienceSectionEditor,
+  EducationSectionEditor,
+  ProjectsSectionEditor,
+  CredentialsSectionEditor,
+  LanguagesSectionEditor,
+  StrengthsSectionEditor,
+} from '@/components/features/cv/structured-section-editors';
+import { buildCvContext } from '@/lib/ai/build-cv-context';
+import type { SectionDisplayStyle } from '@/lib/cv/schema';
 import { shareViaNativeSheet, sharePdfFileViaNativeSheet } from '@/lib/mobile-share';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
@@ -170,16 +182,20 @@ export default function CvWizardPage() {
   const [languages, setLanguages] = useState<any[]>([]);
   const [interests, setInterests] = useState<any[]>([]);
   const [customSections, setCustomSections] = useState<any[]>([]);
+  const [displayStyles, setDisplayStyles] = useState<Record<string, SectionDisplayStyle>>({});
+  const [sectionTitles, setSectionTitles] = useState<Record<string, string>>({});
+  const [showSkillLevels, setShowSkillLevels] = useState(false);
 
   // AI Modals state
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
   const [bulletsModalOpen, setBulletsModalOpen] = useState(false);
   const [activeExpIndex, setActiveExpIndex] = useState<number | null>(null);
+  const [activeProjIndex, setActiveProjIndex] = useState<number | null>(null);
   const [skillsModalOpen, setSkillsModalOpen] = useState(false);
   const [strengthsModalOpen, setStrengthsModalOpen] = useState(false);
   const [bulletLibraryOpen, setBulletLibraryOpen] = useState(false);
   const [bulletLibraryTargetIndex, setBulletLibraryTargetIndex] = useState<number | null>(null);
-  const [newSkillName, setNewSkillName] = useState('');
+  const [pasteModalOpen, setPasteModalOpen] = useState(false);
 
   // Fetch CV initial data
   useEffect(() => {
@@ -203,6 +219,15 @@ export default function CvWizardPage() {
             }));
           }
           if (cv.data?.sections) {
+            const loadedStyles: Record<string, SectionDisplayStyle> = {};
+            const loadedTitles: Record<string, string> = {};
+            cv.data.sections.forEach((s: any) => {
+              if (s?.type && s?.displayStyle) loadedStyles[s.type] = s.displayStyle;
+              if (s?.type && s?.title) loadedTitles[s.type] = s.title;
+            });
+            setDisplayStyles(loadedStyles);
+            setSectionTitles(loadedTitles);
+
             const expSec = cv.data.sections.find((s: any) => s.type === 'experience');
             if (expSec) setExperience(expSec.items || []);
 
@@ -210,7 +235,18 @@ export default function CvWizardPage() {
             if (eduSec) setEducation(eduSec.items || []);
 
             const skillSec = cv.data.sections.find((s: any) => s.type === 'skills');
-            if (skillSec) setSkills(skillSec.items || []);
+            if (skillSec) {
+              setSkills(skillSec.items || []);
+              if (
+                cv.config?.showSkillLevels !== undefined
+                  ? Boolean(cv.config.showSkillLevels)
+                  : (skillSec.items || []).some((sk: any) => Boolean(sk?.level))
+              ) {
+                setShowSkillLevels(true);
+              }
+            } else if (cv.config?.showSkillLevels) {
+              setShowSkillLevels(true);
+            }
 
             const strSec = cv.data.sections.find((s: any) => s.type === 'strengths' || (s.type === 'custom' && s.title?.toLowerCase().includes('strength')));
             if (strSec) setStrengths(strSec.items || []);
@@ -229,6 +265,8 @@ export default function CvWizardPage() {
 
             const custom = cv.data.sections.filter((s: any) => s.type === 'custom' && !s.title?.toLowerCase().includes('strength') && !s.title?.toLowerCase().includes('interest'));
             if (custom.length > 0) setCustomSections(custom);
+          } else if (cv.config?.showSkillLevels) {
+            setShowSkillLevels(true);
           }
 
           // Restore exact step if specified via URL or saved progress
@@ -258,8 +296,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'experience-sec',
         type: 'experience',
-        title: 'Work Experience',
+        title: sectionTitles.experience || 'Work Experience',
         visible: true,
+        displayStyle: displayStyles.experience || 'auto',
         items: experience,
       });
     }
@@ -267,8 +306,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'education-sec',
         type: 'education',
-        title: 'Education',
+        title: sectionTitles.education || 'Education',
         visible: true,
+        displayStyle: displayStyles.education || 'auto',
         items: education,
       });
     }
@@ -276,8 +316,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'skills-sec',
         type: 'skills',
-        title: 'Skills & Proficiencies',
+        title: sectionTitles.skills || 'Skills & Proficiencies',
         visible: true,
+        displayStyle: displayStyles.skills || 'auto',
         items: skills,
       });
     }
@@ -285,8 +326,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'strengths-sec',
         type: 'strengths',
-        title: 'Key Strengths & Highlights',
+        title: sectionTitles.strengths || 'Key Strengths & Highlights',
         visible: true,
+        displayStyle: displayStyles.strengths || 'auto',
         items: strengths,
       });
     }
@@ -294,8 +336,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'projects-sec',
         type: 'projects',
-        title: 'Projects & Initiatives',
+        title: sectionTitles.projects || 'Projects & Initiatives',
         visible: true,
+        displayStyle: displayStyles.projects || 'auto',
         items: projects,
       });
     }
@@ -303,8 +346,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'certifications-sec',
         type: 'certifications',
-        title: 'Certifications',
+        title: sectionTitles.certifications || 'Certifications',
         visible: true,
+        displayStyle: displayStyles.certifications || 'auto',
         items: certifications,
       });
     }
@@ -312,8 +356,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'languages-sec',
         type: 'languages',
-        title: 'Languages',
+        title: sectionTitles.languages || 'Languages',
         visible: true,
+        displayStyle: displayStyles.languages || 'auto',
         items: languages,
       });
     }
@@ -321,8 +366,9 @@ export default function CvWizardPage() {
       list.push({
         id: 'interests-sec',
         type: 'interests',
-        title: 'Interests & Activities',
+        title: sectionTitles.interests || 'Interests & Activities',
         visible: true,
+        displayStyle: displayStyles.interests || 'auto',
         items: interests,
       });
     }
@@ -332,10 +378,61 @@ export default function CvWizardPage() {
         type: 'custom',
         title: cs.title || 'Additional Information',
         visible: true,
+        displayStyle: cs.displayStyle || 'auto',
         items: cs.items || [],
       });
     });
     return list;
+  };
+
+  const handleApplyParsedResume = (parsed: ParsedResumePayload, mode: 'merge' | 'replace') => {
+    if (mode === 'replace') {
+      setBasics((prev) => ({
+        ...prev,
+        fullName: parsed.basics.fullName || prev.fullName,
+        headline: parsed.basics.headline || '',
+        email: parsed.basics.email || '',
+        phone: parsed.basics.phone || '',
+        location: parsed.basics.location || '',
+        website: parsed.basics.website || '',
+        linkedin: parsed.basics.linkedin || '',
+        summary: parsed.basics.summary || '',
+      }));
+      setExperience(parsed.experience || []);
+      setEducation(parsed.education || []);
+      setSkills(parsed.skills || []);
+      setProjects(parsed.projects || []);
+      setCertifications(parsed.certifications || []);
+      setLanguages(parsed.languages || []);
+      setInterests(parsed.interests || []);
+      toastSuccess('Draft replaced with extracted resume details!');
+    } else {
+      setBasics((prev) => ({
+        ...prev,
+        fullName: prev.fullName && prev.fullName !== 'Your Name' ? prev.fullName : parsed.basics.fullName || prev.fullName,
+        headline: prev.headline || parsed.basics.headline || '',
+        email: prev.email || parsed.basics.email || '',
+        phone: prev.phone || parsed.basics.phone || '',
+        location: prev.location || parsed.basics.location || '',
+        website: prev.website || parsed.basics.website || '',
+        linkedin: prev.linkedin || parsed.basics.linkedin || '',
+        summary: prev.summary || parsed.basics.summary || '',
+      }));
+      if (parsed.experience?.length) setExperience((p) => [...p, ...parsed.experience]);
+      if (parsed.education?.length) setEducation((p) => [...p, ...parsed.education]);
+      if (parsed.skills?.length) {
+        setSkills((prev) => {
+          const seen = new Set(prev.map((s) => (s.name || '').toLowerCase()));
+          const extra = parsed.skills.filter((s) => !seen.has((s.name || '').toLowerCase()));
+          return [...prev, ...extra];
+        });
+      }
+      if (parsed.projects?.length) setProjects((p) => [...p, ...parsed.projects]);
+      if (parsed.certifications?.length) setCertifications((p) => [...p, ...parsed.certifications]);
+      if (parsed.languages?.length) setLanguages((p) => [...p, ...parsed.languages]);
+      if (parsed.interests?.length) setInterests((p) => [...p, ...parsed.interests]);
+      toastSuccess('Extracted details merged into your CV!');
+    }
   };
 
   const saveProgress = async (targetStep?: number, markCompleted?: boolean) => {
@@ -357,6 +454,7 @@ export default function CvWizardPage() {
         config: {
           wizardStep: stepToSave,
           wizardCompleted: isCompleted,
+          showSkillLevels,
         },
       });
       setSavedStatus('saved');
@@ -619,13 +717,25 @@ export default function CvWizardPage() {
           {/* STEP 1: BASICS */}
           {currentStep === 1 && (
             <div className="space-y-5">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                  Personal Details & Contact
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Ensure your contact information is accurate for prospective recruiters.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                    Personal Details & Contact
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Ensure your contact information is accurate for prospective recruiters.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPasteModalOpen(true)}
+                  leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
+                  className="self-start sm:self-auto text-xs border-primary-200 dark:border-primary-800 text-primary-700 dark:text-primary-300"
+                >
+                  Paste Old CV (AI Auto-Fill)
+                </Button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -798,700 +908,204 @@ export default function CvWizardPage() {
 
           {/* STEP 2: EXPERIENCE */}
           {currentStep === 2 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                     Work Experience
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    List relevant roles, responsibilities, and quantified milestones.
+                    Write clean bullet points or a flowing paragraph — switch modes anytime.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setExperience([
-                      ...experience,
-                      {
-                        company: '',
-                        role: '',
-                        startDate: '',
-                        endDate: '',
-                        current: false,
-                        location: '',
-                        description: '',
-                      },
-                    ])
-                  }
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  Add Position
-                </Button>
+                <Input
+                  placeholder="Section heading (Work Experience)"
+                  value={sectionTitles.experience ?? 'Work Experience'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, experience: e.target.value })}
+                  className="sm:w-56 text-xs"
+                />
               </div>
 
-              {experience.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
-                  <Briefcase className="h-8 w-8 text-slate-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                    No work experience entries added yet.
-                  </p>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() =>
-                      setExperience([
-                        {
-                          company: '',
-                          role: '',
-                          startDate: '',
-                          endDate: '',
-                          current: false,
-                          location: '',
-                          description: '',
-                        },
-                      ])
-                    }
-                  >
-                    Add First Position
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {experience.map((exp, idx) => (
-                    <div
-                      key={idx}
-                      className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                          Position #{idx + 1}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setExperience(experience.filter((_, i) => i !== idx))}
-                          className="text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Input
-                          label="Company / Employer *"
-                          placeholder="Acme Corp"
-                          value={exp.company}
-                          onChange={(e) => {
-                            const updated = [...experience];
-                            updated[idx].company = e.target.value;
-                            setExperience(updated);
-                          }}
-                        />
-                        <Input
-                          label="Job Title / Role *"
-                          placeholder="Senior Software Engineer"
-                          value={exp.role}
-                          onChange={(e) => {
-                            const updated = [...experience];
-                            updated[idx].role = e.target.value;
-                            setExperience(updated);
-                          }}
-                        />
-                        <Input
-                          label="Start Date *"
-                          placeholder="e.g. Jan 2021"
-                          value={exp.startDate}
-                          onChange={(e) => {
-                            const updated = [...experience];
-                            updated[idx].startDate = e.target.value;
-                            setExperience(updated);
-                          }}
-                        />
-                        <Input
-                          label="End Date"
-                          placeholder={exp.current ? 'Present' : 'e.g. Dec 2023'}
-                          disabled={exp.current}
-                          value={exp.current ? '' : exp.endDate || ''}
-                          onChange={(e) => {
-                            const updated = [...experience];
-                            updated[idx].endDate = e.target.value;
-                            setExperience(updated);
-                          }}
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          id={`current-job-${idx}`}
-                          checked={exp.current || false}
-                          onChange={(e) => {
-                            const updated = [...experience];
-                            updated[idx].current = e.target.checked;
-                            if (e.target.checked) updated[idx].endDate = null;
-                            setExperience(updated);
-                          }}
-                          className="rounded text-primary-600 focus:ring-primary-500 h-4 w-4"
-                        />
-                        <label htmlFor={`current-job-${idx}`} className="text-xs text-slate-700 dark:text-slate-300">
-                          I currently work here
-                        </label>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                            Key Responsibilities &amp; Achievements
-                          </label>
-                          <div className="flex items-center gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setBulletLibraryTargetIndex(idx);
-                                setBulletLibraryOpen(true);
-                              }}
-                              leftIcon={<BookOpen className="h-3.5 w-3.5 text-slate-500" />}
-                              className="text-xs text-slate-600 dark:text-slate-400"
-                            >
-                              Library
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setActiveExpIndex(idx);
-                                setBulletsModalOpen(true);
-                              }}
-                              leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                              className="text-xs"
-                            >
-                              AI Polish
-                            </Button>
-                          </div>
-                        </div>
-                        <Textarea
-                          placeholder="Describe your impact, tools used, and measurable results..."
-                          rows={3}
-                          value={exp.description || ''}
-                          onChange={(e) => {
-                            const updated = [...experience];
-                            updated[idx].description = e.target.value;
-                            setExperience(updated);
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <ExperienceSectionEditor
+                items={experience}
+                onChange={setExperience}
+                displayStyle={displayStyles.experience}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, experience: s })}
+                onOpenBulletLibrary={(idx) => {
+                  setBulletLibraryTargetIndex(idx);
+                  setBulletLibraryOpen(true);
+                }}
+                onOpenAiBullets={(idx) => {
+                  setActiveProjIndex(null);
+                  setActiveExpIndex(idx);
+                  setBulletsModalOpen(true);
+                }}
+              />
             </div>
           )}
 
           {/* STEP 3: EDUCATION */}
           {currentStep === 3 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                     Education & Degrees
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Universities, colleges, or formal diplomas.
+                    Universities, colleges, schools, or diplomas.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setEducation([
-                      ...education,
-                      {
-                        institution: '',
-                        degree: '',
-                        field: '',
-                        startDate: '',
-                        endDate: '',
-                        current: false,
-                        location: '',
-                        description: '',
-                      },
-                    ])
-                  }
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  Add Education
-                </Button>
+                <Input
+                  placeholder="Section heading (Education)"
+                  value={sectionTitles.education ?? 'Education'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, education: e.target.value })}
+                  className="sm:w-56 text-xs"
+                />
               </div>
 
-              {education.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
-                  <GraduationCap className="h-8 w-8 text-slate-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                    No education records added.
-                  </p>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() =>
-                      setEducation([
-                        {
-                          institution: '',
-                          degree: '',
-                          field: '',
-                          startDate: '',
-                          endDate: '',
-                          current: false,
-                          location: '',
-                          description: '',
-                        },
-                      ])
-                    }
-                  >
-                    Add Degree
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {education.map((edu, idx) => (
-                    <div
-                      key={idx}
-                      className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                          Degree #{idx + 1}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setEducation(education.filter((_, i) => i !== idx))}
-                          className="text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Input
-                          label="Institution / University *"
-                          placeholder="e.g. Stanford University"
-                          value={edu.institution}
-                          onChange={(e) => {
-                            const updated = [...education];
-                            updated[idx].institution = e.target.value;
-                            setEducation(updated);
-                          }}
-                        />
-                        <Input
-                          label="Degree / Qualification *"
-                          placeholder="e.g. Bachelor of Science"
-                          value={edu.degree}
-                          onChange={(e) => {
-                            const updated = [...education];
-                            updated[idx].degree = e.target.value;
-                            setEducation(updated);
-                          }}
-                        />
-                        <Input
-                          label="Field of Study"
-                          placeholder="e.g. Computer Science"
-                          value={edu.field || ''}
-                          onChange={(e) => {
-                            const updated = [...education];
-                            updated[idx].field = e.target.value;
-                            setEducation(updated);
-                          }}
-                        />
-                        <Input
-                          label="Graduation Year / Dates *"
-                          placeholder="e.g. 2018 - 2022"
-                          value={edu.startDate}
-                          onChange={(e) => {
-                            const updated = [...education];
-                            updated[idx].startDate = e.target.value;
-                            setEducation(updated);
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <EducationSectionEditor
+                items={education}
+                onChange={setEducation}
+                displayStyle={displayStyles.education}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, education: s })}
+              />
             </div>
           )}
 
           {/* STEP 4: SKILLS */}
           {currentStep === 4 && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                     Skills & Competencies
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Highlight technical proficiencies, frameworks, tools, and domain abilities.
+                    Add simple tags or skill categories with tools/descriptions — pick your layout style below.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSkillsModalOpen(true)}
-                  leftIcon={<Sparkles className="h-4 w-4 text-primary-600" />}
-                >
-                  AI Gap Analysis
-                </Button>
-              </div>
-
-              {/* Add New Skill Input */}
-              <div className="flex gap-2">
                 <Input
-                  placeholder="Type a skill (e.g. TypeScript, React, Docker)..."
-                  value={newSkillName}
-                  onChange={(e) => setNewSkillName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      if (newSkillName.trim()) {
-                        setSkills([...skills, { name: newSkillName.trim(), level: 'intermediate' }]);
-                        setNewSkillName('');
-                      }
-                    }
-                  }}
+                  placeholder="Section heading (Skills)"
+                  value={sectionTitles.skills ?? 'Skills & Proficiencies'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, skills: e.target.value })}
+                  className="sm:w-56 text-xs"
                 />
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() => {
-                    if (newSkillName.trim()) {
-                      setSkills([...skills, { name: newSkillName.trim(), level: 'intermediate' }]);
-                      setNewSkillName('');
-                    }
-                  }}
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  Add
-                </Button>
               </div>
 
-              {/* Skills Badges Grid */}
-              <div className="flex flex-wrap gap-2 pt-2">
-                {skills.map((skill, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
-                  >
-                    <span>{skill.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => setSkills(skills.filter((_, i) => i !== idx))}
-                      className="text-slate-400 hover:text-rose-500 transition-colors"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
+              <SkillsSectionEditor
+                items={skills}
+                onChange={setSkills}
+                displayStyle={displayStyles.skills}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, skills: s })}
+                showSkillLevels={showSkillLevels}
+                onToggleSkillLevels={setShowSkillLevels}
+                headline={(basics as any).headline || experience[0]?.role || ''}
+                onOpenAiModal={() => setSkillsModalOpen(true)}
+              />
             </div>
           )}
 
           {/* STEP 5: STRENGTHS & HIGHLIGHTS (OPTIONAL) */}
           {currentStep === 5 && (
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                     <Target className="h-5 w-5 text-primary-600" />
-                    Key Strengths & Competencies
+                    Key Strengths & Highlights
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Highlight core strengths, problem-solving skills, and leadership capabilities.
+                    Showcase signature strengths as Title + Note, bullets, or compact tags.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setStrengthsModalOpen(true)}
-                    leftIcon={<Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-400" />}
-                    className="border-primary-200 dark:border-primary-800 text-primary-700 dark:text-primary-300 font-semibold"
-                  >
-                    <span className="hidden sm:inline">AI Strengths Assistant</span>
-                    <span className="sm:hidden">AI Strengths</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setStrengths([
-                        ...strengths,
-                        { title: '', description: '' },
-                      ])
-                    }
-                    leftIcon={<Plus className="h-4 w-4" />}
-                  >
-                    Add
-                  </Button>
-                </div>
+                <Input
+                  placeholder="Section heading"
+                  value={sectionTitles.strengths ?? 'Key Strengths & Highlights'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, strengths: e.target.value })}
+                  className="sm:w-56 text-xs"
+                />
               </div>
 
-              {/* Quick suggestion chips */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
-                <span className="text-[11px] font-semibold uppercase text-slate-400">
-                  Quick-add recommended strengths:
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { title: 'Critical Problem Solving', description: 'Methodical troubleshooting and algorithmic optimization under strict timelines.' },
-                    { title: 'Technical Leadership', description: 'Mentoring engineering teams, setting architectural standards, and driving agile sprints.' },
-                    { title: 'Strategic Execution', description: 'Translating complex high-level business requirements into scalable, robust code.' },
-                    { title: 'Cross-functional Collaboration', description: 'Bridging technical architecture seamlessly with UX designers and product leaders.' },
-                  ].map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        if (!strengths.some((s) => s.title === preset.title)) {
-                          setStrengths([...strengths, preset]);
-                        }
-                      }}
-                      className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:border-primary-500 hover:text-primary-600 transition-colors"
-                    >
-                      + {preset.title}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {strengths.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
-                  <Target className="h-8 w-8 text-slate-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                    No strengths added yet. (Optional)
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {strengths.map((str, idx) => (
-                    <div
-                      key={idx}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
-                    >
-                      <div className="flex justify-between items-center gap-2">
-                        <Input
-                          placeholder="Strength / Competency Title (e.g. Critical Problem Solving) *"
-                          value={str.title || ''}
-                          onChange={(e) => {
-                            const updated = [...strengths];
-                            updated[idx].title = e.target.value;
-                            setStrengths(updated);
-                          }}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setStrengths(strengths.filter((_, i) => i !== idx))}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                      <Textarea
-                        placeholder="Brief description or evidence of this strength..."
-                        rows={2}
-                        value={str.description || ''}
-                        onChange={(e) => {
-                          const updated = [...strengths];
-                          updated[idx].description = e.target.value;
-                          setStrengths(updated);
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
+              <StrengthsSectionEditor
+                items={strengths}
+                onChange={setStrengths}
+                displayStyle={displayStyles.strengths}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, strengths: s })}
+                headline={(basics as any).headline || experience[0]?.role || ''}
+                onOpenAiModal={() => setStrengthsModalOpen(true)}
+              />
             </div>
           )}
 
           {/* STEP 6: PROJECTS (OPTIONAL) */}
           {currentStep === 6 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                    Projects & Key Initiatives
+                    Projects & Initiatives
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Showcase open-source, commercial, or academic projects.
+                    Include client work, academic research, portfolio builds, or community initiatives.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setProjects([
-                      ...projects,
-                      { name: '', url: '', description: '', startDate: '', endDate: '' },
-                    ])
-                  }
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  Add Project
-                </Button>
+                <Input
+                  placeholder="Section heading"
+                  value={sectionTitles.projects ?? 'Projects & Initiatives'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, projects: e.target.value })}
+                  className="sm:w-56 text-xs"
+                />
               </div>
 
-              {projects.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
-                  <FolderGit2 className="h-8 w-8 text-slate-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                    No projects added yet. (Optional)
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {projects.map((proj, idx) => (
-                    <div
-                      key={idx}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
-                    >
-                      <div className="flex justify-between items-center">
-                        <Input
-                          placeholder="Project Name *"
-                          value={proj.name}
-                          onChange={(e) => {
-                            const updated = [...projects];
-                            updated[idx].name = e.target.value;
-                            setProjects(updated);
-                          }}
-                          className="font-medium"
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setProjects(projects.filter((_, i) => i !== idx))}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                      <Input
-                        placeholder="Live URL or GitHub repository"
-                        value={proj.url || ''}
-                        onChange={(e) => {
-                          const updated = [...projects];
-                          updated[idx].url = e.target.value;
-                          setProjects(updated);
-                        }}
-                      />
-                      <Textarea
-                        placeholder="Project overview and tech stack used..."
-                        rows={2}
-                        value={proj.description || ''}
-                        onChange={(e) => {
-                          const updated = [...projects];
-                          updated[idx].description = e.target.value;
-                          setProjects(updated);
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
+              <ProjectsSectionEditor
+                items={projects}
+                onChange={setProjects}
+                displayStyle={displayStyles.projects}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, projects: s })}
+                onOpenAiProjectBullets={(idx) => {
+                  setActiveExpIndex(null);
+                  setActiveProjIndex(idx);
+                  setBulletsModalOpen(true);
+                }}
+              />
             </div>
           )}
 
           {/* STEP 7: CERTIFICATIONS (OPTIONAL) */}
           {currentStep === 7 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                     Certifications & Licenses
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Industry credentials (AWS, Google Cloud, PMP, Cisco, etc.)
+                    Professional licenses, credentials, or verified coursework.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setCertifications([
-                      ...certifications,
-                      { name: '', issuer: '', date: '', url: '' },
-                    ])
-                  }
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  Add Certification
-                </Button>
+                <Input
+                  placeholder="Section heading"
+                  value={sectionTitles.certifications ?? 'Certifications'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, certifications: e.target.value })}
+                  className="sm:w-56 text-xs"
+                />
               </div>
 
-              {certifications.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
-                  <Award className="h-8 w-8 text-slate-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                    No certifications added. (Optional)
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {certifications.map((cert, idx) => (
-                    <div
-                      key={idx}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
-                    >
-                      <div className="flex justify-between items-center gap-2">
-                        <Input
-                          placeholder="Certification Name *"
-                          value={cert.name}
-                          onChange={(e) => {
-                            const updated = [...certifications];
-                            updated[idx].name = e.target.value;
-                            setCertifications(updated);
-                          }}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setCertifications(certifications.filter((_, i) => i !== idx))}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <Input
-                          placeholder="Issuing Organization (e.g. AWS)"
-                          value={cert.issuer || ''}
-                          onChange={(e) => {
-                            const updated = [...certifications];
-                            updated[idx].issuer = e.target.value;
-                            setCertifications(updated);
-                          }}
-                        />
-                        <Input
-                          placeholder="Date Awarded (e.g. 2023)"
-                          value={cert.date || ''}
-                          onChange={(e) => {
-                            const updated = [...certifications];
-                            updated[idx].date = e.target.value;
-                            setCertifications(updated);
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <CredentialsSectionEditor
+                type="certifications"
+                items={certifications}
+                onChange={setCertifications}
+                displayStyle={displayStyles.certifications}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, certifications: s })}
+              />
             </div>
           )}
 
           {/* STEP 8: LANGUAGES (OPTIONAL) */}
           {currentStep === 8 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
                     Languages
@@ -1500,172 +1114,51 @@ export default function CvWizardPage() {
                     Spoken and written language proficiencies.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setLanguages([...languages, { name: '', proficiency: 'fluent' }])
-                  }
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  Add Language
-                </Button>
+                <Input
+                  placeholder="Section heading"
+                  value={sectionTitles.languages ?? 'Languages'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, languages: e.target.value })}
+                  className="sm:w-56 text-xs"
+                />
               </div>
 
-              {languages.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
-                  <Globe2 className="h-8 w-8 text-slate-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                    No languages added. (Optional)
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {languages.map((lang, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
-                    >
-                      <Input
-                        placeholder="Language (e.g. English, French)"
-                        value={lang.name}
-                        onChange={(e) => {
-                          const updated = [...languages];
-                          updated[idx].name = e.target.value;
-                          setLanguages(updated);
-                        }}
-                      />
-                      <Select
-                        value={lang.proficiency || 'fluent'}
-                        onChange={(e) => {
-                          const updated = [...languages];
-                          updated[idx].proficiency = e.target.value;
-                          setLanguages(updated);
-                        }}
-                        options={[
-                          { label: 'Basic', value: 'basic' },
-                          { label: 'Conversational', value: 'conversational' },
-                          { label: 'Fluent', value: 'fluent' },
-                          { label: 'Native', value: 'native' },
-                        ]}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setLanguages(languages.filter((_, i) => i !== idx))}
-                      >
-                        <Trash2 className="h-4 w-4 text-rose-500" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <LanguagesSectionEditor
+                items={languages}
+                onChange={setLanguages}
+                displayStyle={displayStyles.languages}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, languages: s })}
+              />
             </div>
           )}
 
           {/* STEP 9: INTERESTS & ACTIVITIES (OPTIONAL) */}
           {currentStep === 9 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                     <Heart className="h-5 w-5 text-rose-500" />
                     Interests & Activities
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Add hobbies, community contributions, and creative pursuits that round out your profile.
+                    Add simple tags or pair each interest with a brief highlight.
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setInterests([
-                      ...interests,
-                      { name: '', description: '' },
-                    ])
-                  }
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  Add Interest
-                </Button>
+                <Input
+                  placeholder="Section heading"
+                  value={sectionTitles.interests ?? 'Interests & Activities'}
+                  onChange={(e) => setSectionTitles({ ...sectionTitles, interests: e.target.value })}
+                  className="sm:w-56 text-xs"
+                />
               </div>
 
-              {/* Quick suggestion chips */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
-                <span className="text-[11px] font-semibold uppercase text-slate-400">
-                  Quick-add recommended interests:
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    'Artificial Intelligence & Deep Learning',
-                    'Open Source Software Contributing',
-                    'Technical Writing & Blogging',
-                    'Competitive Programming',
-                    'Marathon Running & Fitness',
-                    'Cinema & Digital Photography',
-                  ].map((name, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        if (!interests.some((it) => it.name === name)) {
-                          setInterests([...interests, { name, description: '' }]);
-                        }
-                      }}
-                      className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 hover:border-primary-500 hover:text-primary-600 transition-colors"
-                    >
-                      + {name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {interests.length === 0 ? (
-                <div className="text-center py-8 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl space-y-3">
-                  <Heart className="h-8 w-8 text-slate-400 mx-auto" />
-                  <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                    No interests added yet. (Optional)
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {interests.map((it, idx) => (
-                    <div
-                      key={idx}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
-                    >
-                      <div className="flex justify-between items-center gap-2">
-                        <Input
-                          placeholder="Interest or Activity Name (e.g. Open Source Contributing) *"
-                          value={it.name || ''}
-                          onChange={(e) => {
-                            const updated = [...interests];
-                            updated[idx].name = e.target.value;
-                            setInterests(updated);
-                          }}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setInterests(interests.filter((_, i) => i !== idx))}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                      <Input
-                        placeholder="Brief detail or achievement (optional)"
-                        value={it.description || ''}
-                        onChange={(e) => {
-                          const updated = [...interests];
-                          updated[idx].description = e.target.value;
-                          setInterests(updated);
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
+              <InterestsSectionEditor
+                items={interests}
+                onChange={setInterests}
+                displayStyle={displayStyles.interests}
+                onDisplayStyleChange={(s) => setDisplayStyles({ ...displayStyles, interests: s })}
+                headline={(basics as any).headline || experience[0]?.role || ''}
+              />
             </div>
           )}
 
@@ -1840,7 +1333,7 @@ export default function CvWizardPage() {
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                           <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                            {[edu.degree, edu.fieldOfStudy].filter(Boolean).join(' in ') || 'Degree'}
+                            {[edu.degree, edu.field || edu.fieldOfStudy].filter(Boolean).join(' in ') || 'Degree'}
                             {edu.institution && (
                               <span className="text-slate-500 font-normal">, {edu.institution}</span>
                             )}
@@ -1890,13 +1383,14 @@ export default function CvWizardPage() {
                     {skills.map((skill: any, idx: number) => {
                       const name = typeof skill === 'string' ? skill : skill.name;
                       const level = typeof skill === 'object' ? skill.level : null;
+                      const desc = typeof skill === 'object' ? skill.description : '';
                       return (
                         <span
                           key={idx}
                           className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm"
                         >
-                          {name}
-                          {level && <span className="text-[10px] text-slate-400">({level})</span>}
+                          <span>{name}{desc ? `: ${desc}` : ''}</span>
+                          {showSkillLevels && level && <span className="text-[10px] text-slate-400">({level})</span>}
                         </span>
                       );
                     })}
@@ -2219,111 +1713,90 @@ export default function CvWizardPage() {
       </>
       )}
 
-      {/* AI Modals with Full CV Context */}
-      <ImproveSummaryModal
-        isOpen={summaryModalOpen}
-        onClose={() => setSummaryModalOpen(false)}
-        currentSummary={basics.summary || ''}
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || experience[0]?.role || '',
-          summary: basics.summary,
-          experiences: experience.map((e) => ({
-            role: e.role,
-            company: e.company,
-            description: e.description,
-            startDate: e.startDate,
-            endDate: e.endDate,
-          })),
-          education: education.map((ed) => ({
-            degree: ed.degree,
-            institution: ed.institution,
-            field: ed.field,
-            graduationDate: ed.endDate,
-          })),
-          skills: skills.map((s) => s.name),
-          strengths: strengths.map((st) => st.name || st.title || st),
-          certifications: certifications.map((c) => c.name || c.title || c),
-        }}
-        onApply={(text) => setBasics({ ...basics, summary: text })}
-      />
+      {/* AI Modals with Full CV & Template Context */}
+      {(() => {
+        const fullCtx = buildCvContext({
+          basics,
+          sections: constructSectionsPayload(),
+          templateKey,
+        });
+        const activeExp = activeExpIndex !== null ? experience[activeExpIndex] : null;
+        const activeProj = activeProjIndex !== null ? projects[activeProjIndex] : null;
 
-      <ImproveBulletsModal
-        isOpen={bulletsModalOpen}
-        onClose={() => {
-          setBulletsModalOpen(false);
-          setActiveExpIndex(null);
-        }}
-        currentDescription={activeExpIndex !== null ? experience[activeExpIndex]?.description || '' : ''}
-        role={activeExpIndex !== null ? experience[activeExpIndex]?.role : ''}
-        company={activeExpIndex !== null ? experience[activeExpIndex]?.company : ''}
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || experience[0]?.role || '',
-          skills: skills.map((s) => s.name),
-          strengths: strengths.map((st) => st.name || st.title || st),
-        }}
-        onApply={(bullet) => {
-          if (activeExpIndex !== null) {
-            const updated = [...experience];
-            const currentDesc = updated[activeExpIndex].description || '';
-            updated[activeExpIndex].description = currentDesc ? `${currentDesc}\n• ${bullet}` : `• ${bullet}`;
-            setExperience(updated);
-          }
-        }}
-      />
+        return (
+          <>
+            <PasteResumeModal
+              isOpen={pasteModalOpen}
+              onClose={() => setPasteModalOpen(false)}
+              templateKey={templateKey}
+              onApply={handleApplyParsedResume}
+            />
 
-      <ImproveSkillsModal
-        isOpen={skillsModalOpen}
-        onClose={() => setSkillsModalOpen(false)}
-        currentSkills={skills.map((s) => s.name)}
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || experience[0]?.role || '',
-          experiences: experience.map((e) => ({
-            role: e.role,
-            company: e.company,
-            description: e.description,
-          })),
-          education: education.map((ed) => ({
-            degree: ed.degree,
-            institution: ed.institution,
-            field: ed.field,
-          })),
-          skills: skills.map((s) => s.name),
-        }}
-        onAddSkill={(skill) => {
-          if (!skills.some((s) => s.name.toLowerCase() === skill.name.toLowerCase())) {
-            setSkills([...skills, { name: skill.name, level: skill.level || 'intermediate' }]);
-          }
-        }}
-      />
+            <ImproveSummaryModal
+              isOpen={summaryModalOpen}
+              onClose={() => setSummaryModalOpen(false)}
+              currentSummary={basics.summary || ''}
+              cvContext={fullCtx}
+              onApply={(text) => setBasics({ ...basics, summary: text })}
+            />
 
-      <SuggestStrengthsModal
-        isOpen={strengthsModalOpen}
-        onClose={() => setStrengthsModalOpen(false)}
-        currentStrengths={strengths.map((s) => s.title || s.name || '')}
-        cvContext={{
-          fullName: basics.fullName,
-          headline: (basics as any).headline || experience[0]?.role || '',
-          experiences: experience.map((e) => ({
-            role: e.role,
-            company: e.company,
-            description: e.description,
-          })),
-          education: education.map((ed) => ({
-            degree: ed.degree,
-            institution: ed.institution,
-            field: ed.field,
-          })),
-          skills: skills.map((s) => s.name),
-        }}
-        onAddStrength={(item) => {
-          if (!strengths.some((s) => (s.title || s.name) === item.title)) {
-            setStrengths([...strengths, item]);
-          }
-        }}
-      />
+            <ImproveBulletsModal
+              isOpen={bulletsModalOpen}
+              onClose={() => {
+                setBulletsModalOpen(false);
+                setActiveExpIndex(null);
+                setActiveProjIndex(null);
+              }}
+              currentDescription={
+                activeProj ? activeProj.description || '' : activeExp?.description || ''
+              }
+              role={activeProj ? activeProj.name : activeExp?.role || ''}
+              company={activeProj ? 'Project' : activeExp?.company || ''}
+              cvContext={fullCtx}
+              onApply={(bullet) => {
+                if (activeProjIndex !== null && projects[activeProjIndex]) {
+                  const updated = [...projects];
+                  const cur = updated[activeProjIndex].description || '';
+                  updated[activeProjIndex].description = cur ? `${cur}\n• ${bullet}` : `• ${bullet}`;
+                  setProjects(updated);
+                } else if (activeExpIndex !== null && experience[activeExpIndex]) {
+                  const updated = [...experience];
+                  const cur = updated[activeExpIndex].description || '';
+                  updated[activeExpIndex].description = cur ? `${cur}\n• ${bullet}` : `• ${bullet}`;
+                  setExperience(updated);
+                }
+              }}
+            />
+
+            <ImproveSkillsModal
+              isOpen={skillsModalOpen}
+              onClose={() => setSkillsModalOpen(false)}
+              currentSkills={skills.map((s) => s.name)}
+              cvContext={fullCtx}
+              onAddSkill={(skill) => {
+                if (!skills.some((s) => s.name.toLowerCase() === skill.name.toLowerCase())) {
+                  setSkills([
+                    ...skills,
+                    { name: skill.name, level: showSkillLevels ? skill.level || 'intermediate' : null },
+                  ]);
+                }
+              }}
+            />
+
+            <SuggestStrengthsModal
+              isOpen={strengthsModalOpen}
+              onClose={() => setStrengthsModalOpen(false)}
+              currentStrengths={strengths.map((s) => s.title || s.name || '')}
+              cvContext={fullCtx}
+              onAddStrength={(item) => {
+                if (!strengths.some((s) => (s.title || s.name) === item.title)) {
+                  setStrengths([...strengths, item]);
+                }
+              }}
+            />
+          </>
+        );
+      })()}
 
       <BulletLibraryModal
         isOpen={bulletLibraryOpen}
