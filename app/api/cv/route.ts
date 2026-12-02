@@ -5,7 +5,7 @@ import { createCvSchema } from '@/lib/schemas/cv';
 import { cvConfigSchema, cvDataSchema, defaultConfigFor, emptyCvData } from '@/lib/cv/schema';
 import { MAX_CVS_PER_USER } from '@/lib/cv/limits';
 import { badRequest, forbidden, handleApiError, notFound } from '@/lib/errors';
-import { getTemplate, templateSupportsPhoto } from '@/templates/registry';
+import { resolveTemplateDefinition } from '@/lib/cv/template-catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
 
     const { title, templateKey, data: partialData, config: partialConfig } = parsed.data;
 
-    // Verify template definition exists in registry
-    const templateDef = getTemplate(templateKey);
+    // Verify template definition exists in static registry or active DB templates
+    const templateDef = await resolveTemplateDefinition(templateKey);
     if (!templateDef) {
       throw badRequest(`Template '${templateKey}' is not supported`, 'INVALID_TEMPLATE');
     }
@@ -89,10 +89,23 @@ export async function POST(req: NextRequest) {
       const validatedData = cvDataSchema.parse(mergedData);
 
       // 3. Prepare and validate config
-      const defaultConf = defaultConfigFor(templateKey);
-      const supportsPhoto = templateSupportsPhoto(templateKey);
+      const defaultConf = { ...templateDef.defaultConfig };
+      const supportsPhoto = Boolean(defaultConf.showPhoto);
+      const rawHints = (templateDef.layoutHints || {}) as Record<string, any>;
       const mergedConfig = {
         ...defaultConf,
+        ...(templateDef.layoutHints
+          ? {
+              layoutHints: {
+                columns: rawHints.columns,
+                ...(rawHints.columnRatio ? { columnRatio: rawHints.columnRatio } : {}),
+                headerStyle: rawHints.headerStyle,
+                hasSidebar: Boolean(rawHints.hasSidebar),
+                ...(rawHints.hasPhoto !== undefined ? { hasPhoto: Boolean(rawHints.hasPhoto) } : {}),
+                ...(rawHints.sidebarBg ? { sidebarBg: rawHints.sidebarBg } : {}),
+              },
+            }
+          : {}),
         wizardCompleted: false,
         wizardStep: 1,
         ...(partialConfig || {}),

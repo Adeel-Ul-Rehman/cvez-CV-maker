@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import crypto from 'crypto';
 import { getTemplate, TEMPLATES } from '@/templates/registry';
+import { isSafePhotoUrl } from '@/lib/security';
 
 // -------------------------------------------------------------
 // Per-type Section Item Schemas
@@ -186,14 +187,8 @@ export const cvBasicsSchema = z.object({
   photoUrl: z
     .string()
     .refine(
-      (val) =>
-        !val ||
-        val === '' ||
-        val.startsWith('http://') ||
-        val.startsWith('https://') ||
-        val.startsWith('/') ||
-        val.startsWith('data:image/'),
-      { message: 'Invalid photo URL or image data' }
+      (val) => !val || val === '' || isSafePhotoUrl(val),
+      { message: 'Invalid or unsafe photo URL / image format (PNG, JPEG, WebP, GIF only)' }
     )
     .optional()
     .nullable()
@@ -238,6 +233,16 @@ export const cvConfigSchema = z.object({
   lineHeight: z.number().min(1.0).max(2.2).default(1.45).optional(),
   headingStyle: z.enum(['uppercase', 'capitalize', 'underlined', 'bordered']).default('uppercase').optional(),
   pageSize: z.enum(['A4', 'LETTER']).default('A4'),
+  layoutHints: z
+    .object({
+      columns: z.number().min(1).max(3).optional(),
+      columnRatio: z.string().max(20).optional(),
+      headerStyle: z.enum(['left', 'centered', 'banner']).optional(),
+      hasPhoto: z.boolean().optional(),
+      hasSidebar: z.boolean().optional(),
+      sidebarBg: z.string().max(20).optional(),
+    })
+    .optional(),
   // Step Wizard progress tracking
   wizardCompleted: z.boolean().default(false).optional(),
   wizardStep: z.number().min(1).max(10).default(1).optional(),

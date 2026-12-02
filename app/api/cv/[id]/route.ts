@@ -7,6 +7,7 @@ import { snapshotCurrentVersion, pruneOldVersions } from '@/lib/cv/versions';
 import { generateUniquePublicSlug } from '@/lib/cv/slug';
 import { badRequest, handleApiError, notFound } from '@/lib/errors';
 import { getTemplate, templateSupportsPhoto } from '@/templates/registry';
+import { resolveTemplateDefinition } from '@/lib/cv/template-catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,7 +91,8 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
     const { title, templateKey, data: partialData, config: partialConfig, is_public } = parsed.data;
 
-    if (templateKey && !getTemplate(templateKey)) {
+    let resolvedTargetTemplate = templateKey ? await resolveTemplateDefinition(templateKey) : undefined;
+    if (templateKey && !resolvedTargetTemplate) {
       throw badRequest(`Template '${templateKey}' is not supported`, 'INVALID_TEMPLATE');
     }
 
@@ -128,7 +130,9 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
       // 3. Resolve merged config
       const effectiveTemplateKey = templateKey || existing.template_key;
-      const supportsPhoto = templateSupportsPhoto(effectiveTemplateKey);
+      const supportsPhoto = resolvedTargetTemplate
+        ? Boolean(resolvedTargetTemplate.defaultConfig?.showPhoto)
+        : await resolveSupportsPhoto(effectiveTemplateKey);
       let finalConfig = existing.config;
       if (partialConfig || templateKey) {
         const currentConfig = existing.config || {};

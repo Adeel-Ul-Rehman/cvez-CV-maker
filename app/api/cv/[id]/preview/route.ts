@@ -7,6 +7,15 @@ import { requireAuth } from '@/lib/auth/middleware';
 import { CvRenderer } from '@/lib/renderer/CvRenderer';
 import { printResetCss } from '@/lib/renderer/styles';
 import { handleApiError, notFound } from '@/lib/errors';
+import { escapeHtml } from '@/lib/security';
+
+const PREVIEW_SECURITY_HEADERS = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'Cache-Control': 'no-store, no-cache, must-revalidate',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy':
+    "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline' https:; font-src 'self' https: data:; frame-ancestors 'self';",
+};
 
 export const dynamic = 'force-dynamic';
 
@@ -46,10 +55,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     if (isRaw) {
       return new NextResponse(cvHtml, {
         status: 200,
-        headers: {
-          'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'no-store, no-cache, must-revalidate',
-        },
+        headers: PREVIEW_SECURITY_HEADERS,
       });
     }
 
@@ -57,6 +63,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     const isLetter = pageSize === 'LETTER';
     const pageWidth = isLetter ? '816px' : '794px';
     const pageMinHeight = isLetter ? '1056px' : '1123px';
+    const safeTitle = escapeHtml(cv.title ? `${cv.title} - Preview` : 'CV Preview');
     const isEmbed =
       req.nextUrl.searchParams.get('embed') === '1' ||
       req.nextUrl.searchParams.get('mode') === 'embed';
@@ -67,7 +74,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=${pageWidth}, initial-scale=1.0">
-  <title>${cv.title ? `${cv.title} - Preview` : 'CV Preview'}</title>
+  <title>${safeTitle}</title>
   <style>
     ${printResetCss(pageSize)}
     html, body {
@@ -95,7 +102,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${cv.title ? `${cv.title} - Preview` : 'CV Preview'}</title>
+  <title>${safeTitle}</title>
   <style>${printResetCss(pageSize)}</style>
 </head>
 <body style="display: flex; justify-content: center; padding: 20px 0;">
@@ -105,10 +112,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
 
     return new NextResponse(fullHtml, {
       status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-      },
+      headers: PREVIEW_SECURITY_HEADERS,
     });
   } catch (error) {
     return handleApiError(error);

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import React from 'react';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { renderToStaticMarkup } = require('react-dom/server');
@@ -10,10 +10,27 @@ import { CvRenderer } from '@/lib/renderer/CvRenderer';
 import { defaultConfigFor, emptyCvData } from '@/lib/cv/schema';
 import { generatePdf } from '@/lib/export/pdf';
 import { aiComplete } from '@/lib/ai';
+import { requireAdmin } from '@/lib/auth/middleware';
+import { getClientIp, rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const ip = getClientIp(req);
+  const lim = rateLimit(`health:${ip}`, 30, 60 * 1000);
+  if (!lim.allowed) {
+    return NextResponse.json({ ok: false, error: 'RATE_LIMITED' }, { status: 429 });
+  }
+
+  const isDeep = req.nextUrl.searchParams.get('deep') === '1';
+  if (isDeep) {
+    try {
+      await requireAdmin(req);
+    } catch {
+      return NextResponse.json({ ok: false, error: 'FORBIDDEN' }, { status: 403 });
+    }
+  }
+
   const timestamp = new Date().toISOString();
   const checks: {
     database: string;
@@ -62,6 +79,25 @@ export async function GET() {
     checks.database = 'error';
   }
 
+  // Fast mode returns DB, env, and registry readiness immediately without expensive Chromium/AI quota burn
+  if (!isDeep) {
+    const basicOk =
+      checks.database === 'ok' && checks.env === 'ok' && checks.templates.startsWith('ok');
+    return NextResponse.json(
+      {
+        ok: basicOk,
+        checks: {
+          database: checks.database,
+          env: checks.env,
+          templates: checks.templates,
+        },
+        timestamp,
+      },
+      { status: basicOk ? 200 : 503 }
+    );
+  }
+
+  // Deep mode (Admin only): verify Cloudinary, Renderer, PDF export, and AI
   // 4. Cloudinary check (8s timeout)
   try {
     const pingPromise = cloudinary.api.ping();

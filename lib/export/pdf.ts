@@ -1,4 +1,4 @@
-import { getBrowser } from './browser';
+import { getBrowser, attachSsrfGuard } from './browser';
 import { renderCvHtml } from './render-html';
 import type { CvData, CvConfig } from '@/lib/cv/schema';
 
@@ -12,6 +12,7 @@ export async function generatePdf(cv: {
   const page = await browser.newPage();
 
   try {
+    await attachSsrfGuard(page);
     await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
     await page.evaluate(async () => {
       if (document.fonts) await document.fonts.ready;

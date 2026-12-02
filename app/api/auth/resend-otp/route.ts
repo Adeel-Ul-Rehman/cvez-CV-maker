@@ -4,10 +4,19 @@ import { sql } from '@/lib/db';
 import { createOtpRecord } from '@/lib/auth/otp';
 import { sendOtpEmail } from '@/lib/email';
 import { handleApiError } from '@/lib/errors';
-import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, rateLimit } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = rateLimit(`resend-otp-ip:${ip}`, 10, 15 * 60 * 1000);
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: { code: 'RATE_LIMITED', message: 'Too many requests' } },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const data = resendOtpSchema.parse(body);
 

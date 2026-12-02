@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { handleApiError, notFound } from '@/lib/errors';
+import { getTemplate } from '@/templates/registry';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
         users.full_name,
         users.avatar_url
       FROM cvs
-      JOIN templates ON cvs.template_key = templates.template_key
+      LEFT JOIN templates ON cvs.template_key = templates.template_key
       JOIN users ON cvs.user_id = users.id
       WHERE cvs.public_slug = ${slug} AND cvs.is_public = TRUE
       LIMIT 1;
@@ -36,6 +37,8 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     }
 
     const row = rows[0];
+    const resolvedTemplateName =
+      row.template_name || getTemplate(row.template_key)?.name || row.template_key;
 
     return NextResponse.json(
       {
@@ -47,7 +50,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
             data: row.data,
             config: row.config,
             updated_at: row.updated_at,
-            template_name: row.template_name,
+            template_name: resolvedTemplateName,
           },
           user: {
             fullName: row.full_name,

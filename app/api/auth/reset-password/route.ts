@@ -5,9 +5,19 @@ import { hashPassword } from '@/lib/auth/password';
 import { revokeAllForUser } from '@/lib/auth/tokens';
 import { resetPasswordSchema } from '@/lib/schemas/auth';
 import { badRequest, handleApiError, notFound } from '@/lib/errors';
+import { getClientIp, rateLimit } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const limit = rateLimit(`reset-password:${ip}`, 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: { code: 'RATE_LIMITED', message: 'Too many requests' } },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const parsed = resetPasswordSchema.safeParse(body);
 

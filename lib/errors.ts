@@ -56,12 +56,16 @@ export function handleApiError(error: any): Response {
     );
   }
   console.error('Unhandled API Error:', error);
+  const safeMessage =
+    process.env.NODE_ENV === 'production'
+      ? 'An unexpected error occurred'
+      : error?.message || 'An unexpected error occurred';
   return Response.json(
     {
       ok: false,
       error: {
         code: 'INTERNAL_SERVER_ERROR',
-        message: error?.message || 'An unexpected error occurred',
+        message: safeMessage,
       },
     },
     { status: 500 }

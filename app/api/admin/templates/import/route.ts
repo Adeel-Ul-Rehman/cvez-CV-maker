@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { spawn } from 'child_process';
 import { sql } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth/middleware';
-import { handleApiError, badRequest } from '@/lib/errors';
+import { handleApiError, badRequest, conflict } from '@/lib/errors';
 import { logAdminAction } from '@/lib/admin/audit';
-import { getBrowser } from '@/lib/export/browser';
+import { enforceAdminRateLimit } from '@/lib/admin/rate-limit';
+import { getBrowser, attachSsrfGuard } from '@/lib/export/browser';
+import { renderCvHtml } from '@/lib/export/render-html';
+import { extractDocxTemplateFromBuffer } from '@/lib/templates/docx-importer';
+import { validateDocxZipMagicBytes } from '@/lib/security';
+import { ALLOWED_FOLDERS, uploadBuffer } from '@/lib/cloudinary';
+import { getTemplate } from '@/templates/registry';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_DOCX_BYTES = 10 * 1024 * 1024; // 10 MB limit
 
 function slugify(text: string): string {
   return text
@@ -16,168 +23,227 @@ function slugify(text: string): string {
     .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
 }
 
-async function runDocxExtractor(
-  docxPath: string,
-  key: string,
-  name: string,
-  category: string
-): Promise<any> {
-  return new Promise((resolve, reject) => {
-    const scriptPath = path.join(process.cwd(), 'scripts', 'docx_extractor.py');
-    const pythonExe = process.platform === 'win32' ? 'python' : 'python3';
-
-    const args = [
-      scriptPath,
-      '--docx',
-      docxPath,
-      '--key',
-      key,
-      '--name',
-      name,
-      '--category',
-      category,
-      '--out-root',
-      process.cwd(),
-    ];
-
-    const child = spawn(pythonExe, args);
-    let stdoutData = '';
-    let stderrData = '';
-
-    child.stdout.on('data', (chunk) => {
-      stdoutData += chunk.toString();
-    });
-
-    child.stderr.on('data', (chunk) => {
-      stderrData += chunk.toString();
-    });
-
-    child.on('close', (code) => {
-      if (code !== 0) {
-        return reject(
-          new Error(`Docx extractor failed (code ${code}): ${stderrData || stdoutData}`)
-        );
-      }
-      try {
-        const json = JSON.parse(stdoutData.trim());
-        resolve(json);
-      } catch (err: any) {
-        reject(new Error(`Failed to parse docx extractor output: ${err.message}\nRaw: ${stdoutData}`));
-      }
-    });
-
-    child.on('error', (err) => {
-      reject(new Error(`Failed to spawn Python process: ${err.message}`));
-    });
-  });
-}
-
-async function captureTemplateThumbnail(templateKey: string, req: NextRequest): Promise<string> {
-  const host = req.headers.get('host') || 'localhost:3000';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const previewUrl = `${protocol}://${host}/api/templates/${templateKey}/sample-preview`;
-
-  const browser = await getBrowser();
-  const page = await browser.newPage();
-  try {
-    await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1.5 });
-    await page.goto(previewUrl, { waitUntil: 'networkidle0', timeout: 20000 });
-
-    const thumbDir = path.join(process.cwd(), 'public', 'template-thumbnails');
-    if (!fs.existsSync(thumbDir)) {
-      fs.mkdirSync(thumbDir, { recursive: true });
-    }
-
-    const thumbPath = path.join(thumbDir, `${templateKey}.png`);
-    await page.screenshot({ path: thumbPath, type: 'png' });
-    return `/template-thumbnails/${templateKey}.png`;
-  } catch (err: any) {
-    console.error('Failed to capture template thumbnail via Puppeteer:', err);
-    return `/template-thumbnails/${templateKey}.png`;
-  } finally {
-    await page.close();
+/**
+ * Resolves a local disk path strictly within ./downloaded_templates to prevent
+ * arbitrary file read / path traversal vulnerabilities.
+ */
+function resolveSafeLocalTemplatePath(rawPath: string): string {
+  const allowedRoot = path.resolve(process.cwd(), 'downloaded_templates');
+  const resolved = path.resolve(rawPath);
+  if (!resolved.startsWith(allowedRoot + path.sep)) {
+    throw badRequest(
+      'Local filePath must reside inside the project downloaded_templates directory.',
+      'INVALID_FILE_PATH'
+    );
   }
+  if (!resolved.toLowerCase().endsWith('.docx')) {
+    throw badRequest('Only .docx Word template files are permitted.', 'INVALID_FILE_TYPE');
+  }
+  if (!fs.existsSync(resolved)) {
+    throw badRequest('Template file not found in downloaded_templates directory.', 'FILE_NOT_FOUND');
+  }
+  return resolved;
+}
+
+/**
+ * Renders the imported template directly via server-rendered HTML + Puppeteer SSRF guard
+ * (never navigating to untrusted Host headers), and persists thumbnail to Cloudinary
+ * or local dev thumbnails directory.
+ */
+async function generateAndStoreThumbnail(
+  templateKey: string,
+  sampleData: any,
+  config: any
+): Promise<string> {
+  const html = await renderCvHtml({
+    templateKey,
+    data: sampleData,
+    config,
+  });
+
+  let screenshotBuf: Buffer | null = null;
+  try {
+    const browser = await getBrowser();
+    const page = await browser.newPage();
+    try {
+      await attachSsrfGuard(page);
+      await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1.5 });
+      await page.setContent(html, { waitUntil: 'load', timeout: 20000 });
+      const shot = await page.screenshot({ type: 'png' });
+      screenshotBuf = Buffer.from(shot);
+    } finally {
+      await page.close();
+    }
+  } catch (err) {
+    console.warn('Puppeteer thumbnail capture skipped:', err);
+  }
+
+  if (screenshotBuf) {
+    try {
+      const uploaded = await uploadBuffer(screenshotBuf, {
+        folder: ALLOWED_FOLDERS.TEMPLATE_THUMBS,
+        publicId: `tpl-thumb-${templateKey}-${Date.now()}`,
+        format: 'png',
+      });
+      return uploaded.url;
+    } catch {
+      // Fallback to local disk only in writable dev environments
+      try {
+        const thumbDir = path.join(process.cwd(), 'public', 'template-thumbnails');
+        if (!fs.existsSync(thumbDir)) fs.mkdirSync(thumbDir, { recursive: true });
+        fs.writeFileSync(path.join(thumbDir, `${templateKey}.png`), screenshotBuf);
+      } catch {
+        // Ignore read-only serverless disk
+      }
+    }
+  }
+
+  return `/template-thumbnails/${templateKey}.png`;
 }
 
 export async function POST(req: NextRequest) {
   try {
     const admin = await requireAdmin(req);
+    enforceAdminRateLimit(admin.userId, true);
+
     const contentType = req.headers.get('content-type') || '';
 
     let templateName = '';
     let templateKey = '';
     let category = 'Modern';
     let isAts = false;
-    let docxFilePath = '';
-    let tempFileCreated = false;
+    let originalFileName = 'imported-template.docx';
+    let docxBuffer: Buffer | null = null;
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await req.formData();
-      templateName = (formData.get('name') as string) || '';
-      templateKey = (formData.get('key') as string) || '';
-      category = (formData.get('category') as string) || 'Modern';
+      templateName = ((formData.get('name') as string) || '').trim();
+      templateKey = ((formData.get('key') as string) || '').trim();
+      category = ((formData.get('category') as string) || 'Modern').trim() || 'Modern';
       isAts = formData.get('isAts') === 'true' || formData.get('isAtsFriendly') === 'true';
 
       const file = formData.get('file') as File | null;
       const diskPath = formData.get('filePath') as string | null;
 
       if (file && file.size > 0) {
-        const bytes = await file.arrayBuffer();
-        const buffer = Buffer.from(bytes);
-        const uploadDir = path.join(process.cwd(), 'downloaded_templates', 'imported');
-        if (!fs.existsSync(uploadDir)) {
-          fs.mkdirSync(uploadDir, { recursive: true });
+        if (file.size > MAX_DOCX_BYTES) {
+          throw badRequest('Word file exceeds maximum 10 MB size limit.', 'FILE_TOO_LARGE');
         }
-        const safeFileName = `${Date.now()}-${slugify(file.name || 'template')}.docx`;
-        docxFilePath = path.join(uploadDir, safeFileName);
-        fs.writeFileSync(docxFilePath, buffer);
-        tempFileCreated = true;
-      } else if (diskPath && fs.existsSync(diskPath)) {
-        docxFilePath = diskPath;
+        if (!file.name.toLowerCase().endsWith('.docx')) {
+          throw badRequest('Only .docx Microsoft Word files are supported.', 'INVALID_FILE_TYPE');
+        }
+        originalFileName = file.name;
+        docxBuffer = Buffer.from(await file.arrayBuffer());
+      } else if (diskPath && diskPath.trim()) {
+        const safePath = resolveSafeLocalTemplatePath(diskPath.trim());
+        const stats = fs.statSync(safePath);
+        if (stats.size > MAX_DOCX_BYTES) {
+          throw badRequest('Word file exceeds maximum 10 MB size limit.', 'FILE_TOO_LARGE');
+        }
+        originalFileName = path.basename(safePath);
+        docxBuffer = fs.readFileSync(safePath);
       } else {
-        throw badRequest('Please upload a .docx file or provide a valid local filePath');
+        throw badRequest('Please upload a .docx file or select a valid template file.');
       }
     } else {
       const json = await req.json();
-      templateName = json.name || '';
-      templateKey = json.key || '';
-      category = json.category || 'Modern';
+      templateName = (json.name || '').trim();
+      templateKey = (json.key || '').trim();
+      category = (json.category || 'Modern').trim() || 'Modern';
       isAts = Boolean(json.isAts || json.isAtsFriendly);
-      docxFilePath = json.filePath || '';
+      const rawPath = (json.filePath || '').trim();
 
-      if (!docxFilePath || !fs.existsSync(docxFilePath)) {
-        throw badRequest(`File not found at specified filePath: ${docxFilePath}`);
+      if (!rawPath) {
+        throw badRequest('A valid filePath is required.');
       }
+      const safePath = resolveSafeLocalTemplatePath(rawPath);
+      const stats = fs.statSync(safePath);
+      if (stats.size > MAX_DOCX_BYTES) {
+        throw badRequest('Word file exceeds maximum 10 MB size limit.', 'FILE_TOO_LARGE');
+      }
+      originalFileName = path.basename(safePath);
+      docxBuffer = fs.readFileSync(safePath);
     }
 
-    if (!templateName.trim()) {
+    if (!docxBuffer || !validateDocxZipMagicBytes(docxBuffer)) {
+      throw badRequest(
+        'Invalid .docx file: signature mismatch. Please upload an authentic Word .docx document.',
+        'INVALID_DOCX_SIGNATURE'
+      );
+    }
+
+    if (!templateName) {
       throw badRequest('Template display name is required');
     }
 
-    if (!templateKey.trim()) {
-      templateKey = slugify(templateName);
-    } else {
-      templateKey = slugify(templateKey);
+    templateKey = slugify(templateKey || templateName);
+    if (!templateKey || !/^[a-z0-9-]+$/.test(templateKey)) {
+      throw badRequest('Invalid template slug key (letters, numbers, and hyphens only).');
     }
 
-    // 1. Run Python Extractor
-    const extraction = await runDocxExtractor(docxFilePath, templateKey, templateName, category);
+    // Protect built-in static templates from accidental key hijacking
+    if (getTemplate(templateKey)) {
+      throw conflict(
+        `The key "${templateKey}" is reserved by a built-in template. Please choose a distinct slug key.`,
+        'BUILTIN_KEY_CONFLICT'
+      );
+    }
+
+    // 1. Extract layout, palette, font, media & sample data natively in Node.js (serverless safe)
+    const extraction = extractDocxTemplateFromBuffer(docxBuffer, {
+      templateKey,
+      templateName: templateName.slice(0, 80),
+      category: category.slice(0, 40),
+      originalFileName,
+      isAts,
+    });
+
+    // If embedded photo buffer was found, upload safely to Cloudinary so sample preview displays cleanly
+    let uploadedPhotoUrl: string | null = extraction.photoDataUrl;
+    if (extraction.photoBuffer && extraction.photoExt) {
+      try {
+        const uploadedPhoto = await uploadBuffer(extraction.photoBuffer, {
+          folder: ALLOWED_FOLDERS.TEMPLATE_THUMBS,
+          publicId: `tpl-photo-${templateKey}-${Date.now()}`,
+          format: extraction.photoExt,
+        });
+        uploadedPhotoUrl = uploadedPhoto.url;
+      } catch {
+        // Keep safe inline dataUrl or sample fallback
+      }
+    }
+
+    if (extraction.template.defaultConfig.showPhoto && uploadedPhotoUrl) {
+      extraction.sampleData.basics.photoUrl = uploadedPhotoUrl;
+    }
 
     const templateDef = {
       ...extraction.template,
       category,
       sampleData: extraction.sampleData,
-      photoUrl: extraction.photoUrl,
+      photoUrl: uploadedPhotoUrl,
     };
 
-    // 2. Determine display order
-    const maxOrderRows = await sql`SELECT COALESCE(MAX(display_order), 0) + 1 AS "nextOrder" FROM templates;`;
+    // 2. Capture & persist display thumbnail cleanly (no untrusted Host navigation)
+    const thumbnailUrl = await generateAndStoreThumbnail(
+      templateKey,
+      extraction.sampleData,
+      {
+        ...templateDef.defaultConfig,
+        layoutHints: templateDef.layoutHints,
+      }
+    );
+
+    // 3. Upsert into PostgreSQL templates table
+    const maxOrderRows = await sql`
+      SELECT COALESCE(MAX(display_order), 0) + 1 AS "nextOrder" FROM templates;
+    `;
     const nextOrder = Number(maxOrderRows[0]?.nextOrder || 10);
 
-    // 3. Upsert into database
     await sql`
       INSERT INTO templates (
         template_key,
@@ -191,10 +257,10 @@ export async function POST(req: NextRequest) {
       )
       VALUES (
         ${templateKey},
-        ${templateName},
+        ${templateName.slice(0, 80)},
         ${templateDef.description || 'Imported Word CV Template'},
-        ${category},
-        ${`/template-thumbnails/${templateKey}.png`},
+        ${category.slice(0, 40)},
+        ${thumbnailUrl},
         ${JSON.stringify(templateDef)}::jsonb,
         TRUE,
         ${nextOrder}
@@ -209,28 +275,17 @@ export async function POST(req: NextRequest) {
         updated_at = now();
     `;
 
-    // 4. Capture display thumbnail via Puppeteer
-    let thumbnailPath = `/template-thumbnails/${templateKey}.png`;
-    try {
-      thumbnailPath = await captureTemplateThumbnail(templateKey, req);
-      await sql`
-        UPDATE templates
-        SET thumbnail_url = ${thumbnailPath}
-        WHERE template_key = ${templateKey};
-      `;
-    } catch (thumbErr) {
-      console.warn('Thumbnail generation skipped or deferred:', thumbErr);
-    }
-
-    // 5. Audit Log
+    // 4. Audit log
     try {
       await logAdminAction(admin.userId, 'import_template', 'template', templateKey, {
         name: templateName,
         category,
-        source: docxFilePath,
+        columns: templateDef.layoutHints.columns,
+        hasPhoto: templateDef.layoutHints.hasPhoto,
+        sourceFile: originalFileName,
       });
     } catch {
-      // Audit non-fatal
+      // Non-fatal
     }
 
     return NextResponse.json({
@@ -240,7 +295,7 @@ export async function POST(req: NextRequest) {
         templateKey,
         name: templateName,
         category,
-        thumbnailUrl: thumbnailPath,
+        thumbnailUrl,
         definition: templateDef,
       },
     });

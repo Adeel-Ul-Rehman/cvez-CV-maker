@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { toastError, toastSuccess } from '@/components/ui/toast';
+import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
 import {
   UploadCloud,
   FileText,
@@ -61,6 +62,10 @@ export default function AdminTemplateImportPage() {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (file && file.name.endsWith('.docx')) {
+      if (file.size > 10 * 1024 * 1024) {
+        toastError('File size exceeds 10 MB limit');
+        return;
+      }
       setSelectedFile(file);
       const inferredName = file.name.replace(/\.docx$/i, '').replace(/[_-]/g, ' ');
       if (!templateName) handleNameChange(inferredName);
@@ -72,6 +77,10 @@ export default function AdminTemplateImportPage() {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        toastError('File size exceeds 10 MB limit');
+        return;
+      }
       setSelectedFile(file);
       const inferredName = file.name.replace(/\.docx$/i, '').replace(/[_-]/g, ' ');
       if (!templateName) handleNameChange(inferredName);
@@ -135,7 +144,7 @@ export default function AdminTemplateImportPage() {
 
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        throw new Error(json.message || 'Failed to import template');
+        throw new Error(json.error?.message || json.message || 'Failed to import template');
       }
 
       toastSuccess(`Template "${templateName}" imported successfully!`);
@@ -407,39 +416,36 @@ export default function AdminTemplateImportPage() {
               <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-400">
                   <Layers className="h-4 w-4 text-primary-400" />
-                  Layout Columns
+                  Layout &amp; Photo Support
                 </div>
                 <div className="text-xs font-medium text-white">
-                  {importResult.definition?.layoutHints?.columns === 1 ? '1 Column (ATS Classic)' : '2 Columns with Sidebar'}
+                  {importResult.definition?.layoutHints?.columns === 1 ? '1 Column (ATS Classic)' : '2 Columns with Sidebar'} ·{' '}
+                  {importResult.definition?.defaultConfig?.showPhoto ? 'With Photo' : 'No Photo'}
                 </div>
               </div>
             </div>
 
-            {/* Live Preview Frame */}
+            {/* Live Preview Frame (Responsive Mobile & Desktop) */}
             <div className="space-y-2 pt-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Live Generated Sample Preview:
                 </span>
                 <span className="text-[11px] text-slate-500">
-                  Strictly 1 Single A4 Page (No blank page)
+                  Auto-scaled A4 preview
                 </span>
               </div>
-              <div className="relative aspect-[3/4] max-h-[700px] w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 flex justify-center">
-                <iframe
-                  src={`/api/templates/${importResult.templateKey}/sample-preview`}
-                  title={importResult.name}
-                  className="w-[794px] h-[1123px] origin-top scale-[0.6] bg-white rounded-lg shadow-2xl"
-                />
+              <div className="relative aspect-[1/1.414] max-w-md mx-auto w-full rounded-2xl overflow-hidden bg-white border border-slate-800 shadow-2xl">
+                <TemplatePreviewFrame templateKey={importResult.templateKey} />
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-800 flex justify-end gap-3">
+            <div className="pt-4 border-t border-slate-800 flex flex-wrap justify-end gap-3">
               <Link href="/admin/templates">
                 <Button variant="outline">Back to All Templates</Button>
               </Link>
-              <Link href="/templates">
-                <Button variant="primary">Use This Template to Build CV</Button>
+              <Link href={`/cv/new?template=${importResult.templateKey}`}>
+                <Button variant="primary">Create CV With This Template</Button>
               </Link>
             </div>
           </Card>

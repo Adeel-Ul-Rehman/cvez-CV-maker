@@ -7,6 +7,7 @@ import {
   uploadBuffer,
 } from '@/lib/cloudinary';
 import { badRequest, handleApiError } from '@/lib/errors';
+import { validateImageMagicBytes } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,9 +49,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Convert file to Buffer
+    // 5. Convert file to Buffer & validate binary image signature (prevents spoofed MIME/SVG)
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    if (!validateImageMagicBytes(buffer, file.type)) {
+      throw badRequest(
+        'File contents do not match a valid PNG, JPEG, or WebP image.',
+        'INVALID_FILE_CONTENT'
+      );
+    }
 
     // 6. Upload to Cloudinary
     const publicId = `cv-photo-${authUser.userId}-${Date.now()}`;

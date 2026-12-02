@@ -57,7 +57,14 @@ function LoginForm() {
       toastSuccess('Welcome back!', 'Signed in successfully.');
 
       const user = res?.user || res?.data?.user;
-      const targetUrl = redirectParam || (user?.role === 'admin' ? '/admin/dashboard' : '/dashboard');
+      const safeRedirect =
+        redirectParam &&
+        redirectParam.startsWith('/') &&
+        !redirectParam.startsWith('//') &&
+        !redirectParam.startsWith('/\\')
+          ? redirectParam
+          : null;
+      const targetUrl = safeRedirect || (user?.role === 'admin' ? '/admin/dashboard' : '/dashboard');
 
       // Refresh auth state in store
       dispatch(fetchMe());

@@ -1,9 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import puppeteer, { type Browser } from 'puppeteer-core';
+import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { env } from '@/lib/env';
+import { isPrivateOrInternalHost, isSafeRasterDataUrl } from '@/lib/security';
 
 let cachedBrowser: Browser | null = null;
+let browserLaunchPromise: Promise<Browser> | null = null;
 
 /**
  * Detect local Chrome/Edge executable path on development machines.
@@ -68,46 +70,94 @@ export async function getBrowser(): Promise<Browser> {
   if (cachedBrowser && cachedBrowser.connected) {
     return cachedBrowser;
   }
-
-  const isVercel = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_VERSION);
-  const isLinuxProd = process.env.NODE_ENV === 'production' && process.platform === 'linux';
-
-  let executablePath: string;
-  let defaultArgs: string[] = [
-    '--no-sandbox',
-    '--disable-setuid-sandbox',
-    '--disable-dev-shm-usage',
-    '--font-render-hinting=none',
-  ];
-
-  if ((isVercel || isLinuxProd) && !env.PUPPETEER_EXECUTABLE_PATH) {
-    // Production on Vercel / AWS Lambda
-    try {
-      const chromium = require('@sparticuz/chromium');
-      executablePath = await chromium.executablePath();
-      defaultArgs = [
-        ...chromium.args,
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--font-render-hinting=none',
-      ];
-    } catch {
-      // Fallback if @sparticuz/chromium is unavailable
-      executablePath = findLocalBrowserExecutable();
-    }
-  } else {
-    // Local development or custom path
-    executablePath = findLocalBrowserExecutable();
+  if (browserLaunchPromise) {
+    return browserLaunchPromise;
   }
 
-  cachedBrowser = await puppeteer.launch({
-    args: defaultArgs,
-    executablePath,
-    headless: true,
-  });
+  browserLaunchPromise = (async () => {
+    const isVercel = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_VERSION);
+    const isLinuxProd = process.env.NODE_ENV === 'production' && process.platform === 'linux';
 
-  return cachedBrowser;
+    let executablePath: string;
+    let defaultArgs: string[] = [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--font-render-hinting=none',
+    ];
+
+    if ((isVercel || isLinuxProd) && !env.PUPPETEER_EXECUTABLE_PATH) {
+      try {
+        const chromium = require('@sparticuz/chromium');
+        executablePath = await chromium.executablePath();
+        defaultArgs = [
+          ...chromium.args,
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--font-render-hinting=none',
+        ];
+      } catch {
+        executablePath = findLocalBrowserExecutable();
+      }
+    } else {
+      executablePath = findLocalBrowserExecutable();
+    }
+
+    cachedBrowser = await puppeteer.launch({
+      args: defaultArgs,
+      executablePath,
+      headless: true,
+    });
+
+    return cachedBrowser;
+  })();
+
+  try {
+    return await browserLaunchPromise;
+  } finally {
+    browserLaunchPromise = null;
+  }
+}
+
+/**
+ * Intercepts all outbound Puppeteer requests to block SSRF attempts against
+ * loopback/private/cloud-metadata IPs, file:// URIs, and unsafe data: payloads.
+ */
+export async function attachSsrfGuard(page: Page): Promise<void> {
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const url = request.url();
+
+    if (url === 'about:blank') {
+      request.continue();
+      return;
+    }
+
+    if (url.startsWith('data:')) {
+      if (isSafeRasterDataUrl(url) || url.startsWith('data:font/') || url.startsWith('data:text/css')) {
+        request.continue();
+      } else {
+        request.abort('blockedbyclient');
+      }
+      return;
+    }
+
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        request.abort('blockedbyclient');
+        return;
+      }
+      if (isPrivateOrInternalHost(parsed.hostname)) {
+        request.abort('blockedbyclient');
+        return;
+      }
+      request.continue();
+    } catch {
+      request.abort('blockedbyclient');
+    }
+  });
 }
 
 /**

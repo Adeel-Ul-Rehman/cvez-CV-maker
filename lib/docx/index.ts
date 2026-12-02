@@ -26,13 +26,14 @@ export async function generateDocx(
       return await generateEuropassDocx(context);
     default: {
       const tpl = getTemplate(templateKey);
-      if (tpl?.layoutHints?.columns === 2 || tpl?.layoutHints?.hasSidebar) {
+      const hints = (context.config as any)?.layoutHints || tpl?.layoutHints;
+      if (hints?.columns === 2 || hints?.hasSidebar) {
         return await generateJobhireCreativeDocx(context);
       }
-      if (tpl?.layoutHints?.headerStyle === 'centered') {
+      if (hints?.headerStyle === 'centered') {
         return await generateJobhireChronologicalDocx(context);
       }
-      if (tpl?.defaultConfig?.showPhoto) {
+      if (tpl?.defaultConfig?.showPhoto || context.config?.showPhoto) {
         return await generateEuropassDocx(context);
       }
       return await generateAdeelSignatureDocx(context);

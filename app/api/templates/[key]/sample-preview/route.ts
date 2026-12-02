@@ -8,8 +8,17 @@ import { getSampleDataForTemplate } from '@/lib/cv/sample-data';
 import { CvRenderer } from '@/lib/renderer/CvRenderer';
 import { printResetCss } from '@/lib/renderer/styles';
 import { sql } from '@/lib/db';
+import { escapeHtml } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
+
+const SAMPLE_PREVIEW_HEADERS = {
+  'Content-Type': 'text/html; charset=utf-8',
+  'Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy':
+    "default-src 'none'; img-src 'self' https: data:; style-src 'unsafe-inline' https:; font-src 'self' https: data:; frame-ancestors 'self';",
+};
 
 export async function GET(
   req: NextRequest,
@@ -81,7 +90,10 @@ export async function GET(
       };
     }
 
-    config = (template as any).defaultConfig || defaultConfigFor(templateKey);
+    config = {
+      ...((template as any).defaultConfig || defaultConfigFor(templateKey)),
+      ...((template as any).layoutHints ? { layoutHints: (template as any).layoutHints } : {}),
+    };
     if (!sampleData) {
       sampleData = getSampleDataForTemplate(templateKey);
     }
@@ -93,13 +105,14 @@ export async function GET(
     });
 
     const cvHtml = renderToStaticMarkup(cvElement);
+    const safeName = escapeHtml(template.name);
 
     const documentHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=794, initial-scale=1" />
-  <title>${template.name} - Sample Preview</title>
+  <title>${safeName} - Sample Preview</title>
   <style>
     ${printResetCss()}
     html, body {
@@ -125,12 +138,9 @@ export async function GET(
 
     return new NextResponse(documentHtml, {
       status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'public, max-age=300, stale-while-revalidate=600',
-      },
+      headers: SAMPLE_PREVIEW_HEADERS,
     });
   } catch (err: any) {
-    return new NextResponse(`Preview error: ${err.message}`, { status: 500 });
+    return new NextResponse('Preview error', { status: 500 });
   }
 }

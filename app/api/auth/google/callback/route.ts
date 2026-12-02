@@ -10,9 +10,10 @@ export async function GET(req: NextRequest) {
   const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
 
-  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
-  const proto = req.headers.get('x-forwarded-proto') || 'https';
-  const computedOrigin = host ? `${proto}://${host}` : req.nextUrl.origin;
+  const rawHost = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
+  const safeHost = /^[a-zA-Z0-9.-]+(:\d+)?$/.test(rawHost) ? rawHost : '';
+  const proto = req.headers.get('x-forwarded-proto') === 'http' ? 'http' : 'https';
+  const computedOrigin = safeHost ? `${proto}://${safeHost}` : req.nextUrl.origin;
 
   let callbackUrl = env.GOOGLE_CALLBACK_URL;
   // If GOOGLE_CALLBACK_URL is set to localhost but request is on production, use production origin!
