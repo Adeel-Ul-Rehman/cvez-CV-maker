@@ -243,64 +243,6 @@ async function fetchJSearchOptional(profile: ExtractedCvProfile): Promise<RawExt
   return out;
 }
 
-function resolveAdzunaCountry(location: string): string {
-  const l = location.toLowerCase();
-  if (l.includes('uk') || l.includes('united kingdom') || l.includes('london') || l.includes('manchester')) return 'gb';
-  if (l.includes('canada') || l.includes('toronto') || l.includes('vancouver')) return 'ca';
-  if (l.includes('germany') || l.includes('berlin') || l.includes('munich')) return 'de';
-  if (l.includes('australia') || l.includes('sydney') || l.includes('melbourne')) return 'au';
-  if (l.includes('india') || l.includes('bangalore') || l.includes('mumbai') || l.includes('delhi')) return 'in';
-  if (l.includes('france') || l.includes('paris')) return 'fr';
-  if (l.includes('netherlands') || l.includes('amsterdam')) return 'nl';
-  if (l.includes('singapore')) return 'sg';
-  return 'us';
-}
-
-async function fetchAdzunaOptional(profile: ExtractedCvProfile): Promise<RawExternalJob[]> {
-  const appId = env.ADZUNA_APP_ID;
-  const appKey = env.ADZUNA_APP_KEY;
-  if (!appId || !appKey) return [];
-
-  const country = resolveAdzunaCountry(profile.location);
-  const url = `https://api.adzuna.com/v1/api/jobs/${country}/search/1?app_id=${encodeURIComponent(
-    appId
-  )}&app_key=${encodeURIComponent(appKey)}&results_per_page=20&what=${encodeURIComponent(profile.searchQuery)}`;
-
-  const data = await fetchJsonWithTimeout(url);
-  const results: any[] = Array.isArray(data?.results) ? data.results : [];
-
-  const out: RawExternalJob[] = [];
-  for (const item of results.slice(0, 20)) {
-    const applyUrl = isSafeExternalUrl(item?.redirect_url);
-    if (!applyUrl || !item?.title) continue;
-    const salary =
-      item.salary_min && item.salary_max
-        ? `${Math.round(Number(item.salary_min)).toLocaleString()} - ${Math.round(Number(item.salary_max)).toLocaleString()}`
-        : null;
-    const loc = String(item.location?.display_name || profile.location);
-
-    out.push({
-      externalId: `adzuna:${country}:${String(item.id)}`,
-      source: 'adzuna',
-      title: String(item.title).slice(0, 160),
-      company: String(item.company?.display_name || 'Company').slice(0, 120),
-      location: loc.slice(0, 120),
-      isRemote: loc.toLowerCase().includes('remote'),
-      jobType: item.contract_time ? String(item.contract_time).replace(/_/g, ' ') : 'Full-time',
-      salary,
-      description: stripUnsafeHtmlToText(item.description || ''),
-      applyUrl,
-      companyLogo: null,
-      tags: item.category?.label ? [String(item.category.label)] : [],
-      postedAt: parseDateSafe(item.created),
-    });
-  }
-  return out;
-}
-
-/**
- * Fetches live jobs from hybrid zero-key public APIs + optional keyed local job APIs in parallel.
- */
 export async function fetchJobsForProfile(profile: ExtractedCvProfile): Promise<RawExternalJob[]> {
   const settled = await Promise.allSettled([
     fetchRemotive(profile.searchQuery),
@@ -308,7 +250,6 @@ export async function fetchJobsForProfile(profile: ExtractedCvProfile): Promise<
     fetchRemoteOk(),
     fetchTheMuse(),
     fetchJSearchOptional(profile),
-    fetchAdzunaOptional(profile),
   ]);
 
   const seen = new Set<string>();

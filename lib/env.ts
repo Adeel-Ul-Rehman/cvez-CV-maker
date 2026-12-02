@@ -70,8 +70,6 @@ const envSchema = z.object({
   GROQ_API_KEY: z.string().optional(),
   HUGGINGFACE_API_KEY: z.string().optional(),
   RAPIDAPI_KEY: z.string().optional(),
-  ADZUNA_APP_ID: z.string().optional(),
-  ADZUNA_APP_KEY: z.string().optional(),
   CRON_SECRET: z.string().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
