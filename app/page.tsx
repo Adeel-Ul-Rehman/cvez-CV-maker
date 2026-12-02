@@ -28,21 +28,21 @@ export default function LandingPage() {
   const features = [
     {
       icon: FileText,
-      title: '3 Professional Templates',
+      title: '108+ Free Templates',
       description:
-        'Crafted by career consultants and typography specialists: Europass, Jobhire Chronological, and Jobhire Creative.',
+        '54 Photo & 54 No-Photo designs spanning ATS US/UK, Europass, Executive, Minimalist, Tech, and Creative layouts — zero paywalls.',
     },
     {
       icon: Sparkles,
-      title: 'AI-Powered Writing',
+      title: 'AI Auto-Fill & Writing',
       description:
-        'Smart bullet improvement, tailored executive summaries, and industry skill recommendations backed by multi-model AI.',
+        'Paste an old resume or LinkedIn notes to auto-fill everything, or generate tailored STAR bullet points and summaries in one tap.',
     },
     {
       icon: FileCheck,
-      title: 'ATS Optimizer',
+      title: 'Job Match & 1-Page Fit',
       description:
-        'Automated scoring checks your resume structure, keyword distribution, and readability for applicant tracking systems.',
+        'Match keywords against any job description and automatically optimize spacing so your resume fits cleanly on 1 or 2 pages.',
     },
     {
       icon: Download,
@@ -126,25 +126,25 @@ export default function LandingPage() {
   const steps = [
     {
       step: '01',
-      title: 'Select a Template',
-      description: 'Choose from our curated ATS-friendly and creative templates suited for your target industry.',
+      title: 'Pick From 108+ Templates',
+      description: 'Browse clean ATS layouts or stylish sidebar templates with Photo & No-Photo options.',
     },
     {
       step: '02',
-      title: 'Fill or Enhance with AI',
-      description: 'Use the step-by-step guided wizard or let AI polish your experience bullets into high-impact metrics.',
+      title: 'Paste, Type, or Enhance with AI',
+      description: 'Paste an old CV for instant AI Auto-Fill, or breeze through the clean mobile-ready wizard.',
     },
     {
       step: '03',
       title: 'Export & Land the Job',
-      description: 'Instantly download your resume in PDF, editable Word (.docx), or high-DPI image formats.',
+      description: 'Check your Job Match ATS score, auto-fit to 1 page, and download PDF, DOCX, PNG, or JPG.',
     },
   ];
 
   const faqs = [
     {
       q: 'Is CV Maker really 100% free?',
-      a: 'Yes, completely free. You can create up to 5 CVs, access all 3 templates, use AI suggestions, and export to PDF, DOCX, PNG, and JPG with zero fees or watermarks.',
+      a: 'Yes, completely free. You get full access to all 108+ templates, AI Auto-Fill & writing tools, Job Match ATS checks, and watermark-free PDF, DOCX, PNG, and JPG exports.',
     },
     {
       q: 'Are the exported files ATS-friendly?',
@@ -170,28 +170,29 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* HERO SECTION */}
-        <section className="relative pt-12 pb-20 md:pt-20 md:pb-32 overflow-hidden">
+        <section className="relative pt-10 pb-16 sm:pt-14 sm:pb-20 md:pt-20 md:pb-28 overflow-hidden">
           <div className="absolute inset-0 pointer-events-none -z-10 flex items-center justify-center opacity-30 dark:opacity-20">
-            <div className="h-[500px] w-[500px] rounded-full bg-gradient-to-tr from-primary-600 to-cyan-400 blur-[140px]" />
+            <div className="h-[440px] w-[440px] sm:h-[520px] sm:w-[520px] rounded-full bg-gradient-to-tr from-primary-600 to-cyan-400 blur-[140px]" />
           </div>
 
           <Container>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-              <div className="lg:col-span-7 text-center lg:text-left space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+              <div className="lg:col-span-7 text-center lg:text-left space-y-5 sm:space-y-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-100/80 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800 text-xs font-semibold text-primary-700 dark:text-primary-300">
-                  <Sparkles className="h-3.5 w-3.5 text-primary-600 dark:text-primary-400" />
-                  <span>Next-Gen Multi-Model AI Resume Builder</span>
+                  <Sparkles className="h-3.5 w-3.5 text-primary-600 dark:text-primary-400 shrink-0" />
+                  <span>108+ Templates · Smart AI Resume Builder</span>
                 </div>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15] max-w-2xl mx-auto lg:mx-0">
-                  Create a professional CV in minutes — <span className="text-primary-600 dark:text-primary-400 whitespace-nowrap">free forever.</span>
+                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.14] max-w-2xl mx-auto lg:mx-0">
+                  Create a professional CV in minutes —{' '}
+                  <span className="text-primary-600 dark:text-primary-400 sm:whitespace-nowrap">free forever.</span>
                 </h1>
 
-                <p className="text-lg sm:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                  Stand out to recruiters with modern ATS-compliant templates, instant AI bullet optimization, and native Word, PDF, and high-DPI export.
+                <p className="text-base sm:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                  Choose from 108+ ATS-compliant and executive templates, auto-fill from notes with AI, and download crisp PDF, Word, and image files.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-1 sm:pt-2">
                   <Link href="/register" className="w-full sm:w-auto">
                     <Button variant="primary" size="lg" fullWidth rightIcon={<ArrowRight className="h-5 w-5" />}>
                       Get Started Free
@@ -199,37 +200,37 @@ export default function LandingPage() {
                   </Link>
                   <Link href="/templates" className="w-full sm:w-auto">
                     <Button variant="outline" size="lg" fullWidth leftIcon={<Eye className="h-5 w-5" />}>
-                      Browse Templates
+                      Browse 108+ Templates
                     </Button>
                   </Link>
                 </div>
 
-                <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-slate-500 dark:text-slate-400">
+                <div className="pt-2 sm:pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
                     <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> No credit card needed
                   </span>
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> 100% Free forever
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> 108+ Photo & ATS layouts
                   </span>
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> ATS-optimized output
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> Zero watermarks
                   </span>
                 </div>
               </div>
 
               {/* Hero Visual Mockup */}
               <div className="lg:col-span-5 flex justify-center">
-                <div className="relative w-full max-w-md aspect-[1/1.38] rounded-2xl p-2.5 bg-gradient-to-b from-slate-200/90 to-slate-300/50 dark:from-slate-800/90 dark:to-slate-900/50 shadow-2xl border border-slate-200 dark:border-slate-800">
+                <div className="relative w-full max-w-sm sm:max-w-md aspect-[1/1.38] rounded-2xl p-2 sm:p-2.5 bg-gradient-to-b from-slate-200/90 to-slate-300/50 dark:from-slate-800/90 dark:to-slate-900/50 shadow-2xl border border-slate-200 dark:border-slate-800">
                   <div className="w-full h-full rounded-xl overflow-hidden bg-white shadow-inner relative border border-slate-200 dark:border-slate-700">
                     <TemplatePreviewFrame templateKey="europass" />
                   </div>
-                  <div className="absolute -bottom-4 -right-4 bg-white dark:bg-slate-900 rounded-xl p-3 shadow-xl border border-slate-200 dark:border-slate-800 flex items-center gap-3 z-10">
-                    <div className="h-10 w-10 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs">
+                  <div className="absolute bottom-3 right-3 sm:-bottom-4 sm:-right-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl p-2.5 sm:p-3 shadow-xl border border-slate-200 dark:border-slate-800 flex items-center gap-2.5 sm:gap-3 z-10">
+                    <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
                       98%
                     </div>
                     <div className="text-left text-xs whitespace-nowrap">
                       <p className="font-semibold text-slate-900 dark:text-white">ATS Fit Score</p>
-                      <p className="text-slate-400">Optimized for algorithms</p>
+                      <p className="text-[11px] text-slate-400">Ready for recruiters</p>
                     </div>
                   </div>
                 </div>
@@ -239,10 +240,10 @@ export default function LandingPage() {
         </section>
 
         {/* TRUST STRIP */}
-        <section className="py-6 border-y border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
+        <section className="py-5 sm:py-6 border-y border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
           <Container>
-            <p className="text-center text-xs sm:text-sm font-medium tracking-wide text-slate-500 dark:text-slate-400">
-              Trusted by job seekers worldwide · 4 professional templates · ATS-optimized · PDF, DOCX, PNG, JPG export
+            <p className="text-center text-xs sm:text-sm font-medium tracking-wide text-slate-500 dark:text-slate-400 leading-relaxed">
+              Trusted by job seekers worldwide · 108+ Photo & Clean ATS templates · Smart AI Paste-to-Fill · PDF, DOCX, PNG, JPG export
             </p>
           </Container>
         </section>
@@ -281,14 +282,14 @@ export default function LandingPage() {
         {/* TEMPLATE PREVIEW STRIP */}
         <section className="py-20 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40">
           <Container>
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-12">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-10 sm:mb-12 text-center md:text-left">
               <div>
-                <Badge variant="primary" className="mb-2">Document Styles</Badge>
-                <h2 className="text-3xl font-display font-bold">Curated Template Catalog</h2>
+                <Badge variant="primary" className="mb-2">108+ Document Styles</Badge>
+                <h2 className="text-2xl sm:text-3xl font-display font-bold">Featured Templates Preview</h2>
               </div>
               <Link href="/templates">
                 <Button variant="outline" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                  View All Templates
+                  Explore All 108+
                 </Button>
               </Link>
             </div>
@@ -324,11 +325,11 @@ export default function LandingPage() {
                       </div>
                       <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 line-clamp-2 hidden sm:block">{tpl.description}</p>
                     </div>
-                    <div className="sm:hidden pt-2 border-t border-slate-100 dark:border-slate-800 mt-2 flex items-center justify-between">
-                      <Link href={`/templates/${tpl.key}/preview`} className="text-[11px] font-medium text-slate-500">
+                    <div className="sm:hidden pt-1.5 border-t border-slate-100 dark:border-slate-800 mt-2 flex items-center justify-between">
+                      <Link href={`/templates/${tpl.key}/preview`} className="text-[11px] font-medium text-slate-500 py-1.5 pr-2">
                         Preview
                       </Link>
-                      <Link href={`/register?template=${tpl.key}`} className="text-[11px] font-semibold text-primary-600">
+                      <Link href={`/register?template=${tpl.key}`} className="text-[11px] font-semibold text-primary-600 py-1.5 pl-2">
                         Use →
                       </Link>
                     </div>

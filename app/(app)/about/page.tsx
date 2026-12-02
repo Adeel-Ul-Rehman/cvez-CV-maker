@@ -2,258 +2,380 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
+  Sparkles,
+  Globe,
+  Mail,
+  MessageCircle,
+  GraduationCap,
   Heart,
   ShieldCheck,
-  Code2,
-  Sparkles,
-  Mail,
-  ExternalLink,
-  Lock,
-  Globe,
-  Phone,
-  CheckCircle2,
-  FileText,
-  Layers,
+  Smartphone,
   ArrowRight,
+  Code2,
+  Layers,
+  CheckCircle2,
+  MapPin,
 } from 'lucide-react';
 
-export default function AboutPage() {
+function LinkedInIcon({ className }: { className?: string }) {
   return (
-    <div className="max-w-4xl mx-auto space-y-10 py-6 px-3 sm:px-0">
-      {/* Hero Intro */}
-      <div className="text-center space-y-3">
-        <Badge variant="primary" className="mx-auto text-xs px-3 py-1 font-semibold">
-          About the Creator &amp; Mission
-        </Badge>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-slate-100 font-display tracking-tight">
-          Crafted with care to make resume building free, fair &amp; powerful.
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
+    </svg>
+  );
+}
+
+function GitHubIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33c.85 0 1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z" />
+    </svg>
+  );
+}
+
+export default function AboutCreatorPage() {
+  const socialLinks = [
+    {
+      label: 'Portfolio',
+      sublabel: 'adeel-portfolio',
+      href: 'https://adeel-portfolio-eight.vercel.app/',
+      icon: Globe,
+      highlight: true,
+    },
+    {
+      label: 'LinkedIn',
+      sublabel: 'Connect with me',
+      href: 'https://linkedin.com/in/adeel-ul-rehman-73a088294',
+      icon: LinkedInIcon,
+      highlight: false,
+    },
+    {
+      label: 'GitHub',
+      sublabel: 'Adeel-Ul-Rehman',
+      href: 'https://github.com/Adeel-Ul-Rehman',
+      icon: GitHubIcon,
+      highlight: false,
+    },
+    {
+      label: 'Email',
+      sublabel: 'ajadeel229@gmail.com',
+      href: 'mailto:ajadeel229@gmail.com',
+      icon: Mail,
+      highlight: false,
+    },
+    {
+      label: 'WhatsApp',
+      sublabel: '+92 309 0005634',
+      href: 'https://wa.me/923090005634',
+      icon: MessageCircle,
+      highlight: false,
+    },
+  ];
+
+  const stats = [
+    { value: '108+', label: 'Templates Included', detail: '54 Photo & 54 Clean ATS' },
+    { value: '4', label: 'Export Formats', detail: 'PDF, Word, PNG & JPG' },
+    { value: 'Smart AI', label: 'Instant Auto-Fill', detail: 'Notes & Job Match built-in' },
+    { value: '$0', label: 'Free Forever', detail: 'Zero paywalls or watermarks' },
+  ];
+
+  const principles = [
+    {
+      icon: Heart,
+      title: 'Zero Paywall Surprises',
+      description:
+        'You should never spend 30 minutes writing your CV only to get blocked at the download screen. Every template and export stays free.',
+      accent: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Simple & Private',
+      description:
+        'Clean flows, zero clutter, and strict respect for your personal career data. Share publicly only when you choose to.',
+      accent: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+    },
+    {
+      icon: Smartphone,
+      title: 'Built for Any Screen',
+      description:
+        'Whether you are applying from a desktop or editing quickly on your phone, every step stays smooth, fast, and readable.',
+      accent: 'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400',
+    },
+  ];
+
+  const focusAreas = [
+    'Full-Stack Engineering',
+    'AI & Automation',
+    'Clean Product UX',
+    'Open Access Tools',
+  ];
+
+  const techStack = [
+    'Next.js 14',
+    'React & TypeScript',
+    'Tailwind CSS',
+    'Multi-Model AI (Gemini + Groq)',
+    'Puppeteer PDF Engine',
+    'Native DOCX Builder',
+  ];
+
+  return (
+    <div className="max-w-5xl mx-auto py-4 sm:py-8 px-1 sm:px-0 space-y-8 sm:space-y-12">
+      {/* HEADER */}
+      <div className="text-center max-w-2xl mx-auto space-y-3">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-950/60 border border-primary-200/70 dark:border-primary-800/60 text-xs font-semibold text-primary-700 dark:text-primary-300">
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>Meet the Creator</span>
+        </div>
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+          Built with Purpose.{' '}
+          <span className="text-primary-600 dark:text-primary-400">Free for Everyone.</span>
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
-          CVez was born from a simple belief: landing your dream job shouldn&apos;t start with a paywall
-          or deceptive subscriptions.
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
+          The story, mind, and simple philosophy behind CVez.
         </p>
       </div>
 
-      {/* Creator Profile Card */}
-      <Card className="p-6 sm:p-10 rounded-3xl border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden relative bg-white dark:bg-slate-900">
-        <div className="flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8">
-          {/* Creator Photo Container */}
-          <div className="relative shrink-0">
-            <div className="p-1 rounded-3xl bg-gradient-to-tr from-primary-600 via-indigo-500 to-emerald-400 shadow-xl">
-              <div className="h-36 w-36 sm:h-44 sm:w-44 rounded-[22px] overflow-hidden bg-slate-100 dark:bg-slate-800">
-                <img
-                  src="/me.png"
-                  alt="Adeel Ul Rehman"
-                  className="h-full w-full object-cover object-top hover:scale-105 transition-transform duration-300"
+      {/* CREATOR SPOTLIGHT CARD */}
+      <section className="relative rounded-3xl overflow-hidden border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgb(15,23,42,0.05)] dark:shadow-none">
+        {/* Soft ambient header wash */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-32 sm:h-40 bg-gradient-to-br from-primary-500/10 via-sky-400/10 to-emerald-400/10 dark:from-primary-500/15 dark:via-sky-500/10 dark:to-transparent pointer-events-none"
+        />
+
+        <div className="relative p-5 sm:p-8 lg:p-10">
+          <div className="flex flex-col md:flex-row gap-6 sm:gap-8 items-center md:items-start">
+            {/* Portrait Column */}
+            <div className="flex flex-col items-center shrink-0 space-y-3">
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-primary-500/25 via-sky-400/20 to-emerald-400/25 blur-xl opacity-75"
                 />
+                <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-lg bg-slate-100 dark:bg-slate-800">
+                  <img
+                    src="/me.png"
+                    alt="Adeel Ul Rehman"
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Open to Collaborate</span>
               </div>
             </div>
-            <div
-              className="absolute -bottom-2 -right-2 bg-emerald-500 text-white p-1.5 rounded-full border-3 border-white dark:border-slate-900 shadow-md flex items-center justify-center"
-              title="Verified Creator"
-            >
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-          </div>
 
-          {/* Creator Information Details */}
-          <div className="space-y-4 text-center md:text-left flex-1">
-            <div>
-              <div className="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-3 justify-center md:justify-start">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 font-display">
-                  Adeel Ul Rehman
-                </h2>
-                <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full w-fit mx-auto md:mx-0">
-                  <CheckCircle2 className="h-3 w-3" /> Author &amp; Creator
-                </span>
+            {/* Introduction Column */}
+            <div className="flex-1 text-center md:text-left space-y-5 min-w-0 w-full">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight">
+                    Adeel Ul Rehman
+                  </h2>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    <MapPin className="h-3 w-3 text-primary-500" /> Pakistan
+                  </span>
+                </div>
+                <p className="text-sm sm:text-base font-medium text-primary-600 dark:text-primary-400">
+                  Software Engineer · Creator of CVez
+                </p>
+                <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  <GraduationCap className="h-4 w-4 text-slate-400 shrink-0" />
+                  <span>Computer Science Undergraduate · UET Lahore</span>
+                </div>
               </div>
-              <p className="text-sm font-semibold text-primary-600 dark:text-primary-400 mt-1">
-                Founder &amp; Software Engineer | Creator of CVez
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Computer Science Undergraduate @ UET Lahore
-              </p>
-            </div>
 
-            {/* About Me Story */}
-            <div className="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-              <p>
-                Hi, I&apos;m <strong>Adeel</strong>! I am a Computer Science student at UET Lahore and a passionate software engineer specializing in full-stack web applications, AI/ML pipelines, mobile apps, and intelligent automation.
-              </p>
-              <p>
-                <strong>Why I built this tool:</strong> Like many job seekers, I was tired of resume websites that trick you into spending an hour building a CV, only to lock your download behind an expensive monthly subscription or ugly watermarks.
-              </p>
-              <p>
-                I built <strong>CVez</strong> to fix that frustration once and for all. It is <strong>100% free forever</strong> — providing students, fresh graduates, and professionals with modern ATS-friendly templates, smart AI assistance, and instant vector PDF downloads without hidden paywalls.
-              </p>
-            </div>
+              {/* Simple, easy-to-read 2-card summary */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Who I Am
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    A developer passionate about full-stack web apps, practical AI tools, and clean design that feels effortless to use.
+                  </p>
+                </div>
 
-            {/* Connect & Social Links */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                Connect With Me:
-              </span>
+                <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Why I Built CVez
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    To give students and job seekers 108+ professional templates, smart AI writing help, and instant downloads without paywalls.
+                  </p>
+                </div>
+              </div>
+
+              {/* Focus Pills */}
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                {/* Portfolio */}
-                <a
-                  href="https://adeel-portfolio-eight.vercel.app/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-950/50 dark:hover:text-primary-400 transition-colors border border-slate-200 dark:border-slate-700"
-                >
-                  <Globe className="h-3.5 w-3.5 text-primary-500" />
-                  <span>Portfolio</span>
-                  <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
+                {focusAreas.map((area) => (
+                  <span
+                    key={area}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 text-xs font-medium"
+                  >
+                    <CheckCircle2 className="h-3 w-3 text-primary-500 shrink-0" />
+                    {area}
+                  </span>
+                ))}
+              </div>
 
-                {/* LinkedIn */}
-                <a
-                  href="https://linkedin.com/in/adeel-ul-rehman-73a088294"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors border border-blue-200 dark:border-blue-800"
-                >
-                  <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                    <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-                  </svg>
-                  <span>LinkedIn</span>
-                  <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-
-                {/* GitHub */}
-                <a
-                  href="https://github.com/Adeel-Ul-Rehman"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-100 hover:bg-slate-800 dark:hover:bg-slate-700 transition-colors border border-slate-800"
-                >
-                  <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                    <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-                  </svg>
-                  <span>GitHub</span>
-                  <ExternalLink className="h-3 w-3 opacity-60" />
-                </a>
-
-                {/* Email */}
-                <a
-                  href="mailto:ajadeel229@gmail.com"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors border border-emerald-200 dark:border-emerald-800"
-                >
-                  <Mail className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>ajadeel229@gmail.com</span>
-                </a>
-
-                {/* Phone / WhatsApp */}
-                <a
-                  href="https://wa.me/923090005634"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 transition-colors border border-teal-200 dark:border-teal-800"
-                >
-                  <Phone className="h-3.5 w-3.5 text-teal-600" />
-                  <span>+92 309 0005634</span>
-                </a>
+              {/* Easy One-Tap Connect Grid */}
+              <div className="pt-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 text-center md:text-left">
+                  Connect With Me
+                </p>
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+                  {socialLinks.map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <a
+                        key={link.label}
+                        href={link.href}
+                        target={link.href.startsWith('http') ? '_blank' : undefined}
+                        rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                        className={
+                          link.highlight
+                            ? 'col-span-2 sm:col-span-1 inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl bg-primary-600 text-white hover:bg-primary-700 shadow-sm shadow-primary-600/20 transition-all text-xs font-semibold min-h-[42px]'
+                            : 'inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 hover:border-primary-300 dark:hover:border-primary-700 hover:bg-white dark:hover:bg-slate-800 transition-all text-xs font-medium min-h-[42px]'
+                        }
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{link.label}</span>
+                      </a>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </Card>
+      </section>
 
-      {/* Core Principles Grid */}
-      <div className="space-y-4">
-        <div className="text-center sm:text-left">
-          <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 font-display">
-            Built on Clear Principles
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Why CVez is different from typical subscription-locked CV builders.
+      {/* SNAPSHOT METRICS */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {stats.map((item) => (
+          <div
+            key={item.label}
+            className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-center sm:text-left shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]"
+          >
+            <p className="text-2xl sm:text-3xl font-display font-extrabold text-primary-600 dark:text-primary-400">
+              {item.value}
+            </p>
+            <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white mt-1">
+              {item.label}
+            </p>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {item.detail}
+            </p>
+          </div>
+        ))}
+      </section>
+
+      {/* CORE VALUES */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg sm:text-xl font-display font-bold text-slate-900 dark:text-white">
+              What Guides This Project
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              Three simple promises I refuse to compromise on.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {principles.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-3 hover:shadow-md transition-all duration-200"
+              >
+                <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${item.accent}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{item.title}</h3>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* COMPACT ARCHITECTURE NOTE */}
+      <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-primary-600 dark:text-primary-400">
+            <Code2 className="h-4 w-4" />
+            <span>Crafted With Modern Web Tech</span>
+          </div>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Fast rendering, responsive mobile editing, and reliable exports engineered cleanly end-to-end.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <Card className="p-6 space-y-3 rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-md transition-shadow">
-            <div className="h-10 w-10 rounded-xl bg-primary-100 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-              <Heart className="h-5 w-5" />
-            </div>
-            <h4 className="font-bold text-base text-slate-900 dark:text-slate-100">
-              100% Free Forever
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              No trial traps, no watermarks, and no paywalls. Every template, export format (PDF, DOCX, PNG, JPG), and AI assistant is open and free.
-            </p>
-          </Card>
-
-          <Card className="p-6 space-y-3 rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-md transition-shadow">
-            <div className="h-10 w-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <h4 className="font-bold text-base text-slate-900 dark:text-slate-100">
-              ATS-Optimized Architecture
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Designed according to real hiring systems standards: clean semantic single-column hierarchy, parseable text layers, and zero formatting clutter.
-            </p>
-          </Card>
-
-          <Card className="p-6 space-y-3 rounded-2xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:shadow-md transition-shadow">
-            <div className="h-10 w-10 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <Lock className="h-5 w-5" />
-            </div>
-            <h4 className="font-bold text-base text-slate-900 dark:text-slate-100">
-              Privacy First
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Your resume data is strictly yours. Stored with PostgreSQL encryption, with zero data-selling to recruiters and zero tracking scripts.
-            </p>
-          </Card>
-        </div>
-      </div>
-
-      {/* Tech Stack Highlights */}
-      <Card className="p-6 rounded-2xl border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 space-y-3">
-        <div className="flex items-center gap-2">
-          <Code2 className="h-5 w-5 text-primary-600" />
-          <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Engineered with Modern Technologies
-          </h4>
-        </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-          CVez is built using Next.js 14 App Router, TypeScript, Tailwind CSS, Google Gemini AI, PostgreSQL, and a headless Chromium vector export pipeline to deliver instant rendering and pixel-perfect document fidelity on mobile and desktop.
-        </p>
-      </Card>
-
-      {/* Call to Action */}
-      <div className="text-center p-8 rounded-3xl bg-gradient-to-r from-primary-600 to-indigo-600 text-white space-y-4 shadow-xl">
-        <h3 className="text-2xl font-extrabold font-display">
-          Ready to create your job-winning resume?
-        </h3>
-        <p className="text-xs sm:text-sm text-primary-100 max-w-md mx-auto">
-          Start building your ATS-friendly resume in under 5 minutes — completely free.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link href="/cv/new">
-            <Button
-              variant="secondary"
-              className="bg-white text-primary-700 hover:bg-slate-100 font-bold shadow-md"
-              rightIcon={<ArrowRight className="h-4 w-4" />}
+        <div className="flex flex-wrap gap-1.5 sm:max-w-md sm:justify-end">
+          {techStack.map((tech) => (
+            <span
+              key={tech}
+              className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium"
             >
-              Create My Free CV
-            </Button>
-          </Link>
-          <Link href="/templates">
-            <Button
-              variant="outline"
-              className="border-white/40 text-white hover:bg-white/10 font-medium"
-            >
-              Browse Templates
-            </Button>
-          </Link>
+              {tech}
+            </span>
+          ))}
         </div>
-      </div>
+      </section>
+
+      {/* WARM CTA BANNER */}
+      <section className="rounded-3xl bg-gradient-to-br from-primary-600 via-primary-600 to-sky-600 p-6 sm:p-10 text-center text-white shadow-xl shadow-primary-600/15 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:18px_18px] pointer-events-none"
+        />
+        <div className="relative z-10 max-w-xl mx-auto space-y-4">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-medium text-white">
+            <Layers className="h-3.5 w-3.5" />
+            <span>Ready in Minutes</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white">
+            Build a CV You Feel Proud to Send
+          </h2>
+          <p className="text-xs sm:text-sm text-primary-100 leading-relaxed">
+            Pick any template, polish your story with AI, and download in PDF or Word — completely free.
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-3 pt-1">
+            <Link href="/cv/new" className="w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                className="bg-white text-primary-700 hover:bg-slate-100 font-bold shadow-md"
+                rightIcon={<ArrowRight className="h-4 w-4" />}
+              >
+                Create My Free CV
+              </Button>
+            </Link>
+            <Link href="/templates" className="w-full sm:w-auto">
+              <Button
+                variant="outline"
+                size="lg"
+                fullWidth
+                className="border-white/40 text-white hover:bg-white/15 font-medium"
+              >
+                Explore 108+ Templates
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -266,7 +266,7 @@ export default function DashboardPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Select Template</p>
-                <p className="text-[10px] text-slate-500 truncate">8 ATS-friendly layouts</p>
+                <p className="text-[10px] text-slate-500 truncate">108+ ATS & modern layouts</p>
               </div>
             </div>
 
