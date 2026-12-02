@@ -172,32 +172,55 @@ async function fetchTheMuse(): Promise<RawExternalJob[]> {
   return out;
 }
 
+function resolveJSearchCountry(location: string): string | null {
+  const l = (location || '').toLowerCase();
+  if (l.includes('pakistan') || l.includes('lahore') || l.includes('karachi') || l.includes('islamabad')) return 'pk';
+  if (l.includes('uae') || l.includes('dubai') || l.includes('abu dhabi')) return 'ae';
+  if (l.includes('saudi') || l.includes('riyadh') || l.includes('jeddah')) return 'sa';
+  if (l.includes('uk') || l.includes('united kingdom') || l.includes('london') || l.includes('manchester')) return 'gb';
+  if (l.includes('usa') || l.includes('united states') || l.includes('new york') || l.includes('california') || l.includes('chicago')) return 'us';
+  if (l.includes('canada') || l.includes('toronto') || l.includes('vancouver')) return 'ca';
+  if (l.includes('germany') || l.includes('berlin') || l.includes('munich')) return 'de';
+  if (l.includes('australia') || l.includes('sydney') || l.includes('melbourne')) return 'au';
+  if (l.includes('india') || l.includes('bangalore') || l.includes('mumbai') || l.includes('delhi')) return 'in';
+  return null;
+}
+
 async function fetchJSearchOptional(profile: ExtractedCvProfile): Promise<RawExternalJob[]> {
   const apiKey = env.RAPIDAPI_KEY;
   if (!apiKey) return [];
 
   const query = `${profile.role} ${profile.remotePreferred ? 'remote' : profile.location}`.trim();
-  const url = `https://jsearch.p.rapidapi.com/search?query=${encodeURIComponent(query)}&page=1&num_pages=1&date_posted=week`;
+  const country = profile.remotePreferred ? null : resolveJSearchCountry(profile.location);
+  const countryParam = country ? `&country=${encodeURIComponent(country)}` : '';
+  const url = `https://jsearch.p.rapidapi.com/search-v2?query=${encodeURIComponent(query)}&num_pages=1&date_posted=week${countryParam}`;
   const data = await fetchJsonWithTimeout(url, {
-    'X-RapidAPI-Key': apiKey,
-    'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
+    'x-rapidapi-key': apiKey,
+    'x-rapidapi-host': 'jsearch.p.rapidapi.com',
   });
 
-  const rows: any[] = Array.isArray(data?.data) ? data.data : [];
+  const rows: any[] = Array.isArray(data?.data?.jobs)
+    ? data.data.jobs
+    : Array.isArray(data?.data)
+      ? data.data
+      : [];
   const out: RawExternalJob[] = [];
   for (const item of rows.slice(0, 20)) {
     const applyUrl = isSafeExternalUrl(item?.job_apply_link || item?.job_google_link);
     if (!applyUrl || !item?.job_title) continue;
     const locParts = [item.job_city, item.job_state, item.job_country].filter(Boolean);
+    const formattedLoc = item.job_location || locParts.join(', ');
     const location = item.job_is_remote
-      ? locParts.length > 0
-        ? `Remote (${locParts.join(', ')})`
+      ? formattedLoc
+        ? `Remote (${formattedLoc})`
         : 'Remote'
-      : locParts.join(', ') || profile.location;
+      : formattedLoc || profile.location;
     const salary =
-      item.job_min_salary && item.job_max_salary
-        ? `${item.job_salary_currency || '$'}${item.job_min_salary}-${item.job_max_salary} / ${item.job_salary_period || 'yr'}`
-        : null;
+      item.job_salary_string
+        ? String(item.job_salary_string).slice(0, 80)
+        : item.job_min_salary && item.job_max_salary
+          ? `${item.job_salary_currency || '$'}${item.job_min_salary}-${item.job_max_salary} / ${item.job_salary_period || 'yr'}`
+          : null;
 
     out.push({
       externalId: `jsearch:${String(item.job_id)}`,
