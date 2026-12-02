@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logoutUser } from '@/store/slices/authSlice';
-import { LayoutDashboard, FileText, User, LogOut, PlusCircle, Shield, Info } from 'lucide-react';
+import { LayoutDashboard, FileText, User, LogOut, PlusCircle, Shield, Info, Briefcase } from 'lucide-react';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 
@@ -16,6 +16,7 @@ export function AppSidebar() {
 
   const links = [
     { label: 'My CVs', href: '/dashboard', icon: LayoutDashboard },
+    { label: 'Job Matches', href: '/jobs', icon: Briefcase },
     { label: 'Browse Templates', href: '/templates', icon: FileText },
     { label: 'Account Profile', href: '/account', icon: User },
     { label: 'About Creator', href: '/about', icon: Info },

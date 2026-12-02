@@ -3,6 +3,15 @@
     "app/api/cv/[id]/export/**/route.ts": {
       "maxDuration": 60,
       "memory": 1024
+    },
+    "app/api/cron/job-alerts/route.ts": {
+      "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/job-alerts",
+      "schedule": "0 8 * * *"
+    }
+  ]
 }

@@ -30,6 +30,8 @@ import {
   ChevronDown,
   MoreVertical,
   Sparkles,
+  Briefcase,
+  ArrowRight,
 } from 'lucide-react';
 
 interface CvItem {
@@ -55,6 +57,9 @@ export default function DashboardPage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [activeDownloadMenu, setActiveDownloadMenu] = useState<string | null>(null);
   const [mobileMenuId, setMobileMenuId] = useState<string | null>(null);
+  const [jobPrefs, setJobPrefs] = useState<{ enabled: boolean; activeCvId: string | null } | null>(null);
+  const [matchedJobCount, setMatchedJobCount] = useState(0);
+  const [togglingJobs, setTogglingJobs] = useState(false);
 
   const fetchCvs = async () => {
     try {
@@ -67,9 +72,46 @@ export default function DashboardPage() {
     }
   };
 
+  const fetchJobBannerState = async () => {
+    try {
+      const res = await api.get<{
+        preferences: { enabled: boolean; activeCvId: string | null };
+        counts: { total: number };
+      }>('/api/jobs');
+      setJobPrefs(res.preferences);
+      setMatchedJobCount(Number(res.counts?.total || 0));
+    } catch {
+      // Non-blocking
+    }
+  };
+
   useEffect(() => {
     fetchCvs();
+    fetchJobBannerState();
   }, []);
+
+  const handleQuickToggleJobs = async () => {
+    if (!jobPrefs) return;
+    setTogglingJobs(true);
+    try {
+      const nextEnabled = !jobPrefs.enabled;
+      const res = await api.patch<{
+        preferences: { enabled: boolean; activeCvId: string | null };
+        syncSummary?: { newCount: number } | null;
+      }>('/api/jobs/preferences', { enabled: nextEnabled });
+      setJobPrefs(res.preferences);
+      toastSuccess(
+        nextEnabled ? 'Job Matcher Enabled' : 'Job Matcher Paused',
+        res.syncSummary?.newCount ? `Found ${res.syncSummary.newCount} matching jobs!` : undefined
+      );
+      window.dispatchEvent(new Event('cvez:notifications-updated'));
+      fetchJobBannerState();
+    } catch (err: any) {
+      toastError('Could not update job alerts', err?.message);
+    } finally {
+      setTogglingJobs(false);
+    }
+  };
 
   const handleDuplicate = async (cv: CvItem) => {
     if (cvs.length >= 5) {
@@ -247,6 +289,48 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* CV JOB MATCHER QUICK TOGGLE STRIP */}
+      {!loading && cvs.length > 0 && jobPrefs && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+              <Briefcase className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  Smart CV Job Matcher
+                </p>
+                <Badge variant={jobPrefs.enabled ? 'success' : 'outline'} className="text-[10px]">
+                  {jobPrefs.enabled ? 'ON' : 'OFF'}
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {jobPrefs.enabled
+                  ? `${matchedJobCount} matched job${matchedJobCount === 1 ? '' : 's'} ready based on your CV skills & location.`
+                  : 'Turn on to receive CV-matched jobs and email alerts automatically.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 self-end sm:self-center">
+            <Button
+              variant="outline"
+              size="sm"
+              loading={togglingJobs}
+              onClick={handleQuickToggleJobs}
+            >
+              {jobPrefs.enabled ? 'Turn Off' : 'Turn On'}
+            </Button>
+            <Link href="/jobs">
+              <Button variant="primary" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+                {matchedJobCount > 0 ? `View Jobs (${matchedJobCount})` : 'Open Jobs'}
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* QUICK ONBOARDING GUIDE FOR FIRST-TIME USERS */}
       {!loading && cvs.length <= 1 && (

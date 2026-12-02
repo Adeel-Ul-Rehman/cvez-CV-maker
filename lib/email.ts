@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { env } from './env';
 import { internalError } from './errors';
+import { escapeHtml, isSafeExternalUrl } from './security';
 
 const transporter = nodemailer.createTransport({
   host: env.SMTP_HOST || 'smtp.gmail.com',
@@ -72,5 +73,113 @@ export async function sendOtpEmail(
       return;
     }
     throw internalError('Failed to send email. Please check your SMTP settings.', 'EMAIL_SEND_FAILED');
+  }
+}
+
+export interface JobAlertEmailItem {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  matchScore: number;
+  matchedSkills: string[];
+  applyUrl: string;
+}
+
+/**
+ * Sends a job opportunities digest email with links that open the job description inside CVez.
+ */
+export async function sendJobAlertEmail(params: {
+  to: string;
+  userName?: string | null;
+  cvTitle: string;
+  jobs: JobAlertEmailItem[];
+}): Promise<boolean> {
+  const { to, userName, cvTitle, jobs } = params;
+  if (!jobs || jobs.length === 0) return false;
+
+  const baseUrl = (env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const greetingName = escapeHtml(userName?.trim() || 'there');
+  const safeCvTitle = escapeHtml(cvTitle || 'Your CV');
+  const topJobs = jobs.slice(0, 6);
+  const subject = `${topJobs.length} new job match${topJobs.length > 1 ? 'es' : ''} for "${cvTitle || 'your CV'}"`;
+
+  const jobCardsHtml = topJobs
+    .map((job) => {
+      const inAppUrl = `${baseUrl}/jobs?jobId=${encodeURIComponent(job.id)}`;
+      const safeDirectApply = isSafeExternalUrl(job.applyUrl);
+      const skillsText =
+        job.matchedSkills.length > 0
+          ? `<div style="margin-top:8px;font-size:12px;color:#0369a1;">Matches: ${escapeHtml(
+              job.matchedSkills.slice(0, 4).join(', ')
+            )}</div>`
+          : '';
+
+      return `
+        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:12px;background:#ffffff;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <h3 style="margin:0 0 4px 0;font-size:16px;color:#0f172a;">${escapeHtml(job.title)}</h3>
+              <p style="margin:0;font-size:13px;color:#475569;">${escapeHtml(job.company)} · ${escapeHtml(job.location)}</p>
+            </div>
+            <span style="display:inline-block;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#15803d;font-size:12px;font-weight:bold;white-space:nowrap;">${job.matchScore}% Match</span>
+          </div>
+          ${skillsText}
+          <div style="margin-top:12px;">
+            <a href="${inAppUrl}" style="display:inline-block;padding:8px 14px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;margin-right:8px;">View Job in CVez</a>
+            ${
+              safeDirectApply
+                ? `<a href="${escapeHtml(
+                    safeDirectApply
+                  )}" style="display:inline-block;padding:8px 14px;background:#f1f5f9;color:#0f172a;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;">Apply Directly ↗</a>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:24px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="color:#0f172a;margin:0 0 8px 0;">New CV-Matched Job Opportunities</h2>
+      <p style="color:#334155;font-size:14px;line-height:1.5;margin:0 0 20px 0;">
+        Hi ${greetingName}, we found <strong>${topJobs.length}</strong> new job match${topJobs.length > 1 ? 'es' : ''} tailored to <strong>${safeCvTitle}</strong>. Open any job in CVez to read the full description and apply:
+      </p>
+      ${jobCardsHtml}
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;text-align:center;">
+        <a href="${baseUrl}/jobs" style="color:#2563eb;text-decoration:none;font-weight:600;">Open All Jobs in CVez</a>
+        &nbsp;·&nbsp;
+        <a href="${baseUrl}/jobs?tab=settings" style="color:#64748b;text-decoration:none;">Manage Alert Preferences / Turn Off Emails</a>
+      </div>
+    </div>
+  `;
+
+  const textLines = topJobs.map(
+    (j, i) =>
+      `${i + 1}. ${j.title} at ${j.company} (${j.location}) — ${j.matchScore}% Match\n   Open in CVez: ${baseUrl}/jobs?jobId=${encodeURIComponent(j.id)}`
+  );
+  const text = `Hi ${userName || 'there'},\n\nNew job matches for "${cvTitle}":\n\n${textLines.join('\n\n')}\n\nManage preferences: ${baseUrl}/jobs?tab=settings`;
+
+  try {
+    const fromAddress =
+      env.SMTP_FROM && !env.SMTP_FROM.includes('.local')
+        ? env.SMTP_FROM
+        : env.SMTP_USER
+          ? `"CVez Jobs" <${env.SMTP_USER}>`
+          : 'noreply@cvmaker.local';
+
+    await transporter.sendMail({
+      from: fromAddress,
+      to,
+      subject,
+      text,
+      html,
+    });
+    console.log(`[JOB ALERT EMAIL SENT] ${topJobs.length} jobs emailed to ${to}`);
+    return true;
+  } catch (error: any) {
+    console.error('Job Alert SMTP Error:', error?.message || error);
+    return false;
   }
 }

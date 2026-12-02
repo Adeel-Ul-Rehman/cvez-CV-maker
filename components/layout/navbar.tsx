@@ -10,6 +10,7 @@ import { ThemeToggle } from '../ui/theme-toggle';
 import { Avatar } from '../ui/avatar';
 import { Badge } from '../ui/badge';
 import { MobileBottomNav } from './mobile-bottom-nav';
+import { NotificationBell } from './notification-bell';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { logoutUser } from '@/store/slices/authSlice';
 import {
@@ -24,6 +25,7 @@ import {
   Info,
   ChevronRight,
   Sparkles,
+  Briefcase,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -109,11 +111,13 @@ export function Navbar() {
   ];
 
   if (user) {
+    desktopNavLinks.unshift({ label: 'Jobs', href: '/jobs' });
     desktopNavLinks.unshift({ label: 'Dashboard', href: '/dashboard' });
   }
 
   const drawerLinks = [
     { label: 'My CVs', href: '/dashboard', icon: LayoutDashboard, requiresAuth: true },
+    { label: 'Job Matches', href: '/jobs', icon: Briefcase, requiresAuth: true },
     { label: 'Browse Templates', href: '/templates', icon: FileText, requiresAuth: false },
     { label: 'Create New CV', href: '/cv/new', icon: PlusCircle, requiresAuth: false, highlight: true },
     { label: 'Account Profile', href: '/account', icon: UserIcon, requiresAuth: true },
@@ -162,8 +166,9 @@ export function Navbar() {
               </nav>
             </div>
 
-            {/* Right: Theme Toggle + Auth Buttons + Mobile Hamburger */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            {/* Right: Notifications Bell + Theme Toggle + Auth Buttons + Mobile Hamburger */}
+            <div className="flex items-center gap-1.5 sm:gap-3">
+              <NotificationBell />
               <ThemeToggle />
 
               {/* Desktop User / Auth Controls */}
@@ -223,6 +228,14 @@ export function Navbar() {
                             >
                               <LayoutDashboard className="h-4 w-4 text-slate-400" />
                               <span>My Resumes</span>
+                            </Link>
+
+                            <Link
+                              href="/jobs"
+                              className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            >
+                              <Briefcase className="h-4 w-4 text-primary-500" />
+                              <span>Job Matches</span>
                             </Link>
 
                             <Link

@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAppSelector } from '@/store/hooks';
-import { LayoutDashboard, FileText, Plus, User, Menu } from 'lucide-react';
+import { LayoutDashboard, FileText, Plus, User, Menu, Briefcase } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MobileBottomNavProps {
@@ -21,6 +21,7 @@ export function MobileBottomNav({ onOpenDrawer }: MobileBottomNavProps) {
   }
 
   const isDashboardActive = pathname === '/dashboard' || pathname === '/';
+  const isJobsActive = pathname.startsWith('/jobs');
   const isTemplatesActive = pathname.startsWith('/templates');
   const isNewActive = pathname.startsWith('/cv/new');
   const isAccountActive = pathname.startsWith('/account') || pathname.startsWith('/login') || pathname.startsWith('/register');
@@ -80,20 +81,25 @@ export function MobileBottomNav({ onOpenDrawer }: MobileBottomNavProps) {
           </span>
         </div>
 
-        {/* 4. Profile / Account */}
+        {/* 4. Matched Jobs (Signed In) OR Sign In (Guest) */}
         <Link
-          href={user ? '/account' : '/login'}
+          href={user ? '/jobs' : '/login'}
           className={cn(
             'flex flex-col items-center justify-center flex-1 py-1 text-[11px] font-medium transition-colors select-none',
-            isAccountActive
+            (user ? isJobsActive : isAccountActive)
               ? 'text-primary-600 dark:text-primary-400 font-semibold'
               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
           )}
         >
-          <div className={cn('p-1 rounded-xl transition-all', isAccountActive && 'bg-primary-50 dark:bg-primary-950/60')}>
-            <User className="h-5 w-5" />
+          <div
+            className={cn(
+              'p-1 rounded-xl transition-all',
+              (user ? isJobsActive : isAccountActive) && 'bg-primary-50 dark:bg-primary-950/60'
+            )}
+          >
+            {user ? <Briefcase className="h-5 w-5" /> : <User className="h-5 w-5" />}
           </div>
-          <span className="mt-0.5 truncate">{user ? 'Account' : 'Sign In'}</span>
+          <span className="mt-0.5 truncate">{user ? 'Jobs' : 'Sign In'}</span>
         </Link>
 
         {/* 5. Menu Drawer Trigger */}

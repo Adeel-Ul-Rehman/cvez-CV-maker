@@ -90,6 +90,7 @@ export async function apiClient<T = any>(
             const isProtected =
               path.startsWith('/dashboard') ||
               path.startsWith('/account') ||
+              path.startsWith('/jobs') ||
               path.startsWith('/admin') ||
               (path.startsWith('/cv/') && !path.startsWith('/cv/public/'));
 

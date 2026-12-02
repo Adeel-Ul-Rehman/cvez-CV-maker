@@ -151,3 +151,58 @@ export function sanitizeInternalRedirect(raw: string | null | undefined, fallbac
   }
   return trimmed;
 }
+
+/**
+ * Strictly validates external job/apply/logo URLs so only public http(s) URLs are persisted or rendered.
+ * Rejects javascript:, data:, file:, relative links, and loopback/private SSRF targets.
+ */
+export function isSafeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    if (isPrivateOrInternalHost(parsed.hostname)) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Strips arbitrary/untrusted HTML tags from third-party job descriptions into clean readable text.
+ */
+export function stripUnsafeHtmlToText(raw: string | null | undefined, maxLength = 8000): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const withNewlines = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h1|h2|h3|h4|h5|h6|section|article)>/gi, '\n\n')
+    .replace(/<li[^>]*>/gi, '\n• ')
+    .replace(/<\/li>/gi, '')
+    .replace(/<[^>]+>/g, ' ');
+
+  const decoded = withNewlines
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&#x27;/gi, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+
+  if (decoded.length > maxLength) {
+    return `${decoded.slice(0, maxLength).trimEnd()}...`;
+  }
+  return decoded;
+}

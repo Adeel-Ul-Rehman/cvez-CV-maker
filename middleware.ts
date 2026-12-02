@@ -81,12 +81,14 @@ export function middleware(req: NextRequest) {
   const isProtectedAppRoute =
     pathname === '/dashboard' ||
     pathname === '/account' ||
+    pathname === '/jobs' ||
     pathname === '/cv/new' ||
     (pathname.startsWith('/cv/') && !pathname.startsWith('/cv/public/'));
 
   if (isProtectedAppRoute && !isAuthenticated) {
     const loginUrl = new URL('/login', req.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    const fullTarget = req.nextUrl.search ? `${pathname}${req.nextUrl.search}` : pathname;
+    loginUrl.searchParams.set('redirect', fullTarget);
     return NextResponse.redirect(loginUrl);
   }
 
