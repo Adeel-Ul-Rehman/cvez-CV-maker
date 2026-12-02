@@ -298,13 +298,19 @@ export default function AdminTemplateImportPage() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 options={[
-                  { label: 'Modern', value: 'Modern' },
-                  { label: 'Creative', value: 'Creative' },
+                  { label: 'Simple', value: 'Simple' },
                   { label: 'ATS Friendly', value: 'ATS' },
+                  { label: 'Business', value: 'Business' },
+                  { label: 'Modern', value: 'Modern' },
                   { label: 'Classic', value: 'Classic' },
+                  { label: 'Creative', value: 'Creative' },
+                  { label: 'USA', value: 'USA' },
+                  { label: 'UK', value: 'UK' },
                   { label: 'EU / Europass', value: 'EU' },
-                  { label: 'Minimal', value: 'Minimal' },
+                  { label: 'Asian', value: 'Asian' },
                   { label: 'Academic', value: 'Academic' },
+                  { label: 'Technical', value: 'Technical' },
+                  { label: 'Minimal', value: 'Minimal' },
                 ]}
               />
 
@@ -419,8 +425,10 @@ export default function AdminTemplateImportPage() {
                   Layout &amp; Photo Support
                 </div>
                 <div className="text-xs font-medium text-white">
-                  {importResult.definition?.layoutHints?.columns === 1 ? '1 Column (ATS Classic)' : '2 Columns with Sidebar'} ·{' '}
-                  {importResult.definition?.defaultConfig?.showPhoto ? 'With Photo' : 'No Photo'}
+                  {importResult.definition?.layoutHints?.columns === 1
+                    ? '1 Column (ATS Classic)'
+                    : `2 Columns (${importResult.definition?.layoutHints?.columnRatio || '62/38'}, ${importResult.definition?.layoutHints?.sidebarSide || 'right'} sidebar)`}{' '}
+                  · {importResult.definition?.defaultConfig?.showPhoto ? 'With Photo' : 'No Photo'}
                 </div>
               </div>
             </div>

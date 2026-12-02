@@ -2351,14 +2351,18 @@ export default function CvEditorPage() {
               currentTemplateKey={templateKey}
               onSelectTemplate={(key, meta) => {
                 const tplDef = getTemplate(key);
+                const nextDefaults = meta?.defaultConfig || tplDef?.defaultConfig;
+                const nextHints = meta?.layoutHints || tplDef?.layoutHints;
                 const nextSupportsPhoto =
                   meta?.supportsPhoto !== undefined
                     ? Boolean(meta.supportsPhoto)
                     : templateSupportsPhoto(key);
                 const nextConfig = {
                   ...config,
-                  primaryColor: tplDef?.defaultConfig?.primaryColor || config.primaryColor,
-                  fontFamily: tplDef?.defaultConfig?.fontFamily || config.fontFamily,
+                  primaryColor: nextDefaults?.primaryColor || config.primaryColor,
+                  fontFamily: nextDefaults?.fontFamily || config.fontFamily,
+                  ...(nextDefaults?.photoPosition ? { photoPosition: nextDefaults.photoPosition } : {}),
+                  ...(nextHints ? { layoutHints: nextHints } : { layoutHints: undefined }),
                   showPhoto: nextSupportsPhoto,
                 };
                 setTemplateKey(key);

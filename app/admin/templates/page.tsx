@@ -92,9 +92,9 @@ export default function AdminTemplatesPage() {
       <div className="p-4 rounded-2xl bg-blue-950/30 border border-blue-900/50 flex items-start gap-3 text-xs text-blue-200">
         <Info className="h-5 w-5 text-blue-400 shrink-0 mt-0.5" />
         <div>
-          <p className="font-semibold text-white">System Architecture Note:</p>
+          <p className="font-semibold text-white">Catalog &amp; Word Template Importer:</p>
           <p className="mt-0.5 leading-relaxed text-blue-300">
-            Adding entirely new document layouts requires registering their React rendering component and DOCX template XML in the codebase. You can modify names, descriptions, categories, display order, and active availability for all 3 registered templates below.
+            Manage metadata, category, order, and availability for all {templates.length} active templates below, or import any new <code className="text-white">.docx</code> Word layout directly using <strong>Import Word Template (.docx)</strong> — imported layouts publish immediately for all users with zero hardcoded data.
           </p>
         </div>
       </div>

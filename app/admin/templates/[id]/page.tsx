@@ -12,7 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { Spinner } from '@/components/ui/spinner';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
-import { ArrowLeft, Save, Info, Layers } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ArrowLeft, Save, Info, Layers, Trash2 } from 'lucide-react';
 
 interface TemplateDetail {
   id: string;
@@ -32,6 +33,8 @@ export default function AdminTemplateEditPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   // Form Fields
   const [templateKey, setTemplateKey] = useState('');
@@ -91,6 +94,20 @@ export default function AdminTemplateEditPage() {
     }
   };
 
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await apiClient.delete(`/api/admin/templates/${templateId}`);
+      toastSuccess('Template deleted successfully');
+      router.push('/admin/templates');
+    } catch (err: any) {
+      toastError('Delete failed', err.message);
+    } finally {
+      setDeleting(false);
+      setDeleteDialogOpen(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center space-y-4">
@@ -134,13 +151,18 @@ export default function AdminTemplateEditPage() {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               options={[
+                { label: 'Simple', value: 'Simple' },
                 { label: 'ATS', value: 'ATS' },
+                { label: 'Business', value: 'Business' },
                 { label: 'Modern', value: 'Modern' },
                 { label: 'Classic', value: 'Classic' },
-                { label: 'EU', value: 'EU' },
                 { label: 'Creative', value: 'Creative' },
-                { label: 'UK', value: 'UK' },
                 { label: 'USA', value: 'USA' },
+                { label: 'UK', value: 'UK' },
+                { label: 'EU', value: 'EU' },
+                { label: 'Asian', value: 'Asian' },
+                { label: 'Academic', value: 'Academic' },
+                { label: 'Technical', value: 'Technical' },
                 { label: 'Minimal', value: 'Minimal' },
               ]}
               className="bg-slate-950 border-slate-800 text-white"
@@ -186,18 +208,43 @@ export default function AdminTemplateEditPage() {
             />
           </div>
 
-          <div className="pt-4 border-t border-slate-800 flex justify-end gap-3">
-            <Link href="/admin/templates">
-              <Button type="button" variant="ghost">
-                Cancel
-              </Button>
-            </Link>
-            <Button type="submit" variant="primary" loading={saving} leftIcon={<Save className="h-4 w-4" />}>
-              Save Configuration
+          <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              disabled={cvCount > 0}
+              onClick={() => setDeleteDialogOpen(true)}
+              leftIcon={<Trash2 className="h-4 w-4" />}
+              title={cvCount > 0 ? 'Cannot delete while CVs are using this template' : 'Delete template'}
+            >
+              Delete Template
             </Button>
+
+            <div className="flex items-center gap-3">
+              <Link href="/admin/templates">
+                <Button type="button" variant="ghost">
+                  Cancel
+                </Button>
+              </Link>
+              <Button type="submit" variant="primary" loading={saving} leftIcon={<Save className="h-4 w-4" />}>
+                Save Configuration
+              </Button>
+            </div>
           </div>
         </Card>
       </form>
+
+      <ConfirmDialog
+        isOpen={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        onConfirm={handleDelete}
+        title="Delete Template"
+        description={`Are you sure you want to permanently remove "${name}" (${templateKey})? This action cannot be undone.`}
+        confirmLabel="Delete Template"
+        variant="danger"
+        loading={deleting}
+      />
     </div>
   );
 }

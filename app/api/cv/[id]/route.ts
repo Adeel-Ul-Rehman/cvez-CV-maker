@@ -136,8 +136,33 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       let finalConfig = existing.config;
       if (partialConfig || templateKey) {
         const currentConfig = existing.config || {};
+        const targetRawHints = (resolvedTargetTemplate?.layoutHints || {}) as Record<string, any>;
+        const targetDefaults = resolvedTargetTemplate?.defaultConfig;
+        const switchedLayoutPatch =
+          templateKey && resolvedTargetTemplate
+            ? {
+                ...(targetDefaults ? targetDefaults : {}),
+                ...(resolvedTargetTemplate.layoutHints
+                  ? {
+                      layoutHints: {
+                        columns: targetRawHints.columns,
+                        ...(targetRawHints.columnRatio ? { columnRatio: targetRawHints.columnRatio } : {}),
+                        headerStyle: targetRawHints.headerStyle,
+                        hasSidebar: Boolean(targetRawHints.hasSidebar),
+                        ...(targetRawHints.sidebarSide ? { sidebarSide: targetRawHints.sidebarSide } : {}),
+                        ...(targetRawHints.hasPhoto !== undefined
+                          ? { hasPhoto: Boolean(targetRawHints.hasPhoto) }
+                          : {}),
+                        ...(targetRawHints.sidebarBg ? { sidebarBg: targetRawHints.sidebarBg } : {}),
+                      },
+                    }
+                  : { layoutHints: undefined }),
+              }
+            : {};
+
         const merged = {
           ...currentConfig,
+          ...switchedLayoutPatch,
           ...(partialConfig || {}),
         };
         if (!supportsPhoto) {

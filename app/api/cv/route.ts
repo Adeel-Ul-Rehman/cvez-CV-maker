@@ -101,6 +101,7 @@ export async function POST(req: NextRequest) {
                 ...(rawHints.columnRatio ? { columnRatio: rawHints.columnRatio } : {}),
                 headerStyle: rawHints.headerStyle,
                 hasSidebar: Boolean(rawHints.hasSidebar),
+                ...(rawHints.sidebarSide ? { sidebarSide: rawHints.sidebarSide } : {}),
                 ...(rawHints.hasPhoto !== undefined ? { hasPhoto: Boolean(rawHints.hasPhoto) } : {}),
                 ...(rawHints.sidebarBg ? { sidebarBg: rawHints.sidebarBg } : {}),
               },

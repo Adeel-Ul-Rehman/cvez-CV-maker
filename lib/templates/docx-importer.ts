@@ -160,13 +160,16 @@ export interface DocxExtractOutput {
       primaryColor: string;
       spacingScale: number;
       showPhoto: boolean;
+      photoPosition?: 'left' | 'center' | 'right';
       pageSize: 'A4' | 'LETTER';
     };
     layoutHints: {
       columns: number;
       columnRatio: string;
-      headerStyle: 'left' | 'centered';
+      headerStyle: 'left' | 'centered' | 'banner';
       hasPhoto: boolean;
+      hasSidebar?: boolean;
+      sidebarSide?: 'left' | 'right';
       sidebarBg?: string;
       leftSections: string[];
       rightSections: string[];
@@ -203,12 +206,23 @@ export function extractDocxTemplateFromBuffer(
   const combinedXml = `${documentXml}\n${stylesXml}`;
 
   // 1. Extract dominant font family (skipping generic fallback Calibri when custom font exists)
+  const SKIP_FONTS = new Set([
+    'Calibri',
+    'Calibri Light',
+    'Symbol',
+    'Wingdings',
+    'Webdings',
+    'Segoe UI Emoji',
+    'Segoe UI Symbol',
+    'Apple Color Emoji',
+    'Noto Color Emoji',
+  ]);
   const fontCounts = new Map<string, number>();
   const fontRegex = /w:ascii="([^"]+)"/g;
   let m: RegExpExecArray | null;
   while ((m = fontRegex.exec(combinedXml)) !== null) {
     const f = m[1].trim();
-    if (!f || f.startsWith('+') || f === 'Calibri' || f === 'Calibri Light' || f === 'Symbol') continue;
+    if (!f || f.startsWith('+') || SKIP_FONTS.has(f)) continue;
     fontCounts.set(f, (fontCounts.get(f) || 0) + 1);
   }
   let primaryFont = 'Inter';
@@ -269,16 +283,89 @@ export function extractDocxTemplateFromBuffer(
     }
   }
 
-  // 3. Detect 1-column vs 2-column layout
-  const hasTwoGridCols = (documentXml.match(/<w:gridCol\b/g) || []).length >= 2;
+  // 3. Detect page size (US Letter vs A4 from <w:pgSz w:w="..." />)
+  let pageSize: 'A4' | 'LETTER' = 'A4';
+  const pgSzMatch = documentXml.match(/<w:pgSz\b[^>]*w:w="(\d+)"[^>]*w:h="(\d+)"/);
+  if (pgSzMatch) {
+    const pgW = parseInt(pgSzMatch[1], 10);
+    // Letter is ~12240 twips wide, A4 is ~11906 twips wide
+    if (pgW >= 12150) {
+      pageSize = 'LETTER';
+    }
+  }
+
+  // 4. Detect 1-column vs 2-column layout, exact width ratio, and sidebar side
+  const tblGridMatches = Array.from(documentXml.matchAll(/<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/g));
+  let chosenWidths: number[] | null = null;
+  for (const gm of tblGridMatches) {
+    const colWidths = Array.from(gm[1].matchAll(/<w:gridCol\b[^>]*w:w="(\d+)"/g))
+      .map((cw) => parseInt(cw[1], 10))
+      .filter((w) => w > 0);
+    if (colWidths.length === 2) {
+      chosenWidths = colWidths;
+      break;
+    }
+  }
+
+  const hasTwoGridCols = Boolean(chosenWidths) || (documentXml.match(/<w:gridCol\b/g) || []).length >= 2;
   const hasMultiCols = /<w:cols\b[^>]*w:num="(?:2|3)"/.test(documentXml);
   const hasTwoTablesSideBySide =
     documentXml.includes('wp:anchor') &&
     /horizOffset|positionH/.test(documentXml);
   const numColumns = isAts ? 1 : hasTwoGridCols || hasMultiCols || hasTwoTablesSideBySide ? 2 : 1;
 
-  // Detect centered header alignment
-  const headerCentered = /<w:jc\b[^>]*w:val="center"/.test(documentXml.slice(0, 4500));
+  let leftPct = 62;
+  let rightPct = 38;
+  let sidebarSide: 'left' | 'right' = 'right';
+
+  if (numColumns === 2 && chosenWidths && chosenWidths.length === 2) {
+    const totalW = chosenWidths[0] + chosenWidths[1];
+    if (totalW > 0) {
+      const p0 = Math.min(78, Math.max(22, Math.round((chosenWidths[0] / totalW) * 100)));
+      const p1 = 100 - p0;
+      leftPct = p0;
+      rightPct = p1;
+      if (p0 < p1) {
+        sidebarSide = 'left';
+      } else {
+        sidebarSide = 'right';
+      }
+    }
+  } else if (numColumns === 2) {
+    // Default left/right check: if shading appears very early inside first column
+    const firstRowTcMatch = documentXml.match(/<w:tr\b[\s\S]*?<w:tc>([\s\S]*?)<\/w:tc>/);
+    if (firstRowTcMatch && /<w:shd\b[^>]*w:fill="([0-9A-Fa-f]{6})"/.test(firstRowTcMatch[1])) {
+      sidebarSide = 'left';
+      leftPct = 34;
+      rightPct = 66;
+    }
+  }
+
+  const columnRatio = numColumns === 2 ? `${leftPct}/${rightPct}` : '100';
+
+  // Detect header alignment & optional banner shading
+  const topSlice = documentXml.slice(0, 5000);
+  const headerCentered = /<w:jc\b[^>]*w:val="center"/.test(topSlice);
+  const headerRight = /<w:jc\b[^>]*w:val="right"/.test(topSlice);
+  const hasTopBannerShading =
+    numColumns === 1 &&
+    /<w:tc>[\s\S]*?<w:gridSpan\b|<w:tbl>[\s\S]{0,1200}<w:shd\b[^>]*w:fill="(?!FFFFFF)[0-9A-Fa-f]{6}"/i.test(
+      topSlice
+    );
+  const headerStyle: 'left' | 'centered' | 'banner' = hasTopBannerShading
+    ? 'banner'
+    : headerCentered
+      ? 'centered'
+      : 'left';
+
+  const photoPosition: 'left' | 'center' | 'right' =
+    sidebarSide === 'left' && numColumns === 2
+      ? 'left'
+      : headerCentered
+        ? 'center'
+        : headerRight
+          ? 'right'
+          : 'right';
 
   // 4. Inspect embedded media for profile photo
   let photoBuffer: Buffer | null = null;
@@ -350,16 +437,29 @@ export function extractDocxTemplateFromBuffer(
       primaryColor,
       spacingScale: 1.0,
       showPhoto: hasPhoto,
-      pageSize: 'A4',
+      photoPosition,
+      pageSize,
     },
     layoutHints: {
       columns: numColumns,
-      columnRatio: numColumns === 2 ? '62/38' : '100',
-      headerStyle: headerCentered ? 'centered' : 'left',
+      columnRatio,
+      headerStyle,
       hasPhoto,
+      hasSidebar: numColumns === 2,
+      ...(numColumns === 2 ? { sidebarSide } : {}),
       ...(sidebarBg ? { sidebarBg } : {}),
-      leftSections: numColumns === 2 ? ['summary', 'experience', 'education', 'projects'] : ['all'],
-      rightSections: numColumns === 2 ? ['skills', 'strengths', 'certifications', 'languages', 'interests'] : [],
+      leftSections:
+        numColumns === 2
+          ? sidebarSide === 'left'
+            ? ['skills', 'strengths', 'certifications', 'languages', 'interests']
+            : ['summary', 'experience', 'education', 'projects']
+          : ['all'],
+      rightSections:
+        numColumns === 2
+          ? sidebarSide === 'left'
+            ? ['summary', 'experience', 'education', 'projects']
+            : ['skills', 'strengths', 'certifications', 'languages', 'interests']
+          : [],
     },
   };
 

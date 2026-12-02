@@ -72,6 +72,8 @@ export interface CatalogTemplateItem {
   thumbnailUrl: string;
   columns: number;
   supportedSections: string[];
+  defaultConfig?: Record<string, any>;
+  layoutHints?: Record<string, any>;
 }
 
 /**
@@ -139,6 +141,8 @@ export async function getMergedTemplateCatalog(): Promise<CatalogTemplateItem[]>
       thumbnailUrl: dbRow?.thumbnailUrl || `/template-thumbnails/${t.key}.png`,
       columns,
       supportedSections: def?.supportedSections || t.supportedSections || [],
+      defaultConfig: def?.defaultConfig || t.defaultConfig,
+      layoutHints: def?.layoutHints || t.layoutHints,
     });
   }
 
@@ -160,6 +164,8 @@ export async function getMergedTemplateCatalog(): Promise<CatalogTemplateItem[]>
       thumbnailUrl: dbRow.thumbnailUrl || `/template-thumbnails/${key}.png`,
       columns,
       supportedSections: def?.supportedSections || [],
+      defaultConfig: def?.defaultConfig,
+      layoutHints: def?.layoutHints,
     });
   }
 

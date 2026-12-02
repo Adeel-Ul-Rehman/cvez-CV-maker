@@ -16,13 +16,18 @@ interface SwitcherItem {
   isAts: boolean;
   supportsPhoto: boolean;
   description: string;
+  defaultConfig?: any;
+  layoutHints?: any;
 }
 
 interface TemplateSwitcherModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentTemplateKey: string;
-  onSelectTemplate: (key: string, meta?: { name?: string; supportsPhoto?: boolean; layoutHints?: any }) => void;
+  onSelectTemplate: (
+    key: string,
+    meta?: { name?: string; supportsPhoto?: boolean; defaultConfig?: any; layoutHints?: any }
+  ) => void;
 }
 
 const DEFAULT_ITEMS: SwitcherItem[] = TEMPLATES.map((t) => ({
@@ -67,6 +72,8 @@ export function TemplateSwitcherModal({
             supportsPhoto:
               t.supportsPhoto !== undefined ? Boolean(t.supportsPhoto) : templateSupportsPhoto(t.key),
             description: t.description || '',
+            defaultConfig: t.defaultConfig,
+            layoutHints: t.layoutHints,
           }))
         );
       })
@@ -183,7 +190,12 @@ export function TemplateSwitcherModal({
                     key={tpl.key}
                     type="button"
                     onClick={() => {
-                      onSelectTemplate(tpl.key, { name: tpl.name, supportsPhoto: tpl.supportsPhoto });
+                      onSelectTemplate(tpl.key, {
+                        name: tpl.name,
+                        supportsPhoto: tpl.supportsPhoto,
+                        defaultConfig: tpl.defaultConfig,
+                        layoutHints: tpl.layoutHints,
+                      });
                       onClose();
                     }}
                     className={`group text-left rounded-xl border-2 p-2 transition-all bg-white dark:bg-slate-900 flex flex-col justify-between ${

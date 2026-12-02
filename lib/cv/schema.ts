@@ -242,6 +242,7 @@ export const cvConfigSchema = z.object({
       headerStyle: z.enum(['left', 'centered', 'banner']).optional(),
       hasPhoto: z.boolean().optional(),
       hasSidebar: z.boolean().optional(),
+      sidebarSide: z.enum(['left', 'right']).optional(),
       sidebarBg: z.string().max(20).optional(),
     })
     .optional(),
