@@ -1,4 +1,5 @@
 import type { TemplateDefinition } from '@/types';
+export type { TemplateDefinition };
 import { europassTemplate } from './europass/definition';
 import { jobhireChronologicalTemplate } from './jobhire-chronological/definition';
 import { jobhireCreativeTemplate } from './jobhire-creative/definition';
