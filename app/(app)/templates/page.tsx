@@ -176,31 +176,36 @@ export default function TemplatesPage() {
           </p>
         </div>
 
-        {/* AI Matcher Search Input */}
+        {/* AI Matcher Search Bar (Clean Command Surface) */}
         <form
           onSubmit={handleAiSearch}
-          className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-gradient-to-r from-primary-500/10 via-blue-500/5 to-transparent border border-primary-500/20 shadow-xs space-y-2"
+          className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-2.5"
         >
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-primary-700 dark:text-primary-300">
-              AI Role Matcher
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                AI Role Matcher
+              </span>
+            </div>
+            <span className="text-[11px] text-slate-400 hidden sm:inline">
+              Describe your target role &amp; country for smart picks
             </span>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <Input
-                placeholder="Describe the job you're applying for (e.g. 'Software Engineer in Germany')..."
+                placeholder="e.g. 'Software Engineer in Germany' or 'Nurse UK with photo'..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-white dark:bg-slate-900 text-xs sm:text-sm"
+                className="text-xs sm:text-sm"
               />
             </div>
             <div className="flex gap-2">
               <Button
                 type="submit"
                 variant="primary"
-                size="sm"
+                size="md"
                 loading={aiSearching}
                 leftIcon={<Search className="h-4 w-4" />}
                 className="shrink-0"
@@ -208,7 +213,7 @@ export default function TemplatesPage() {
                 Find Best Match
               </Button>
               {aiRanking && (
-                <Button variant="ghost" size="sm" onClick={clearAiSearch} className="shrink-0">
+                <Button variant="ghost" size="md" onClick={clearAiSearch} className="shrink-0">
                   Reset
                 </Button>
               )}

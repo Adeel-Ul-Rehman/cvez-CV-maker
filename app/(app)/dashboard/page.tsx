@@ -236,37 +236,37 @@ export default function DashboardPage() {
       )}
 
       {/* STATS ROW */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <Card>
-          <CardContent className="p-2.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-4 text-center sm:text-left">
-            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
-              <FileText className="h-4 w-4 sm:h-6 sm:w-6" />
+          <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+              <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                 My CVs
               </p>
-              <p className="text-sm sm:text-2xl font-bold font-display text-slate-900 dark:text-white mt-0.5">
-                {cvs.length} <span className="text-[10px] sm:text-sm font-normal text-slate-400">/ 5</span>
+              <p className="text-base sm:text-2xl font-bold font-display text-slate-900 dark:text-white mt-0.5">
+                {cvs.length} <span className="text-[11px] sm:text-sm font-normal text-slate-400">/ 5</span>
               </p>
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-2.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-4 text-center sm:text-left">
-            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <CheckCircle className="h-4 w-4 sm:h-6 sm:w-6" />
+          <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
-                Status
+              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+                Account
               </p>
               <div className="mt-1 flex items-center justify-center sm:justify-start">
                 {user?.emailVerified ? (
-                  <Badge variant="success" className="text-[9px] sm:text-xs px-1.5 py-0">Verified</Badge>
+                  <Badge variant="success" className="text-[10px] sm:text-xs px-2 py-0.5">Verified</Badge>
                 ) : (
-                  <Badge variant="warning" className="text-[9px] sm:text-xs px-1.5 py-0">Unverified</Badge>
+                  <Badge variant="warning" className="text-[10px] sm:text-xs px-2 py-0.5">Unverified</Badge>
                 )}
               </div>
             </div>
@@ -274,16 +274,16 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardContent className="p-2.5 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-4 text-center sm:text-left">
-            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <Calendar className="h-4 w-4 sm:h-6 sm:w-6" />
+          <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
+              <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                 Plan
               </p>
-              <p className="text-xs sm:text-base font-bold text-slate-900 dark:text-white mt-1 truncate">
-                <span className="text-primary-600 dark:text-primary-400">Free</span>
+              <p className="text-sm sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5 truncate">
+                Free Forever
               </p>
             </div>
           </CardContent>
@@ -334,43 +334,43 @@ export default function DashboardPage() {
 
       {/* QUICK ONBOARDING GUIDE FOR FIRST-TIME USERS */}
       {!loading && cvs.length <= 1 && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-primary-500/10 via-primary-500/5 to-transparent border border-primary-500/20 space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-primary-700 dark:text-primary-300 font-bold text-xs sm:text-sm">
-              <Sparkles className="h-4 w-4" />
-              <span>Quick Start: 3 Steps to Your Job-Ready CV</span>
+            <div className="flex items-center gap-2 text-slate-900 dark:text-white font-semibold text-xs sm:text-sm">
+              <Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+              <span>Quick Start Guide</span>
             </div>
-            <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">Guided Assistant</span>
+            <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">3 simple steps</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800/60">
-              <div className="h-6 w-6 rounded-full bg-primary-100 dark:bg-primary-950 text-primary-600 font-bold text-xs flex items-center justify-center shrink-0">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800/80">
+              <div className="h-6 w-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-primary-600 font-mono font-bold text-xs flex items-center justify-center shrink-0">
                 1
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Select Template</p>
-                <p className="text-[10px] text-slate-500 truncate">108+ ATS & modern layouts</p>
+                <p className="text-[11px] text-slate-500 truncate">108+ ATS &amp; modern layouts</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800/60">
-              <div className="h-6 w-6 rounded-full bg-primary-100 dark:bg-primary-950 text-primary-600 font-bold text-xs flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800/80">
+              <div className="h-6 w-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-primary-600 font-mono font-bold text-xs flex items-center justify-center shrink-0">
                 2
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Enhance with AI</p>
-                <p className="text-[10px] text-slate-500 truncate">Auto-write bullet points</p>
+                <p className="text-[11px] text-slate-500 truncate">Auto-fill &amp; STAR bullets</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800/60">
-              <div className="h-6 w-6 rounded-full bg-primary-100 dark:bg-primary-950 text-primary-600 font-bold text-xs flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800/80">
+              <div className="h-6 w-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-primary-600 font-mono font-bold text-xs flex items-center justify-center shrink-0">
                 3
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Download PDF</p>
-                <p className="text-[10px] text-slate-500 truncate">Export & share anywhere</p>
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Export &amp; Match</p>
+                <p className="text-[11px] text-slate-500 truncate">PDF, Word &amp; job alerts</p>
               </div>
             </div>
           </div>

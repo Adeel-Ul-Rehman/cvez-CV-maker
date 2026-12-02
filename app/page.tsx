@@ -170,67 +170,69 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* HERO SECTION */}
-        <section className="relative pt-10 pb-16 sm:pt-14 sm:pb-20 md:pt-20 md:pb-28 overflow-hidden">
-          <div className="absolute inset-0 pointer-events-none -z-10 flex items-center justify-center opacity-30 dark:opacity-20">
-            <div className="h-[440px] w-[440px] sm:h-[520px] sm:w-[520px] rounded-full bg-gradient-to-tr from-primary-600 to-cyan-400 blur-[140px]" />
-          </div>
+        <section className="relative pt-12 pb-16 sm:pt-16 sm:pb-24 md:pt-20 md:pb-28 overflow-hidden">
+          <div aria-hidden="true" className="absolute inset-0 bg-dot-grid opacity-60 pointer-events-none" />
+          <div
+            aria-hidden="true"
+            className="absolute -top-28 left-1/2 -translate-x-1/2 h-[420px] w-[720px] rounded-full bg-primary-500/10 blur-[120px] pointer-events-none"
+          />
 
-          <Container>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <Container className="relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <div className="lg:col-span-7 text-center lg:text-left space-y-5 sm:space-y-6">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-100/80 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800 text-xs font-semibold text-primary-700 dark:text-primary-300">
-                  <Sparkles className="h-3.5 w-3.5 text-primary-600 dark:text-primary-400 shrink-0" />
-                  <span>108+ Templates · Smart AI Resume Builder</span>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary-600" />
+                  <span>108+ Free Templates · AI Writing · Matched Job Alerts</span>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.14] max-w-2xl mx-auto lg:mx-0">
-                  Create a professional CV in minutes —{' '}
+                <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-display font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white leading-[1.1] max-w-2xl mx-auto lg:mx-0">
+                  Build a standout CV in minutes —{' '}
                   <span className="text-primary-600 dark:text-primary-400 sm:whitespace-nowrap">free forever.</span>
                 </h1>
 
-                <p className="text-base sm:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                  Choose from 108+ ATS-compliant and executive templates, auto-fill from notes with AI, and download crisp PDF, Word, and image files.
+                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                  Choose from 108+ ATS-ready and executive designs, auto-fill from notes with AI, discover CV-matched jobs, and export crisp PDF or Word files without paywalls.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-1 sm:pt-2">
+                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-1">
                   <Link href="/register" className="w-full sm:w-auto">
-                    <Button variant="primary" size="lg" fullWidth rightIcon={<ArrowRight className="h-5 w-5" />}>
+                    <Button variant="primary" size="lg" fullWidth rightIcon={<ArrowRight className="h-4 w-4" />}>
                       Get Started Free
                     </Button>
                   </Link>
                   <Link href="/templates" className="w-full sm:w-auto">
-                    <Button variant="outline" size="lg" fullWidth leftIcon={<Eye className="h-5 w-5" />}>
+                    <Button variant="outline" size="lg" fullWidth leftIcon={<Eye className="h-4 w-4" />} className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
                       Browse 108+ Templates
                     </Button>
                   </Link>
                 </div>
 
-                <div className="pt-2 sm:pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> No credit card needed
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> No credit card needed
                   </span>
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> 108+ Photo & ATS layouts
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Native PDF &amp; Word export
                   </span>
                   <span className="flex items-center gap-1.5 whitespace-nowrap">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" /> Zero watermarks
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Zero watermarks
                   </span>
                 </div>
               </div>
 
               {/* Hero Visual Mockup */}
               <div className="lg:col-span-5 flex justify-center">
-                <div className="relative w-full max-w-sm sm:max-w-md aspect-[1/1.38] rounded-2xl p-2 sm:p-2.5 bg-gradient-to-b from-slate-200/90 to-slate-300/50 dark:from-slate-800/90 dark:to-slate-900/50 shadow-2xl border border-slate-200 dark:border-slate-800">
-                  <div className="w-full h-full rounded-xl overflow-hidden bg-white shadow-inner relative border border-slate-200 dark:border-slate-700">
+                <div className="relative w-full max-w-sm sm:max-w-md aspect-[1/1.38] rounded-2xl p-2 bg-white dark:bg-slate-900 shadow-[0_20px_50px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)] border border-slate-200/90 dark:border-slate-800">
+                  <div className="w-full h-full rounded-xl overflow-hidden bg-white relative border border-slate-100 dark:border-slate-800">
                     <TemplatePreviewFrame templateKey="europass" />
                   </div>
-                  <div className="absolute bottom-3 right-3 sm:-bottom-4 sm:-right-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl p-2.5 sm:p-3 shadow-xl border border-slate-200 dark:border-slate-800 flex items-center gap-2.5 sm:gap-3 z-10">
-                    <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
+                  <div className="absolute bottom-3 right-3 sm:-bottom-4 sm:-right-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl px-3.5 py-2.5 shadow-xl border border-slate-200/90 dark:border-slate-800 flex items-center gap-3 z-10">
+                    <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
                       98%
                     </div>
                     <div className="text-left text-xs whitespace-nowrap">
                       <p className="font-semibold text-slate-900 dark:text-white">ATS Fit Score</p>
-                      <p className="text-[11px] text-slate-400">Ready for recruiters</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Verified layout hierarchy</p>
                     </div>
                   </div>
                 </div>
@@ -240,38 +242,48 @@ export default function LandingPage() {
         </section>
 
         {/* TRUST STRIP */}
-        <section className="py-5 sm:py-6 border-y border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60">
+        <section className="py-5 border-y border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950/60">
           <Container>
-            <p className="text-center text-xs sm:text-sm font-medium tracking-wide text-slate-500 dark:text-slate-400 leading-relaxed">
-              Trusted by job seekers worldwide · 108+ Photo & Clean ATS templates · Smart AI Paste-to-Fill · PDF, DOCX, PNG, JPG export
-            </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 text-center">
+              <span>108+ Photo &amp; ATS Templates</span>
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+              <span>AI Auto-Fill &amp; Star Bullets</span>
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+              <span>CV-Matched Job Alerts</span>
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+              <span>PDF, DOCX, PNG, JPG</span>
+            </div>
           </Container>
         </section>
 
         {/* FEATURES GRID */}
-        <section className="py-20 bg-slate-50 dark:bg-[#090d16]">
+        <section className="py-16 sm:py-24 bg-slate-50 dark:bg-[#090d16]">
           <Container>
-            <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-              <Badge variant="primary">Everything Included</Badge>
-              <h2 className="text-3xl sm:text-4xl font-display font-bold">Built for Speed, Privacy, and Results</h2>
-              <p className="text-base text-slate-600 dark:text-slate-400">
-                Craft a resume that clears candidate filtering bots and impresses hiring managers.
+            <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-600 dark:text-primary-400">
+                Everything Included
+              </p>
+              <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight">
+                Engineered for Speed, Clarity, and Interviews
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+                Clean typography that passes Applicant Tracking Systems and reads effortlessly to hiring managers.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
               {features.map((feat, idx) => {
                 const Icon = feat.icon;
                 return (
                   <div
                     key={idx}
-                    className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-1"
+                    className="p-6 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/85 dark:border-slate-800/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200"
                   >
-                    <div className="h-12 w-12 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center mb-4">
-                      <Icon className="h-6 w-6" />
+                    <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-primary-600 dark:text-primary-400 flex items-center justify-center mb-4">
+                      <Icon className="h-5 w-5" />
                     </div>
-                    <h3 className="text-lg font-semibold mb-2">{feat.title}</h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{feat.description}</p>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">{feat.title}</h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{feat.description}</p>
                   </div>
                 );
               })}
@@ -341,24 +353,26 @@ export default function LandingPage() {
         </section>
 
         {/* HOW IT WORKS */}
-        <section className="py-20 bg-slate-50 dark:bg-[#090d16]">
+        <section className="py-16 sm:py-24 bg-slate-50 dark:bg-[#090d16]">
           <Container>
-            <div className="text-center max-w-xl mx-auto mb-16 space-y-2">
-              <Badge variant="primary">Simple Workflow</Badge>
-              <h2 className="text-3xl font-display font-bold">How It Works in 3 Steps</h2>
+            <div className="text-center max-w-xl mx-auto mb-12 sm:mb-16 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-600 dark:text-primary-400">
+                Simple Workflow
+              </p>
+              <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight">How It Works in 3 Steps</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
               {steps.map((st, i) => (
                 <div
                   key={i}
-                  className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 relative shadow-xs"
+                  className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/85 dark:border-slate-800/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-3"
                 >
-                  <span className="text-4xl font-display font-extrabold text-primary-600/20 dark:text-primary-400/20 mb-4 block">
+                  <span className="inline-flex items-center justify-center h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono font-bold text-primary-600 dark:text-primary-400">
                     {st.step}
                   </span>
-                  <h3 className="text-lg font-semibold mb-2">{st.title}</h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{st.description}</p>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{st.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{st.description}</p>
                 </div>
               ))}
             </div>
@@ -366,34 +380,36 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ ACCORDION */}
-        <section className="py-20 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/40">
+        <section className="py-16 sm:py-24 border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950/40">
           <Container>
             <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-12 space-y-2">
-                <Badge variant="primary">Common Questions</Badge>
-                <h2 className="text-3xl font-display font-bold">Frequently Asked Questions</h2>
+              <div className="text-center mb-10 sm:mb-12 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-600 dark:text-primary-400">
+                  Common Questions
+                </p>
+                <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight">Frequently Asked Questions</h2>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {faqs.map((faq, idx) => {
                   const isOpen = openFaq === idx;
                   return (
                     <div
                       key={idx}
-                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+                      className="rounded-2xl border border-slate-200/85 dark:border-slate-800/90 bg-white dark:bg-slate-900/90 overflow-hidden transition-colors"
                     >
                       <button
                         type="button"
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
-                        className="w-full p-5 text-left flex items-center justify-between font-semibold text-slate-900 dark:text-white hover:text-primary-600 transition-colors"
+                        className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-semibold text-slate-900 dark:text-white hover:text-primary-600 transition-colors cursor-pointer"
                       >
                         <span>{faq.q}</span>
                         <ChevronDown
-                          className={cn('h-5 w-5 text-slate-400 transition-transform duration-200 shrink-0', isOpen && 'rotate-180 text-primary-600')}
+                          className={cn('h-4 w-4 text-slate-400 transition-transform duration-200 shrink-0', isOpen && 'rotate-180 text-primary-600')}
                         />
                       </button>
                       {isOpen && (
-                        <div className="px-5 pb-5 text-sm text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/60 pt-3 leading-relaxed">
+                        <div className="px-4 sm:px-5 pb-4 sm:pb-5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/60 pt-3 leading-relaxed">
                           {faq.a}
                         </div>
                       )}
@@ -406,23 +422,36 @@ export default function LandingPage() {
         </section>
 
         {/* FINAL CTA BANNER */}
-        <section className="py-20 bg-primary-600 text-white relative overflow-hidden">
-          <div className="absolute inset-0 pointer-events-none opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
+        <section className="py-16 sm:py-24 bg-slate-950 text-white relative overflow-hidden border-t border-slate-900">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none opacity-25 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:20px_20px]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-24 left-1/2 -translate-x-1/2 h-64 w-[520px] rounded-full bg-primary-600/20 blur-[110px] pointer-events-none"
+          />
           <Container>
-            <div className="max-w-3xl mx-auto text-center space-y-6 relative z-10">
-              <h2 className="text-3xl sm:text-4xl font-display font-bold text-white">
-                Ready to accelerate your career?
+            <div className="max-w-2xl mx-auto text-center space-y-5 relative z-10">
+              <h2 className="text-2xl sm:text-4xl font-display font-bold text-white tracking-tight">
+                Ready to build your next opportunity?
               </h2>
-              <p className="text-base sm:text-lg text-primary-100">
-                Join thousands of candidates who build professional, recruiter-ready resumes in minutes.
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Start in seconds with 108+ free layouts, AI bullet polish, and automatic CV-matched job alerts.
               </p>
-              <div className="pt-2">
+              <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
                 <Link href="/register">
-                  <Button
-                    size="lg"
-                    className="bg-white text-primary-700 hover:bg-slate-100 shadow-lg text-base font-semibold"
-                  >
+                  <Button variant="primary" size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
                     Build My Free CV Now
+                  </Button>
+                </Link>
+                <Link href="/templates">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="border-slate-700 text-slate-200 hover:bg-slate-900 hover:text-white"
+                  >
+                    Explore Templates
                   </Button>
                 </Link>
               </div>

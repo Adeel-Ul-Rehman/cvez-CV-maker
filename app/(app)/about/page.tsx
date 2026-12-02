@@ -4,19 +4,13 @@ import React from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
-  Sparkles,
   Globe,
   Mail,
   MessageCircle,
   GraduationCap,
-  Heart,
-  ShieldCheck,
-  Smartphone,
-  ArrowRight,
-  Code2,
-  Layers,
-  CheckCircle2,
   MapPin,
+  ArrowUpRight,
+  ArrowRight,
 } from 'lucide-react';
 
 function LinkedInIcon({ className }: { className?: string }) {
@@ -36,344 +30,241 @@ function GitHubIcon({ className }: { className?: string }) {
 }
 
 export default function AboutCreatorPage() {
-  const socialLinks = [
+  const channels = [
     {
       label: 'Portfolio',
-      sublabel: 'adeel-portfolio',
+      value: 'adeel-portfolio-eight.vercel.app',
       href: 'https://adeel-portfolio-eight.vercel.app/',
       icon: Globe,
-      highlight: true,
     },
     {
       label: 'LinkedIn',
-      sublabel: 'Connect with me',
+      value: 'in/adeel-ul-rehman',
       href: 'https://linkedin.com/in/adeel-ul-rehman-73a088294',
       icon: LinkedInIcon,
-      highlight: false,
     },
     {
       label: 'GitHub',
-      sublabel: 'Adeel-Ul-Rehman',
+      value: 'github.com/Adeel-Ul-Rehman',
       href: 'https://github.com/Adeel-Ul-Rehman',
       icon: GitHubIcon,
-      highlight: false,
     },
     {
       label: 'Email',
-      sublabel: 'ajadeel229@gmail.com',
+      value: 'ajadeel229@gmail.com',
       href: 'mailto:ajadeel229@gmail.com',
       icon: Mail,
-      highlight: false,
     },
     {
       label: 'WhatsApp',
-      sublabel: '+92 309 0005634',
+      value: '+92 309 0005634',
       href: 'https://wa.me/923090005634',
       icon: MessageCircle,
-      highlight: false,
     },
   ];
 
-  const stats = [
-    { value: '108+', label: 'Templates Included', detail: '54 Photo & 54 Clean ATS' },
-    { value: '4', label: 'Export Formats', detail: 'PDF, Word, PNG & JPG' },
-    { value: 'Smart AI', label: 'Instant Auto-Fill', detail: 'Notes & Job Match built-in' },
-    { value: '$0', label: 'Free Forever', detail: 'Zero paywalls or watermarks' },
+  const metrics = [
+    { value: '108+', label: 'Resume Templates', detail: '54 photo & 54 clean ATS layouts' },
+    { value: '4 Formats', label: 'Native Exports', detail: 'PDF, Word (.docx), PNG & JPG' },
+    { value: 'Smart AI', label: 'Co-Pilot & Jobs', detail: 'Auto-fill, ATS match & alerts' },
+    { value: '$0', label: 'Always Free', detail: 'Zero paywalls or watermarks' },
   ];
 
-  const principles = [
+  const pillars = [
     {
-      icon: Heart,
-      title: 'Zero Paywall Surprises',
-      description:
-        'You should never spend 30 minutes writing your CV only to get blocked at the download screen. Every template and export stays free.',
-      accent: 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400',
+      index: '01',
+      title: 'No Paywall Traps',
+      body: 'Most resume sites let you type for half an hour and block you at download. Every layout, AI helper, and export here stays free.',
     },
     {
-      icon: ShieldCheck,
-      title: 'Simple & Private',
-      description:
-        'Clean flows, zero clutter, and strict respect for your personal career data. Share publicly only when you choose to.',
-      accent: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+      index: '02',
+      title: 'Privacy Without Clutter',
+      body: 'Your career history stays yours. Clean forms, zero intrusive ads, and full control over whether anything is shared publicly.',
     },
     {
-      icon: Smartphone,
+      index: '03',
       title: 'Built for Any Screen',
-      description:
-        'Whether you are applying from a desktop or editing quickly on your phone, every step stays smooth, fast, and readable.',
-      accent: 'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400',
+      body: 'Whether writing carefully on a laptop or updating your CV on a phone between interviews, the entire workflow stays clear and responsive.',
     },
-  ];
-
-  const focusAreas = [
-    'Full-Stack Engineering',
-    'AI & Automation',
-    'Clean Product UX',
-    'Open Access Tools',
-  ];
-
-  const techStack = [
-    'Next.js 14',
-    'React & TypeScript',
-    'Tailwind CSS',
-    'Multi-Model AI (Gemini + Groq)',
-    'Puppeteer PDF Engine',
-    'Native DOCX Builder',
   ];
 
   return (
-    <div className="max-w-5xl mx-auto py-4 sm:py-8 px-1 sm:px-0 space-y-8 sm:space-y-12">
-      {/* HEADER */}
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-950/60 border border-primary-200/70 dark:border-primary-800/60 text-xs font-semibold text-primary-700 dark:text-primary-300">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Meet the Creator</span>
-        </div>
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
-          Built with Purpose.{' '}
-          <span className="text-primary-600 dark:text-primary-400">Free for Everyone.</span>
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
-          The story, mind, and simple philosophy behind CVez.
+    <div className="max-w-4xl mx-auto py-4 sm:py-10 px-1 sm:px-0 space-y-10 sm:space-y-14">
+      {/* EDITORIAL PAGE HEADER */}
+      <header className="space-y-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-600 dark:text-primary-400">
+          Creator &amp; Philosophy
         </p>
-      </div>
+        <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-display font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+          Designed cleanly. Free for everyone.
+        </h1>
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+          CVez is independently engineered so students, graduates, and working professionals can build recruiter-ready CVs without barriers.
+        </p>
+      </header>
 
-      {/* CREATOR SPOTLIGHT CARD */}
-      <section className="relative rounded-3xl overflow-hidden border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgb(15,23,42,0.05)] dark:shadow-none">
-        {/* Soft ambient header wash */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-32 sm:h-40 bg-gradient-to-br from-primary-500/10 via-sky-400/10 to-emerald-400/10 dark:from-primary-500/15 dark:via-sky-500/10 dark:to-transparent pointer-events-none"
-        />
-
-        <div className="relative p-5 sm:p-8 lg:p-10">
-          <div className="flex flex-col md:flex-row gap-6 sm:gap-8 items-center md:items-start">
-            {/* Portrait Column */}
-            <div className="flex flex-col items-center shrink-0 space-y-3">
-              <div className="relative">
-                <div
-                  aria-hidden="true"
-                  className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-primary-500/25 via-sky-400/20 to-emerald-400/25 blur-xl opacity-75"
-                />
-                <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-lg bg-slate-100 dark:bg-slate-800">
-                  <img
-                    src="/me.png"
-                    alt="Adeel Ul Rehman"
-                    className="w-full h-full object-cover object-top"
-                  />
-                </div>
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Open to Collaborate</span>
-              </div>
+      {/* EXECUTIVE CREATOR PROFILE CARD */}
+      <section className="rounded-2xl border border-slate-200/85 dark:border-slate-800/90 bg-white dark:bg-slate-900/95 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_10px_30px_rgba(15,23,42,0.03)] p-5 sm:p-8 lg:p-10">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-7 sm:gap-10 items-start">
+          {/* Portrait & Identity */}
+          <div className="md:col-span-4 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
+            <div className="w-36 h-40 sm:w-44 sm:h-48 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 shadow-sm">
+              <img
+                src="/me.png"
+                alt="Adeel Ul Rehman"
+                className="w-full h-full object-cover object-top"
+              />
             </div>
 
-            {/* Introduction Column */}
-            <div className="flex-1 text-center md:text-left space-y-5 min-w-0 w-full">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight">
-                    Adeel Ul Rehman
-                  </h2>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                    <MapPin className="h-3 w-3 text-primary-500" /> Pakistan
-                  </span>
-                </div>
-                <p className="text-sm sm:text-base font-medium text-primary-600 dark:text-primary-400">
-                  Software Engineer · Creator of CVez
+            <div className="space-y-1.5">
+              <h2 className="text-xl font-display font-bold text-slate-900 dark:text-white">
+                Adeel Ul Rehman
+              </h2>
+              <p className="text-xs sm:text-sm font-medium text-primary-600 dark:text-primary-400">
+                Software Engineer · Creator of CVez
+              </p>
+              <div className="pt-1 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="flex items-center justify-center md:justify-start gap-1.5">
+                  <GraduationCap className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <span>CS Undergraduate, UET Lahore</span>
                 </p>
-                <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  <GraduationCap className="h-4 w-4 text-slate-400 shrink-0" />
-                  <span>Computer Science Undergraduate · UET Lahore</span>
-                </div>
-              </div>
-
-              {/* Simple, easy-to-read 2-card summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Who I Am
-                  </p>
-                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    A developer passionate about full-stack web apps, practical AI tools, and clean design that feels effortless to use.
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Why I Built CVez
-                  </p>
-                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    To give students and job seekers 108+ professional templates, smart AI writing help, and instant downloads without paywalls.
-                  </p>
-                </div>
-              </div>
-
-              {/* Focus Pills */}
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                {focusAreas.map((area) => (
-                  <span
-                    key={area}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 text-xs font-medium"
-                  >
-                    <CheckCircle2 className="h-3 w-3 text-primary-500 shrink-0" />
-                    {area}
-                  </span>
-                ))}
-              </div>
-
-              {/* Easy One-Tap Connect Grid */}
-              <div className="pt-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5 text-center md:text-left">
-                  Connect With Me
+                <p className="flex items-center justify-center md:justify-start gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <span>Lahore, Pakistan</span>
                 </p>
-                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-                  {socialLinks.map((link) => {
-                    const Icon = link.icon;
-                    return (
-                      <a
-                        key={link.label}
-                        href={link.href}
-                        target={link.href.startsWith('http') ? '_blank' : undefined}
-                        rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                        className={
-                          link.highlight
-                            ? 'col-span-2 sm:col-span-1 inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-xl bg-primary-600 text-white hover:bg-primary-700 shadow-sm shadow-primary-600/20 transition-all text-xs font-semibold min-h-[42px]'
-                            : 'inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 hover:border-primary-300 dark:hover:border-primary-700 hover:bg-white dark:hover:bg-slate-800 transition-all text-xs font-medium min-h-[42px]'
-                        }
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{link.label}</span>
-                      </a>
-                    );
-                  })}
-                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Simple Narrative + Clean Contact Links */}
+          <div className="md:col-span-8 space-y-6">
+            <div className="space-y-3 text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p>
+                <strong className="font-semibold text-slate-900 dark:text-white">Who I am:</strong>{' '}
+                I am a Computer Science student at UET Lahore focused on full-stack web engineering, practical AI tooling, and clean product interfaces.
+              </p>
+              <p>
+                <strong className="font-semibold text-slate-900 dark:text-white">Why I built CVez:</strong>{' '}
+                Good people get slowed down by messy formatting tools or paywalled export buttons. I built CVez to give everyone fast templates, thoughtful AI assistance, job matching, and reliable exports in one simple place.
+              </p>
+            </div>
+
+            {/* Clean Contact Directory */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Connect Directly
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {channels.map((ch) => {
+                  const Icon = ch.icon;
+                  const external = ch.href.startsWith('http');
+                  return (
+                    <a
+                      key={ch.label}
+                      href={ch.href}
+                      target={external ? '_blank' : undefined}
+                      rel={external ? 'noopener noreferrer' : undefined}
+                      className="group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon className="h-4 w-4 text-slate-500 dark:text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate-900 dark:text-white leading-none">
+                            {ch.label}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-1">
+                            {ch.value}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
+                    </a>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SNAPSHOT METRICS */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {stats.map((item) => (
-          <div
-            key={item.label}
-            className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-center sm:text-left shadow-[0_1px_3px_0_rgb(15_23_42/0.04)]"
-          >
-            <p className="text-2xl sm:text-3xl font-display font-extrabold text-primary-600 dark:text-primary-400">
-              {item.value}
+      {/* CLEAN SPEC ROW */}
+      <section className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/70">
+        {metrics.map((m) => (
+          <div key={m.label} className="p-5 sm:p-6">
+            <p className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-slate-900 dark:text-white">
+              {m.value}
             </p>
-            <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white mt-1">
-              {item.label}
+            <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 mt-1">
+              {m.label}
             </p>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {item.detail}
-            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{m.detail}</p>
           </div>
         ))}
       </section>
 
-      {/* CORE VALUES */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg sm:text-xl font-display font-bold text-slate-900 dark:text-white">
-              What Guides This Project
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Three simple promises I refuse to compromise on.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {principles.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 space-y-3 hover:shadow-md transition-all duration-200"
-              >
-                <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${item.accent}`}>
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">{item.title}</h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* COMPACT ARCHITECTURE NOTE */}
-      <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-primary-600 dark:text-primary-400">
-            <Code2 className="h-4 w-4" />
-            <span>Crafted With Modern Web Tech</span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            Fast rendering, responsive mobile editing, and reliable exports engineered cleanly end-to-end.
+      {/* CORE PILLARS */}
+      <section className="space-y-5">
+        <div>
+          <h2 className="text-lg sm:text-xl font-display font-bold text-slate-900 dark:text-white">
+            Product Principles
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            How CVez is designed and maintained.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 sm:max-w-md sm:justify-end">
-          {techStack.map((tech) => (
-            <span
-              key={tech}
-              className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-medium"
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {pillars.map((pillar) => (
+            <div
+              key={pillar.index}
+              className="p-5 sm:p-6 rounded-2xl border border-slate-200/85 dark:border-slate-800/90 bg-white dark:bg-slate-900/90 space-y-2.5"
             >
-              {tech}
-            </span>
+              <span className="text-xs font-mono font-semibold text-primary-600 dark:text-primary-400">
+                {pillar.index}
+              </span>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                {pillar.title}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                {pillar.body}
+              </p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* WARM CTA BANNER */}
-      <section className="rounded-3xl bg-gradient-to-br from-primary-600 via-primary-600 to-sky-600 p-6 sm:p-10 text-center text-white shadow-xl shadow-primary-600/15 relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:18px_18px] pointer-events-none"
-        />
-        <div className="relative z-10 max-w-xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-medium text-white">
-            <Layers className="h-3.5 w-3.5" />
-            <span>Ready in Minutes</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white">
-            Build a CV You Feel Proud to Send
+      {/* ARCHITECTURAL DARK CTA */}
+      <section className="rounded-2xl bg-slate-950 dark:bg-slate-900 border border-slate-800 px-6 py-8 sm:px-10 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-white">
+        <div className="space-y-1.5 max-w-lg">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-white">
+            Ready to build your next CV?
           </h2>
-          <p className="text-xs sm:text-sm text-primary-100 leading-relaxed">
-            Pick any template, polish your story with AI, and download in PDF or Word — completely free.
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Pick from 108+ structured templates, fill cleanly on mobile or desktop, and download anytime.
           </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-3 pt-1">
-            <Link href="/cv/new" className="w-full sm:w-auto">
-              <Button
-                variant="secondary"
-                size="lg"
-                fullWidth
-                className="bg-white text-primary-700 hover:bg-slate-100 font-bold shadow-md"
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-              >
-                Create My Free CV
-              </Button>
-            </Link>
-            <Link href="/templates" className="w-full sm:w-auto">
-              <Button
-                variant="outline"
-                size="lg"
-                fullWidth
-                className="border-white/40 text-white hover:bg-white/15 font-medium"
-              >
-                Explore 108+ Templates
-              </Button>
-            </Link>
-          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <Link href="/cv/new">
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              rightIcon={<ArrowRight className="h-4 w-4" />}
+            >
+              Create New CV
+            </Button>
+          </Link>
+          <Link href="/templates">
+            <Button
+              variant="outline"
+              size="md"
+              fullWidth
+              className="border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white"
+            >
+              Browse Templates
+            </Button>
+          </Link>
         </div>
       </section>
     </div>

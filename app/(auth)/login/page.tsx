@@ -84,10 +84,10 @@ function LoginForm() {
   };
 
   return (
-    <Card className="w-full shadow-lg border-slate-200 dark:border-slate-800">
-      <CardHeader className="text-center pb-2">
-        <CardTitle className="text-2xl font-bold font-display">Sign In</CardTitle>
-        <CardDescription>Enter your email and password to access your CVs</CardDescription>
+    <Card className="w-full shadow-[0_10px_40px_rgba(15,23,42,0.06)] dark:shadow-none border-slate-200/90 dark:border-slate-800/90">
+      <CardHeader className="text-center pb-3 pt-7">
+        <CardTitle className="text-2xl font-bold font-display tracking-tight">Welcome back</CardTitle>
+        <CardDescription>Sign in to manage your CVs, exports, and job matches</CardDescription>
       </CardHeader>
 
       <CardContent>

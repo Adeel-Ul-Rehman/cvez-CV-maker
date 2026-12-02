@@ -525,19 +525,19 @@ export default function CvWizardPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 py-4">
+    <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 py-2 sm:py-4">
       {/* Top Header & Save Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <span className="text-xs uppercase font-semibold tracking-wider text-primary-600 dark:text-primary-400">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800/80">
+        <div className="min-w-0">
+          <span className="text-[11px] uppercase font-semibold tracking-[0.14em] text-primary-600 dark:text-primary-400">
             Step-by-Step Setup
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 font-display">
+          <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display truncate">
             {cvTitle}
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {savedStatus === 'saving' && (
             <span className="text-xs text-slate-400 flex items-center gap-1.5 font-medium">
               <Spinner size="sm" /> Auto-saving...

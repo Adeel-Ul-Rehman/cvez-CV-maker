@@ -159,20 +159,20 @@ export default function AccountPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8 py-4">
       {/* Page Title */}
-      <div className="pb-6 border-b border-slate-200 dark:border-slate-800">
-        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-100 font-display">
+      <div className="pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display">
           Account Settings
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Manage your personal profile, credentials, and account preferences.
+        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          Manage your personal profile, credentials, and security preferences.
         </p>
       </div>
 
       {/* Section 1: Personal Profile & Avatar */}
-      <Card className="p-6 sm:p-8 space-y-6">
+      <Card className="p-5 sm:p-8 space-y-6">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <User className="h-5 w-5 text-primary-600" />
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <User className="h-4 w-4 text-primary-600" />
             Profile Details
           </h2>
           <p className="text-xs text-slate-500 mt-1">
@@ -191,7 +191,7 @@ export default function AccountPage() {
               />
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 block">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
                   Email Address
                 </label>
                 <div className="relative">

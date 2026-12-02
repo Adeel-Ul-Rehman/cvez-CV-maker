@@ -27,7 +27,7 @@ export function AppSidebar() {
   }
 
   return (
-    <aside className="w-64 shrink-0 hidden lg:flex flex-col border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-6 min-h-[calc(100vh-4rem)]">
+    <aside className="w-64 shrink-0 hidden lg:flex flex-col border-r border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950/90 p-5 min-h-[calc(100vh-4rem)]">
       <div className="mb-6">
         <Link href="/cv/new">
           <Button variant="primary" fullWidth leftIcon={<PlusCircle className="h-4 w-4" />}>
@@ -36,7 +36,10 @@ export function AppSidebar() {
         </Link>
       </div>
 
-      <nav className="space-y-1.5 flex-1">
+      <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        Workspace
+      </p>
+      <nav className="space-y-1 flex-1">
         {links.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
@@ -46,10 +49,10 @@ export function AppSidebar() {
               key={item.href}
               href={item.href}
               className={cn(
-                'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors',
+                'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all',
                 isActive
-                  ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 font-semibold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white font-semibold border border-slate-200/70 dark:border-slate-800'
+                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900/60 hover:text-slate-900 dark:hover:text-white'
               )}
             >
               <Icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400')} />

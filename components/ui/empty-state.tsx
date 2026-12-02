@@ -37,14 +37,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 my-4',
+        'flex flex-col items-center justify-center p-8 sm:p-10 text-center rounded-2xl border border-dashed border-slate-300/90 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/40 my-4',
         className
       )}
     >
-      <div className="h-16 w-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-4">
+      <div className="h-14 w-14 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-500 dark:text-slate-400 mb-4">
         {isComponent ? (
           // @ts-ignore
-          <IconOrElement className="h-8 w-8 stroke-[1.5]" />
+          <IconOrElement className="h-6 w-6 stroke-[1.75]" />
         ) : (
           (IconOrElement as React.ReactNode)
         )}

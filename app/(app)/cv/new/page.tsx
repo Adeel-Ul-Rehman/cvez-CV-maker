@@ -151,14 +151,14 @@ function NewCvForm() {
   const hasMoreTemplates = visibleCount < orderedOptions.length;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 py-4 sm:py-6 px-2 sm:px-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 py-4 sm:py-6 px-1 sm:px-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 font-display">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display">
             Create a New CV
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Pick a template and give your resume a title to get started.
+            Choose any layout from {templateOptions.length}+ designs and name your document.
           </p>
         </div>
 
@@ -168,7 +168,7 @@ function NewCvForm() {
           type="button"
           onClick={() => setRecommendModalOpen(true)}
           leftIcon={<Sparkles className="h-4 w-4 text-primary-600" />}
-          className="self-start sm:self-auto text-xs sm:text-sm"
+          className="self-start sm:self-auto text-xs sm:text-sm bg-white dark:bg-slate-900"
         >
           AI Template Advisor
         </Button>

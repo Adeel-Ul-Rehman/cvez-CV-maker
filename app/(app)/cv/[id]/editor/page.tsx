@@ -908,9 +908,9 @@ export default function CvEditorPage() {
     : '';
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] -m-4 sm:-m-6 lg:-m-8 bg-slate-100 dark:bg-slate-950 overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-4rem)] -m-3 sm:-m-6 lg:-m-8 bg-slate-50 dark:bg-slate-950 overflow-hidden">
       {/* Editor Top Navigation Bar */}
-      <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between shrink-0 z-30">
+      <header className="h-14 sm:h-16 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl px-3 sm:px-6 flex items-center justify-between shrink-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           <Link href="/dashboard">
             <Button variant="ghost" size="sm" leftIcon={<ArrowLeft className="h-4 w-4" />}>
@@ -951,7 +951,7 @@ export default function CvEditorPage() {
         {/* Topbar Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Undo / Redo History Controls */}
-          <div className="flex items-center border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900 overflow-hidden">
+          <div className="flex items-center border border-slate-200/90 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
             <button
               type="button"
               onClick={handleUndo}

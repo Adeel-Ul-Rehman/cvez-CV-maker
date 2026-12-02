@@ -134,8 +134,8 @@ export function Navbar() {
         className={cn(
           'sticky top-0 z-40 w-full transition-all duration-200 border-b',
           scrolled
-            ? 'bg-white/90 dark:bg-[#090d16]/90 backdrop-blur-md border-slate-200/80 dark:border-slate-800/80 shadow-xs'
-            : 'bg-white/70 dark:bg-[#090d16]/70 backdrop-blur-sm border-transparent'
+            ? 'bg-white/88 dark:bg-[#090d16]/88 backdrop-blur-xl border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
+            : 'bg-white/75 dark:bg-[#090d16]/75 backdrop-blur-md border-slate-200/50 dark:border-slate-800/40'
         )}
       >
         <Container>
