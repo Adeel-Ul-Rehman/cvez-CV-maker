@@ -2,13 +2,17 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Eye, X, Download, Share2, ZoomIn, ZoomOut, ChevronUp, ChevronDown } from 'lucide-react';
+import { Eye, X, Download, Share2, ZoomIn, ZoomOut, ChevronUp } from 'lucide-react';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
+import { LiveCvCanvas } from '@/components/features/cv/live-cv-canvas';
 
 interface MobilePreviewDrawerProps {
   cvId: string;
   title: string;
   previewTimestamp: number;
+  templateKey?: string;
+  data?: any;
+  config?: any;
   onDownloadPdf?: () => void;
   onShare?: () => void;
   isDownloading?: boolean;
@@ -18,6 +22,9 @@ export function MobilePreviewDrawer({
   cvId,
   title,
   previewTimestamp,
+  templateKey,
+  data,
+  config,
   onDownloadPdf,
   onShare,
   isDownloading = false,
@@ -192,29 +199,32 @@ export function MobilePreviewDrawer({
 
             {/* Preview Document Viewport */}
             <div className="flex-1 overflow-auto bg-slate-900/60 p-3 flex justify-center items-start">
-              <div
-                style={{
-                  width: `${794 * scale}px`,
-                  minHeight: `${1123 * scale}px`,
-                  transition: 'width 0.15s ease-out',
-                }}
-                className="bg-white rounded-lg shadow-2xl overflow-hidden shrink-0"
-              >
+              {templateKey && data && config ? (
+                <div className="rounded-lg shadow-2xl overflow-hidden bg-white shrink-0">
+                  <LiveCvCanvas
+                    templateKey={templateKey}
+                    data={data}
+                    config={config}
+                    scale={scale}
+                    showPageBreakGuide={true}
+                  />
+                </div>
+              ) : (
                 <div
                   style={{
-                    transform: `scale(${scale})`,
-                    transformOrigin: 'top left',
-                    width: '794px',
-                    height: '1123px',
+                    width: `${Math.round(794 * scale)}px`,
+                    height: `${Math.round(1123 * scale)}px`,
                   }}
+                  className="bg-white rounded-lg shadow-2xl overflow-hidden shrink-0"
                 >
                   <CvPreviewFrame
                     cvId={cvId}
                     title={title}
-                    className="w-[794px] h-[1123px] border-0"
+                    timestamp={previewTimestamp}
+                    className="w-full h-full border-0"
                   />
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </>

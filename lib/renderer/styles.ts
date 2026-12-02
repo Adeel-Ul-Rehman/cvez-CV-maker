@@ -3,8 +3,10 @@ import type { RenderContext } from './types';
 
 export function getFontFallback(fontFamily?: string): string {
   if (!fontFamily) return 'sans-serif';
-  const serifs = ['georgia', 'merriweather', 'garamond', 'times new roman', 'cambria'];
-  return serifs.includes(fontFamily.toLowerCase()) ? 'serif' : 'sans-serif';
+  const clean = fontFamily.toLowerCase();
+  const serifs = ['georgia', 'merriweather', 'garamond', 'times new roman', 'cambria', 'playfair display', 'source serif 4'];
+  if (clean.includes('mono')) return 'monospace';
+  return serifs.includes(clean) ? 'serif' : 'sans-serif';
 }
 
 /**
@@ -37,7 +39,7 @@ export function baseCvStyles(ctx: RenderContext): React.CSSProperties {
       : 1.45 * spacing,
     backgroundColor: '#ffffff',
     position: 'relative',
-    overflow: 'hidden',
+    overflowX: 'hidden',
     wordWrap: 'break-word',
   };
 }
@@ -48,7 +50,7 @@ export function baseCvStyles(ctx: RenderContext): React.CSSProperties {
 export function printResetCss(pageSize: 'A4' | 'LETTER' = 'A4'): string {
   const size = pageSize === 'LETTER' ? 'letter' : 'A4';
   return `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lato:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,300&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700;800&family=Lato:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,300&family=Montserrat:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@600;700;800&family=Poppins:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Source+Serif+4:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap');
     @page {
       size: ${size};
       margin: 0;
@@ -63,6 +65,14 @@ export function printResetCss(pageSize: 'A4' | 'LETTER' = 'A4'): string {
       padding: 0;
       background: #f1f5f9;
       font-family: 'Inter', Arial, sans-serif;
+    }
+    [data-cv-root] h1, [data-cv-root] h2, [data-cv-root] h3 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    [data-cv-root] p, [data-cv-root] li {
+      orphans: 2;
+      widows: 2;
     }
     @media print {
       body {

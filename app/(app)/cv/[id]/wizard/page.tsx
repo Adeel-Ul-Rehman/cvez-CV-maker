@@ -34,6 +34,8 @@ import { shareViaNativeSheet, sharePdfFileViaNativeSheet } from '@/lib/mobile-sh
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
+import { LiveCvCanvas } from '@/components/features/cv/live-cv-canvas';
+import { defaultConfigFor } from '@/lib/cv/schema';
 import { compressImageTo100KB } from '@/lib/image-compressor';
 import { templateSupportsPhoto } from '@/templates/registry';
 import {
@@ -160,6 +162,7 @@ export default function CvWizardPage() {
   // CV Data State
   const [cvTitle, setCvTitle] = useState('');
   const [templateKey, setTemplateKey] = useState('');
+  const [loadedConfig, setLoadedConfig] = useState<any>(null);
   const [supportsPhoto, setSupportsPhoto] = useState(false);
   const [basics, setBasics] = useState({
     fullName: '',
@@ -206,6 +209,7 @@ export default function CvWizardPage() {
           const cv = res.data.cv;
           setCvTitle(cv.title || 'My CV');
           setTemplateKey(cv.template_key || '');
+          setLoadedConfig(cv.config || null);
           setSupportsPhoto(
             cv.supportsPhoto !== undefined
               ? Boolean(cv.supportsPhoto)
@@ -630,8 +634,20 @@ export default function CvWizardPage() {
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-2 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-lg">
-            <div className="relative aspect-[1/1.414] w-full bg-white rounded-xl overflow-hidden border border-slate-100 dark:border-slate-800">
-              <CvPreviewFrame cvId={cvId} timestamp={previewTimestamp} title="CV Live Preview" />
+            <div className="w-full bg-white rounded-xl overflow-hidden border border-slate-100 dark:border-slate-800">
+              {templateKey ? (
+                <LiveCvCanvas
+                  templateKey={templateKey}
+                  data={{ basics, sections: constructSectionsPayload() }}
+                  config={{ ...(loadedConfig || defaultConfigFor(templateKey)), showSkillLevels }}
+                  autoFitWidth={true}
+                  showPageBreakGuide={true}
+                />
+              ) : (
+                <div className="relative aspect-[1/1.414] w-full">
+                  <CvPreviewFrame cvId={cvId} timestamp={previewTimestamp} title="CV Live Preview" />
+                </div>
+              )}
             </div>
           </div>
         </div>

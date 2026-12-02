@@ -41,6 +41,7 @@ interface JobMatchModalProps {
   onClose: () => void;
   cvContext?: CvContext | null;
   onAddSkill?: (skillName: string) => void;
+  onApplyFix?: (section: string, text: string) => void;
 }
 
 export function JobMatchModal({
@@ -48,6 +49,7 @@ export function JobMatchModal({
   onClose,
   cvContext,
   onAddSkill,
+  onApplyFix,
 }: JobMatchModalProps) {
   const [jobTitle, setJobTitle] = useState(cvContext?.headline || '');
   const [company, setCompany] = useState('');
@@ -292,25 +294,39 @@ export function JobMatchModal({
                       key={i}
                       className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1.5"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[11px] font-bold text-primary-600 dark:text-primary-400 uppercase">
                           {sug.section}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopySuggestion(sug.suggestedFix, i)}
-                          className="text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1"
-                        >
-                          {copiedIndex === i ? (
-                            <>
-                              <Check className="h-3 w-3 text-emerald-500" /> Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" /> Copy Suggested Text
-                            </>
+                        <div className="flex items-center gap-2">
+                          {onApplyFix && /(summary|headline|title|profile|objective)/i.test(sug.section) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onApplyFix(sug.section, sug.suggestedFix);
+                                toastSuccess(`Applied fix to ${sug.section}!`);
+                              }}
+                              className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors flex items-center gap-1"
+                            >
+                              <Sparkles className="h-3 w-3" /> Apply to CV
+                            </button>
                           )}
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopySuggestion(sug.suggestedFix, i)}
+                            className="text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1"
+                          >
+                            {copiedIndex === i ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-500" /> Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" /> Copy
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                       <p className="text-xs text-slate-500">
                         <span className="font-semibold text-slate-700 dark:text-slate-300">Observation:</span> {sug.currentWeakness}

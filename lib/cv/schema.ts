@@ -233,6 +233,8 @@ export const cvConfigSchema = z.object({
   lineHeight: z.number().min(1.0).max(2.2).default(1.45).optional(),
   headingStyle: z.enum(['uppercase', 'capitalize', 'underlined', 'bordered']).default('uppercase').optional(),
   pageSize: z.enum(['A4', 'LETTER']).default('A4'),
+  publicAllowPdf: z.boolean().optional(),
+  publicHideContact: z.boolean().optional(),
   layoutHints: z
     .object({
       columns: z.number().min(1).max(3).optional(),

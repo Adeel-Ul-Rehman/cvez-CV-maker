@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { CvRenderer } from '@/lib/renderer/CvRenderer';
 import { apiClient } from '@/lib/api-client';
-import { Sparkles, AlertCircle, ArrowRight } from 'lucide-react';
+import { Sparkles, AlertCircle, ArrowRight, Download } from 'lucide-react';
 
 interface PublicCvData {
   cv: {
@@ -17,6 +17,7 @@ interface PublicCvData {
     data: any;
     config: any;
     template_name: string;
+    allowPdf?: boolean;
   };
   user: {
     fullName: string;
@@ -89,14 +90,29 @@ export default function PublicCvPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          {cvInfo.cv.allowPdf && (
+            <a href={`/api/cv/public/${slug}/pdf`} download>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Download className="h-3.5 w-3.5" />}
+                className="text-xs sm:text-sm"
+              >
+                <span className="hidden sm:inline">Download PDF</span>
+                <span className="sm:hidden">PDF</span>
+              </Button>
+            </a>
+          )}
           <Link href="/register">
             <Button
               variant="primary"
               size="sm"
               rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+              className="text-xs sm:text-sm"
             >
-              Create Your Free CV
+              <span className="hidden sm:inline">Create Your Free CV</span>
+              <span className="sm:hidden">Create CV</span>
             </Button>
           </Link>
         </div>

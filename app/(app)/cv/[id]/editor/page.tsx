@@ -25,6 +25,8 @@ import { shareViaNativeSheet, sharePdfFileViaNativeSheet } from '@/lib/mobile-sh
 import { AtsCheckModal } from '@/components/features/ai/ats-check-modal';
 import { TemplateRecommendModal } from '@/components/features/ai/template-recommend-modal';
 import { PasteResumeModal, type ParsedResumePayload } from '@/components/features/ai/paste-resume-modal';
+import { LiveCvCanvas } from '@/components/features/cv/live-cv-canvas';
+import { TemplateSwitcherModal } from '@/components/features/cv/template-switcher-modal';
 import { SkillsSectionEditor, InterestsSectionEditor } from '@/components/features/cv/skills-interests-editors';
 import {
   ExperienceSectionEditor,
@@ -86,6 +88,9 @@ import {
   User,
   Target,
   BookOpen,
+  Undo2,
+  Redo2,
+  LayoutGrid,
 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 
@@ -101,6 +106,9 @@ interface CvConfig {
   lineHeight?: number;
   headingStyle?: 'uppercase' | 'capitalize' | 'underlined' | 'bordered';
   pageSize: 'A4' | 'LETTER';
+  publicAllowPdf?: boolean;
+  publicHideContact?: boolean;
+  layoutHints?: any;
 }
 
 // Draggable Sortable Item Component for Sections
@@ -277,7 +285,7 @@ export default function CvEditorPage() {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [updateZoomScale]);
+  }, [updateZoomScale, mobileMode]);
 
   const handleZoomIn = () => {
     setZoomMode('custom');
@@ -359,7 +367,14 @@ export default function CvEditorPage() {
   } | null>(null);
   const [atsModalOpen, setAtsModalOpen] = useState(false);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [templateSwitcherOpen, setTemplateSwitcherOpen] = useState(false);
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
+
+  // Undo / Redo History Stack (up to 25 snapshots)
+  const [undoStack, setUndoStack] = useState<any[]>([]);
+  const [redoStack, setRedoStack] = useState<any[]>([]);
+  const historyAnchorRef = useRef<any>(null);
+  const lastHistoryAtRef = useRef<number>(0);
 
   // Confirm delete section dialog
   const [sectionToDelete, setSectionToDelete] = useState<string | null>(null);
@@ -391,14 +406,27 @@ export default function CvEditorPage() {
           setIsPublic(Boolean(cv.is_public));
           setPublicSlug(cv.public_slug || null);
 
-          if (cv.data?.basics) {
-            setBasics({
-              ...cv.data.basics,
-              headline: cv.data.basics.headline || cv.data.basics.title || '',
-            });
-          }
-          if (cv.data?.sections) setSections(cv.data.sections);
-          if (cv.config) setConfig(cv.config);
+          const initialBasics = cv.data?.basics
+            ? {
+                ...cv.data.basics,
+                headline: cv.data.basics.headline || cv.data.basics.title || '',
+              }
+            : basics;
+          const initialSections = cv.data?.sections || [];
+          const initialConfig = cv.config || config;
+
+          if (cv.data?.basics) setBasics(initialBasics);
+          if (cv.data?.sections) setSections(initialSections);
+          if (cv.config) setConfig(initialConfig);
+
+          historyAnchorRef.current = JSON.parse(
+            JSON.stringify({
+              templateKey: cv.template_key,
+              basics: initialBasics,
+              sections: initialSections,
+              config: initialConfig,
+            })
+          );
 
           setTimeout(() => {
             isInitialLoadRef.current = false;
@@ -413,10 +441,35 @@ export default function CvEditorPage() {
     loadCv();
   }, [cvId]);
 
-  // Autosave function
+  // Autosave function (with automatic Undo/Redo history tracking)
   const triggerAutosave = useCallback(
-    (newTitle?: string, newTemplate?: string, newBasics?: any, newSections?: any[], newConfig?: any) => {
+    (
+      newTitle?: string,
+      newTemplate?: string,
+      newBasics?: any,
+      newSections?: any[],
+      newConfig?: any,
+      skipHistory = false
+    ) => {
       if (isInitialLoadRef.current) return;
+
+      const nextSnapshot = {
+        templateKey: newTemplate !== undefined ? newTemplate : templateKey,
+        basics: newBasics || basics,
+        sections: newSections || sections,
+        config: newConfig || config,
+      };
+
+      if (!skipHistory && historyAnchorRef.current) {
+        const now = Date.now();
+        if (now - lastHistoryAtRef.current > 450) {
+          const prevSnap = historyAnchorRef.current;
+          setUndoStack((prev) => [...prev.slice(-24), prevSnap]);
+          setRedoStack([]);
+          lastHistoryAtRef.current = now;
+        }
+      }
+      historyAnchorRef.current = JSON.parse(JSON.stringify(nextSnapshot));
 
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       setSaveStatus('saving');
@@ -425,12 +478,12 @@ export default function CvEditorPage() {
         try {
           await apiClient.patch(`/api/cv/${cvId}`, {
             title: newTitle !== undefined ? newTitle : title,
-            templateKey: newTemplate !== undefined ? newTemplate : templateKey,
+            templateKey: nextSnapshot.templateKey,
             data: {
-              basics: newBasics || basics,
-              sections: newSections || sections,
+              basics: nextSnapshot.basics,
+              sections: nextSnapshot.sections,
             },
-            config: newConfig || config,
+            config: nextSnapshot.config,
           });
 
           setSaveStatus('saved');
@@ -444,6 +497,46 @@ export default function CvEditorPage() {
     },
     [cvId, title, templateKey, basics, sections, config]
   );
+
+  const applyHistorySnapshot = (snap: any) => {
+    const cloned = JSON.parse(JSON.stringify(snap));
+    setTemplateKey(cloned.templateKey);
+    setSupportsPhoto(
+      cloned.config?.showPhoto !== undefined
+        ? Boolean(cloned.config.showPhoto) || templateSupportsPhoto(cloned.templateKey)
+        : templateSupportsPhoto(cloned.templateKey)
+    );
+    setBasics(cloned.basics);
+    setSections(cloned.sections);
+    setConfig(cloned.config);
+    historyAnchorRef.current = cloned;
+    triggerAutosave(
+      undefined,
+      cloned.templateKey,
+      cloned.basics,
+      cloned.sections,
+      cloned.config,
+      true
+    );
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    const prevSnap = undoStack[undoStack.length - 1];
+    const currentSnap = JSON.parse(JSON.stringify({ templateKey, basics, sections, config }));
+    setUndoStack((s) => s.slice(0, -1));
+    setRedoStack((s) => [...s.slice(-24), currentSnap]);
+    applyHistorySnapshot(prevSnap);
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0) return;
+    const nextSnap = redoStack[redoStack.length - 1];
+    const currentSnap = JSON.parse(JSON.stringify({ templateKey, basics, sections, config }));
+    setRedoStack((s) => s.slice(0, -1));
+    setUndoStack((s) => [...s.slice(-24), currentSnap]);
+    applyHistorySnapshot(nextSnap);
+  };
 
   // Update handlers
   const handleBasicsChange = (field: string, val: any) => {
@@ -856,7 +949,31 @@ export default function CvEditorPage() {
         </div>
 
         {/* Topbar Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Undo / Redo History Controls */}
+          <div className="flex items-center border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900 overflow-hidden">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={undoStack.length === 0}
+              className="p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-30 transition-colors"
+              title="Undo change"
+              aria-label="Undo change"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={redoStack.length === 0}
+              className="p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-30 border-l border-slate-200 dark:border-slate-800 transition-colors"
+              title="Redo change"
+              aria-label="Redo change"
+            >
+              <Redo2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
           {/* Fit to 1 Page Optimizer */}
           <Button
             variant="outline"
@@ -1608,52 +1725,52 @@ export default function CvEditorPage() {
                     </Button>
                   </div>
 
-                  {/* Quick Template Switcher across All 28 Templates */}
-                  <Select
-                    label="Resume Template Layout"
-                    value={templateKey}
-                    onChange={(e) => {
-                      const nextKey = e.target.value;
-                      const nextSupportsPhoto = templateSupportsPhoto(nextKey);
-                      const tplDef = getTemplate(nextKey);
-                      const nextConfig = {
-                        ...config,
-                        primaryColor: tplDef?.defaultConfig?.primaryColor || config.primaryColor,
-                        fontFamily: tplDef?.defaultConfig?.fontFamily || config.fontFamily,
-                        showPhoto: nextSupportsPhoto,
-                      };
-                      setTemplateKey(nextKey);
-                      setSupportsPhoto(nextSupportsPhoto);
-                      setConfig(nextConfig);
-                      triggerAutosave(undefined, nextKey, undefined, undefined, nextConfig);
-                      toastSuccess(`Switched template to ${tplDef?.name || nextKey}`);
-                    }}
-                    options={TEMPLATES.map((t) => ({
-                      label: `${t.name} (${t.category}${t.defaultConfig.showPhoto ? ' · Photo' : ''})`,
-                      value: t.key,
-                    }))}
-                  />
+                  {/* Visual Template Switcher (108+ Designs) */}
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                        Active Resume Design
+                      </span>
+                      <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate block">
+                        {getTemplate(templateKey)?.name || templateKey}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setTemplateSwitcherOpen(true)}
+                      leftIcon={<LayoutGrid className="h-3.5 w-3.5 text-primary-600" />}
+                      className="text-xs font-semibold shrink-0"
+                    >
+                      Browse Templates
+                    </Button>
+                  </div>
 
-                  {/* Font Family (14 Professional Fonts) */}
+                  {/* Font Family (18 Professional Fonts) */}
                   <Select
                     label="Font Family"
                     value={config.fontFamily}
                     onChange={(e) => handleConfigChange('fontFamily', e.target.value)}
                     options={[
                       { label: 'Inter (Modern Minimalist)', value: 'Inter' },
+                      { label: 'DM Sans (Product & Editorial)', value: 'DM Sans' },
+                      { label: 'Space Grotesk (Startup & Tech)', value: 'Space Grotesk' },
                       { label: 'Roboto (Clean Modern)', value: 'Roboto' },
                       { label: 'Open Sans (Clear & Neutral)', value: 'Open Sans' },
                       { label: 'Lato (Warm & Corporate)', value: 'Lato' },
                       { label: 'Montserrat (Contemporary Bold)', value: 'Montserrat' },
                       { label: 'Poppins (Geometric Modern)', value: 'Poppins' },
-                      { label: 'Arial (Universal Standard)', value: 'Arial' },
-                      { label: 'Calibri (Corporate Standard)', value: 'Calibri' },
-                      { label: 'Trebuchet MS (Dynamic Sans)', value: 'Trebuchet MS' },
-                      { label: 'Verdana (Legible Screen)', value: 'Verdana' },
+                      { label: 'Playfair Display (Luxury Serif)', value: 'Playfair Display' },
+                      { label: 'Source Serif 4 (Academic & Legal)', value: 'Source Serif 4' },
                       { label: 'Georgia (Refined Serif)', value: 'Georgia' },
                       { label: 'Merriweather (Executive Editorial Serif)', value: 'Merriweather' },
                       { label: 'Garamond (Traditional Elegant Serif)', value: 'Garamond' },
                       { label: 'Times New Roman (Academic Classic)', value: 'Times New Roman' },
+                      { label: 'Arial (Universal Standard)', value: 'Arial' },
+                      { label: 'Calibri (Corporate Standard)', value: 'Calibri' },
+                      { label: 'Trebuchet MS (Dynamic Sans)', value: 'Trebuchet MS' },
+                      { label: 'Verdana (Legible Screen)', value: 'Verdana' },
                     ]}
                   />
 
@@ -1960,30 +2077,18 @@ export default function CvEditorPage() {
             </div>
           </div>
 
-          {/* Interactive Document Viewport */}
+          {/* Interactive Document Viewport (Instant 60fps Live Renderer) */}
           <div
             ref={previewScrollRef}
             className="flex-1 overflow-auto p-4 sm:p-6 flex justify-center items-start relative scroll-smooth"
           >
-            <div
-              className="relative shadow-2xl rounded-sm overflow-hidden bg-white shrink-0 transition-[width,height] duration-150"
-              style={{
-                width: `${Math.round(794 * scale)}px`,
-                height: `${Math.round(1123 * scale)}px`,
-              }}
-            >
-              <iframe
-                key={previewTimestamp}
-                src={`/api/cv/${cvId}/preview?embed=1&t=${previewTimestamp}`}
-                title="Live Document Preview"
-                tabIndex={-1}
-                scrolling={scale > 0.8 ? 'auto' : 'no'}
-                className="border-0 bg-white absolute top-0 left-0 origin-top-left transition-transform duration-150"
-                style={{
-                  width: '794px',
-                  height: '1123px',
-                  transform: `scale(${scale})`,
-                }}
+            <div className="shadow-2xl rounded-sm overflow-hidden bg-white shrink-0">
+              <LiveCvCanvas
+                templateKey={templateKey}
+                data={{ basics, sections }}
+                config={config}
+                scale={scale}
+                showPageBreakGuide={true}
               />
             </div>
           </div>
@@ -2011,7 +2116,7 @@ export default function CvEditorPage() {
           </div>
 
           {isPublic && publicSlug && (
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex gap-2">
                 <Input value={shareUrl} readOnly className="font-mono text-xs select-all" />
                 <Button
@@ -2029,6 +2134,38 @@ export default function CvEditorPage() {
                     Open
                   </Button>
                 </a>
+              </div>
+
+              {/* Privacy & Recruiter Controls */}
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/70 dark:bg-slate-900/50">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      Allow Recruiters to Download PDF
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Adds a Download PDF button on your public shared CV page.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={Boolean(config.publicAllowPdf)}
+                    onChange={(checked) => handleConfigChange('publicAllowPdf', checked)}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      Hide Email &amp; Phone on Public Link
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Masks private contact details from public web visitors.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={Boolean(config.publicHideContact)}
+                    onChange={(checked) => handleConfigChange('publicHideContact', checked)}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -2179,6 +2316,13 @@ export default function CvEditorPage() {
               isOpen={jobMatchModalOpen}
               onClose={() => setJobMatchModalOpen(false)}
               cvContext={editorCvCtx}
+              onApplyFix={(sectionLabel, text) => {
+                if (/headline|title/i.test(sectionLabel)) {
+                  handleBasicsChange('headline', text);
+                } else {
+                  handleBasicsChange('summary', text);
+                }
+              }}
               onAddSkill={(skillName) => {
                 const updated = [...sections];
                 let skillSec = updated.find((s) => s.type === 'skills');
@@ -2197,6 +2341,31 @@ export default function CvEditorPage() {
                   setSections(updated);
                   triggerAutosave(undefined, undefined, undefined, updated, undefined);
                 }
+              }}
+            />
+
+            {/* Visual Template Switcher Modal */}
+            <TemplateSwitcherModal
+              isOpen={templateSwitcherOpen}
+              onClose={() => setTemplateSwitcherOpen(false)}
+              currentTemplateKey={templateKey}
+              onSelectTemplate={(key, meta) => {
+                const tplDef = getTemplate(key);
+                const nextSupportsPhoto =
+                  meta?.supportsPhoto !== undefined
+                    ? Boolean(meta.supportsPhoto)
+                    : templateSupportsPhoto(key);
+                const nextConfig = {
+                  ...config,
+                  primaryColor: tplDef?.defaultConfig?.primaryColor || config.primaryColor,
+                  fontFamily: tplDef?.defaultConfig?.fontFamily || config.fontFamily,
+                  showPhoto: nextSupportsPhoto,
+                };
+                setTemplateKey(key);
+                setSupportsPhoto(nextSupportsPhoto);
+                setConfig(nextConfig);
+                triggerAutosave(undefined, key, undefined, undefined, nextConfig);
+                toastSuccess(`Switched to ${meta?.name || tplDef?.name || key}`);
               }}
             />
           </>
@@ -2219,6 +2388,9 @@ export default function CvEditorPage() {
         cvId={cvId}
         title={title}
         previewTimestamp={previewTimestamp}
+        templateKey={templateKey}
+        data={{ basics, sections }}
+        config={config}
         onDownloadPdf={() => handleExport('pdf')}
         onShare={async () => {
           const shared = await shareViaNativeSheet({

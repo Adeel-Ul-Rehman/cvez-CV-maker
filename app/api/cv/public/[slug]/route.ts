@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { handleApiError, notFound } from '@/lib/errors';
 import { getTemplate } from '@/templates/registry';
+import { getClientIp, rateLimit } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -13,6 +14,15 @@ interface RouteParams {
 
 export async function GET(req: NextRequest, { params }: RouteParams) {
   try {
+    const ip = getClientIp(req);
+    const lim = rateLimit(`public-cv:${ip}`, 60, 60 * 1000);
+    if (!lim.allowed) {
+      return NextResponse.json(
+        { ok: false, error: { code: 'RATE_LIMITED', message: 'Too many requests' } },
+        { status: 429 }
+      );
+    }
+
     const slug = params.slug;
 
     const rows = await sql`
@@ -40,6 +50,21 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     const resolvedTemplateName =
       row.template_name || getTemplate(row.template_key)?.name || row.template_key;
 
+    const hideContact = Boolean(row.config?.publicHideContact);
+    const allowPdf = Boolean(row.config?.publicAllowPdf);
+
+    const safeData =
+      hideContact && row.data?.basics
+        ? {
+            ...row.data,
+            basics: {
+              ...row.data.basics,
+              email: '',
+              phone: '',
+            },
+          }
+        : row.data;
+
     return NextResponse.json(
       {
         ok: true,
@@ -47,10 +72,12 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
           cv: {
             title: row.title,
             template_key: row.template_key,
-            data: row.data,
+            data: safeData,
             config: row.config,
             updated_at: row.updated_at,
             template_name: resolvedTemplateName,
+            allowPdf,
+            hideContact,
           },
           user: {
             fullName: row.full_name,
@@ -61,6 +88,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       {
         headers: {
           'Cache-Control': 'no-store, no-cache, must-revalidate',
+          'X-Robots-Tag': 'noindex, nofollow',
         },
       }
     );
