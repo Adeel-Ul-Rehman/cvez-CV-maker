@@ -74,6 +74,7 @@ export default function TemplatesPage() {
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
   const [atsOnly, setAtsOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(18);
   const [aiSearching, setAiSearching] = useState(false);
   const [aiRanking, setAiRanking] = useState<{ templateKey: string; relevance: number; reason: string }[] | null>(null);
 
@@ -149,16 +150,29 @@ export default function TemplatesPage() {
     return 0;
   });
 
+  // Reset visible count whenever filters or search change
+  React.useEffect(() => {
+    setVisibleCount(18);
+  }, [selectedCategory, photoFilter, atsOnly, searchQuery, aiRanking]);
+
+  const displayedTemplates = filteredTemplates.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredTemplates.length;
+
   return (
     <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto px-2 sm:px-6">
       {/* Header & AI Search Bar */}
       <div className="space-y-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 font-display">
-            Resume & CV Templates
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 font-display">
+              Resume &amp; CV Templates
+            </h1>
+            <Badge variant="primary" className="text-xs px-2.5 py-0.5 font-semibold">
+              {templatesList.length}+ Free Designs
+            </Badge>
+          </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Choose an ATS-compliant, recruiter-approved format to launch your job search.
+            Browse {templatesList.length} ATS-compliant, executive, regional, creative &amp; simple templates — 100% free with zero watermarks.
           </p>
         </div>
 
@@ -348,8 +362,15 @@ export default function TemplatesPage() {
               }}
             />
           ) : (
+            <>
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>
+                Showing <strong className="text-slate-900 dark:text-white">{displayedTemplates.length}</strong> of{' '}
+                <strong className="text-slate-900 dark:text-white">{filteredTemplates.length}</strong> templates
+              </span>
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-6">
-              {filteredTemplates.map((template) => {
+              {displayedTemplates.map((template) => {
                 const aiMatch = aiRanking?.find((r) => r.templateKey === template.key);
 
                 return (
@@ -458,6 +479,26 @@ export default function TemplatesPage() {
                 );
               })}
             </div>
+
+            {hasMore && (
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setVisibleCount((prev) => prev + 18)}
+                >
+                  Load More Templates ({filteredTemplates.length - displayedTemplates.length} remaining)
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setVisibleCount(filteredTemplates.length)}
+                  className="text-xs text-slate-500"
+                >
+                  Show All {filteredTemplates.length}
+                </Button>
+              </div>
+            )}
+            </>
           )}
         </div>
       </div>

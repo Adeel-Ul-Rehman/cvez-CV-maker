@@ -13,6 +13,8 @@ import { DynamicDocxTemplate } from '@/components/cv-templates/DynamicDocxTempla
 import { AtsAndClassicCollection } from '@/components/cv-templates/collections/AtsAndClassicCollection';
 import { SidebarAndEditorialCollection } from '@/components/cv-templates/collections/SidebarAndEditorialCollection';
 import { BannerAndRegionalCollection } from '@/components/cv-templates/collections/BannerAndRegionalCollection';
+import { PremiumEngineTemplate } from '@/components/cv-templates/collections/PremiumEngineTemplate';
+import { PREMIUM_BLUEPRINTS } from '@/templates/premium-80-catalog';
 
 const ATS_AND_CLASSIC_KEYS = new Set([
   'harvard-ivy-ats',
@@ -59,6 +61,9 @@ export const CvRenderer: React.FC<RenderContext> = (ctx) => {
     }
     if (BANNER_AND_REGIONAL_KEYS.has(templateKey)) {
       return <BannerAndRegionalCollection templateKey={templateKey} data={data} config={config} />;
+    }
+    if (PREMIUM_BLUEPRINTS[templateKey]) {
+      return <PremiumEngineTemplate templateKey={templateKey} data={data} config={config} />;
     }
 
     switch (templateKey) {

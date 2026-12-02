@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { TemplateRecommendModal } from '@/components/features/ai/template-recommend-modal';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
-import { Sparkles, ArrowRight, Check, Camera, FileText } from 'lucide-react';
+import { Sparkles, ArrowRight, Check, Camera, FileText, Search } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
 import { Spinner } from '@/components/ui/spinner';
 import { TEMPLATES, templateSupportsPhoto } from '@/templates/registry';
@@ -52,6 +52,8 @@ function NewCvForm() {
   const [cvTitle, setCvTitle] = useState('My CV');
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [templateSearch, setTemplateSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(18);
   const [loading, setLoading] = useState(false);
   const [recommendModalOpen, setRecommendModalOpen] = useState(false);
 
@@ -115,6 +117,39 @@ function NewCvForm() {
     }
   };
 
+  useEffect(() => {
+    setVisibleCount(18);
+  }, [photoFilter, categoryFilter, templateSearch]);
+
+  const filteredOptions = templateOptions.filter((tpl) => {
+    if (photoFilter === 'with-photo' && !tpl.supportsPhoto) return false;
+    if (photoFilter === 'no-photo' && tpl.supportsPhoto) return false;
+    if (categoryFilter !== 'All') {
+      if (categoryFilter === 'ATS') {
+        if (!tpl.ats) return false;
+      } else if (tpl.category !== categoryFilter) {
+        return false;
+      }
+    }
+    if (templateSearch.trim()) {
+      const q = templateSearch.trim().toLowerCase();
+      if (!`${tpl.name} ${tpl.category} ${tpl.description}`.toLowerCase().includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  // Ensure preselected/selected template appears at top if in current filter
+  const orderedOptions = [...filteredOptions].sort((a, b) => {
+    if (a.key === preselectedTemplate) return -1;
+    if (b.key === preselectedTemplate) return 1;
+    return 0;
+  });
+
+  const displayedOptions = orderedOptions.slice(0, visibleCount);
+  const hasMoreTemplates = visibleCount < orderedOptions.length;
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 py-4 sm:py-6 px-2 sm:px-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-6 border-b border-slate-200 dark:border-slate-800">
@@ -175,36 +210,46 @@ function NewCvForm() {
             </div>
           </div>
 
-          {/* Category filter pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            {['All', 'Simple', 'ATS', 'Business', 'Modern', 'Creative', 'USA', 'UK', 'EU', 'Asian', 'Academic', 'Technical', 'Minimal'].map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
-                  categoryFilter === cat
-                    ? 'bg-primary-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          {/* Search + Category filter pills */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div className="relative sm:w-64 shrink-0">
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={templateSearch}
+                onChange={(e) => setTemplateSearch(e.target.value)}
+                placeholder={`Search ${templateOptions.length} templates (e.g. nurse, finance)...`}
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar flex-1">
+              {['All', 'Simple', 'ATS', 'Business', 'Modern', 'Creative', 'USA', 'UK', 'EU', 'Asian', 'Academic', 'Technical', 'Minimal'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat)}
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                    categoryFilter === cat
+                      ? 'bg-primary-600 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="text-[11px] text-slate-500 flex items-center justify-between">
+            <span>
+              Showing <strong className="text-slate-800 dark:text-slate-200">{displayedOptions.length}</strong> of{' '}
+              <strong className="text-slate-800 dark:text-slate-200">{orderedOptions.length}</strong> templates
+            </span>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
-            {templateOptions
-              .filter((tpl) => {
-                if (photoFilter === 'with-photo' && !tpl.supportsPhoto) return false;
-                if (photoFilter === 'no-photo' && tpl.supportsPhoto) return false;
-                if (categoryFilter !== 'All') {
-                  if (categoryFilter === 'ATS') return tpl.ats;
-                  return tpl.category === categoryFilter;
-                }
-                return true;
-              })
-              .map((tpl) => {
+            {displayedOptions.map((tpl) => {
               const isSelected = selectedTemplate === tpl.key;
 
               return (
@@ -267,6 +312,28 @@ function NewCvForm() {
               );
             })}
           </div>
+
+          {hasMoreTemplates && (
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setVisibleCount((prev) => prev + 18)}
+              >
+                Load More Templates ({orderedOptions.length - displayedOptions.length} remaining)
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setVisibleCount(orderedOptions.length)}
+                className="text-xs text-slate-500"
+              >
+                Show All {orderedOptions.length}
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Step 2: Document Title */}

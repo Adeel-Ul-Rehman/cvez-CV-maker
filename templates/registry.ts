@@ -8,6 +8,7 @@ import { creativeProfileTemplate } from './creative-profile/definition';
 import { tealMinimalistTemplate } from './teal-minimalist/definition';
 import { navyExecutiveSidebarTemplate } from './navy-executive-sidebar/definition';
 import { EXTENDED_TEMPLATES } from './catalog-definitions';
+import { PREMIUM_80_TEMPLATES } from './premium-80-catalog';
 
 export const TEMPLATES: TemplateDefinition[] = [
   adeelSignatureTemplate,
@@ -19,6 +20,7 @@ export const TEMPLATES: TemplateDefinition[] = [
   jobhireChronologicalTemplate,
   jobhireCreativeTemplate,
   ...EXTENDED_TEMPLATES,
+  ...PREMIUM_80_TEMPLATES,
 ];
 
 export const TEMPLATE_KEYS = TEMPLATES.map((t) => t.key);

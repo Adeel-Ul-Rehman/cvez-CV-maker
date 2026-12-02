@@ -1,5 +1,6 @@
 import type { CvData } from './schema';
 import { getExtendedSampleData } from './extended-sample-data';
+import { getDomainSampleForPremiumTemplate } from './domain-sample-profiles';
 
 /**
  * Returns tailored showcase sample data for any registered CV template.
@@ -7,6 +8,9 @@ import { getExtendedSampleData } from './extended-sample-data';
 export function getSampleDataForTemplate(templateKey: string): CvData {
   const extended = getExtendedSampleData(templateKey);
   if (extended) return extended;
+
+  const premiumSample = getDomainSampleForPremiumTemplate(templateKey);
+  if (premiumSample) return premiumSample;
 
   // 1. Adeel Ul Rehman Signature Template (Real signature data)
   if (templateKey === 'adeel-signature') {
