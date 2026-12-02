@@ -238,10 +238,12 @@ export async function generateJobhireCreativeDocx(
   // ===================== MAIN COLUMN CONTENT =====================
   const mainChildren: any[] = [];
 
-  // Name & Summary
+  const headlineText = (basics as any).headline || (basics as any).title || '';
+
+  // Name & Headline & Summary
   mainChildren.push(
     new Paragraph({
-      spacing: { before: 40, after: 40 },
+      spacing: { before: 40, after: headlineText ? 15 : 40 },
       children: [
         new TextRun({
           text: basics.fullName,
@@ -253,6 +255,23 @@ export async function generateJobhireCreativeDocx(
       ],
     })
   );
+
+  if (headlineText) {
+    mainChildren.push(
+      new Paragraph({
+        spacing: { after: 40 },
+        children: [
+          new TextRun({
+            text: headlineText,
+            bold: true,
+            font: fontFamily,
+            size: 21,
+            color: '374151',
+          }),
+        ],
+      })
+    );
+  }
 
   if (basics.summary) {
     mainChildren.push(

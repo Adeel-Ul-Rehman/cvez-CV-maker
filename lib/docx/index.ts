@@ -1,4 +1,5 @@
 import type { CvData, CvConfig } from '@/lib/cv/schema';
+import { getTemplate } from '@/templates/registry';
 import { generateEuropassDocx } from './europass';
 import { generateJobhireChronologicalDocx } from './jobhire-chronological';
 import { generateJobhireCreativeDocx } from './jobhire-creative';
@@ -22,8 +23,20 @@ export async function generateDocx(
     case 'jobhire-creative':
       return await generateJobhireCreativeDocx(context);
     case 'europass':
-    default:
       return await generateEuropassDocx(context);
+    default: {
+      const tpl = getTemplate(templateKey);
+      if (tpl?.layoutHints?.columns === 2 || tpl?.layoutHints?.hasSidebar) {
+        return await generateJobhireCreativeDocx(context);
+      }
+      if (tpl?.layoutHints?.headerStyle === 'centered') {
+        return await generateJobhireChronologicalDocx(context);
+      }
+      if (tpl?.defaultConfig?.showPhoto) {
+        return await generateEuropassDocx(context);
+      }
+      return await generateAdeelSignatureDocx(context);
+    }
   }
 }
 

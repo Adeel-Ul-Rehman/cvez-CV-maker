@@ -30,7 +30,7 @@ export const educationItemSchema = z.object({
 export const skillLevelEnum = z.enum(['beginner', 'intermediate', 'advanced', 'expert']);
 
 export const skillItemSchema = z.object({
-  name: z.string().min(1, 'Skill name is required').max(80),
+  name: z.string().min(1, 'Skill name is required').max(160),
   level: skillLevelEnum.optional().nullable(),
 });
 

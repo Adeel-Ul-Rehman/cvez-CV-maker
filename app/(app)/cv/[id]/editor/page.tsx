@@ -27,7 +27,7 @@ import { TemplateRecommendModal } from '@/components/features/ai/template-recomm
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient, triggerBlobDownload } from '@/lib/api-client';
 import { compressImageTo100KB } from '@/lib/image-compressor';
-import { templateSupportsPhoto, getTemplate } from '@/templates/registry';
+import { templateSupportsPhoto, getTemplate, TEMPLATES } from '@/templates/registry';
 import {
   DndContext,
   closestCenter,
@@ -1960,6 +1960,32 @@ export default function CvEditorPage() {
                       Fit to 1 Page
                     </Button>
                   </div>
+
+                  {/* Quick Template Switcher across All 28 Templates */}
+                  <Select
+                    label="Resume Template Layout"
+                    value={templateKey}
+                    onChange={(e) => {
+                      const nextKey = e.target.value;
+                      const nextSupportsPhoto = templateSupportsPhoto(nextKey);
+                      const tplDef = getTemplate(nextKey);
+                      const nextConfig = {
+                        ...config,
+                        primaryColor: tplDef?.defaultConfig?.primaryColor || config.primaryColor,
+                        fontFamily: tplDef?.defaultConfig?.fontFamily || config.fontFamily,
+                        showPhoto: nextSupportsPhoto,
+                      };
+                      setTemplateKey(nextKey);
+                      setSupportsPhoto(nextSupportsPhoto);
+                      setConfig(nextConfig);
+                      triggerAutosave(undefined, nextKey, undefined, undefined, nextConfig);
+                      toastSuccess(`Switched template to ${tplDef?.name || nextKey}`);
+                    }}
+                    options={TEMPLATES.map((t) => ({
+                      label: `${t.name} (${t.category}${t.defaultConfig.showPhoto ? ' · Photo' : ''})`,
+                      value: t.key,
+                    }))}
+                  />
 
                   {/* Font Family (14 Professional Fonts) */}
                   <Select

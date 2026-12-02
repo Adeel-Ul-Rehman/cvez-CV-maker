@@ -12,7 +12,7 @@ import { apiClient } from '@/lib/api-client';
 import { Sparkles, ArrowRight, Check, Camera, FileText } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
 import { Spinner } from '@/components/ui/spinner';
-import { templateSupportsPhoto } from '@/templates/registry';
+import { TEMPLATES, templateSupportsPhoto } from '@/templates/registry';
 
 interface TemplateOption {
   key: string;
@@ -24,80 +24,20 @@ interface TemplateOption {
   sampleUrl: string;
 }
 
-const DEFAULT_TEMPLATES: TemplateOption[] = [
-  {
-    key: 'adeel-signature',
-    name: 'Adeel Ul Rehman Signature',
-    category: 'Signature',
-    ats: true,
-    supportsPhoto: false,
-    description: 'Official single-column layout with deep navy headers and structured projects.',
-    sampleUrl: '/api/templates/adeel-signature/sample-preview',
-  },
-  {
-    key: 'executive-modern-photo',
-    name: 'Executive Modern Photo',
-    category: 'Modern',
-    ats: false,
-    supportsPhoto: true,
-    description: 'Two-column format with candidate photo, cobalt blue accents, and typography.',
-    sampleUrl: '/api/templates/executive-modern-photo/sample-preview',
-  },
-  {
-    key: 'creative-profile',
-    name: 'Creative Profile Two-Column',
-    category: 'Creative',
-    ats: false,
-    supportsPhoto: true,
-    description: 'Vibrant layout with emerald green accents (#00B050), photo sidebar, and diamond bullets.',
-    sampleUrl: '/api/templates/creative-profile/sample-preview',
-  },
-  {
-    key: 'teal-minimalist',
-    name: 'Teal Minimalist Professional',
-    category: 'Modern',
-    ats: true,
-    supportsPhoto: false,
-    description: 'Clean UK/EU layout with petrol blue accents (#156082) and timeline work history.',
-    sampleUrl: '/api/templates/teal-minimalist/sample-preview',
-  },
-  {
-    key: 'navy-executive-sidebar',
-    name: 'Navy Executive Sidebar',
-    category: 'Executive',
-    ats: false,
-    supportsPhoto: false,
-    description: 'Solid deep navy sidebar (#003060), crisp white typography, and executive focus.',
-    sampleUrl: '/api/templates/navy-executive-sidebar/sample-preview',
-  },
-  {
-    key: 'europass',
-    name: 'Europass CV',
-    category: 'EU Standard',
-    ats: true,
-    supportsPhoto: true,
-    description: 'Structured EU format with timeline milestones and photo support.',
-    sampleUrl: '/api/templates/europass/sample-preview',
-  },
-  {
-    key: 'jobhire-chronological',
-    name: 'JobHire Chronological',
-    category: 'ATS Friendly',
-    ats: true,
-    supportsPhoto: false,
-    description: 'Single-column chronological layout engineered for 100% ATS readability.',
-    sampleUrl: '/api/templates/jobhire-chronological/sample-preview',
-  },
-  {
-    key: 'jobhire-creative',
-    name: 'JobHire Creative Modern',
-    category: 'Creative',
-    ats: false,
-    supportsPhoto: true,
-    description: 'Modern two-column design with sidebar metrics and distinctive typography.',
-    sampleUrl: '/api/templates/jobhire-creative/sample-preview',
-  },
-];
+const DEFAULT_TEMPLATES: TemplateOption[] = TEMPLATES.map((t) => ({
+  key: t.key,
+  name: t.name,
+  category: t.category,
+  ats:
+    t.category === 'ATS' ||
+    t.category === 'USA' ||
+    t.category === 'UK' ||
+    t.category === 'Simple' ||
+    t.layoutHints?.columns === 1,
+  supportsPhoto: Boolean(t.defaultConfig?.showPhoto),
+  description: t.description,
+  sampleUrl: `/api/templates/${t.key}/sample-preview`,
+}));
 
 function NewCvForm() {
   const router = useRouter();
@@ -111,6 +51,7 @@ function NewCvForm() {
   );
   const [cvTitle, setCvTitle] = useState('My CV');
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [loading, setLoading] = useState(false);
   const [recommendModalOpen, setRecommendModalOpen] = useState(false);
 
@@ -234,11 +175,33 @@ function NewCvForm() {
             </div>
           </div>
 
+          {/* Category filter pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            {['All', 'Simple', 'ATS', 'Business', 'Modern', 'Creative', 'USA', 'UK', 'EU', 'Asian', 'Academic', 'Technical', 'Minimal'].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                  categoryFilter === cat
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
             {templateOptions
               .filter((tpl) => {
-                if (photoFilter === 'with-photo') return tpl.supportsPhoto;
-                if (photoFilter === 'no-photo') return !tpl.supportsPhoto;
+                if (photoFilter === 'with-photo' && !tpl.supportsPhoto) return false;
+                if (photoFilter === 'no-photo' && tpl.supportsPhoto) return false;
+                if (categoryFilter !== 'All') {
+                  if (categoryFilter === 'ATS') return tpl.ats;
+                  return tpl.category === categoryFilter;
+                }
                 return true;
               })
               .map((tpl) => {

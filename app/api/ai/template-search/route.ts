@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sql } from '@/lib/db';
 import { requireAuth } from '@/lib/auth/middleware';
 import { handleApiError } from '@/lib/errors';
 import { aiCompleteJson, logAiUsage } from '@/lib/ai';
 import { enforceAiRateLimit } from '@/lib/ai/rate-limit';
 import { templateSearchSchema, templateSearchAiOutputSchema } from '@/lib/schemas/ai';
+import { getMergedTemplateCatalog } from '@/lib/cv/template-catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,21 +21,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { query } = templateSearchSchema.parse(body);
 
-    // Fetch active templates
-    const templates = await sql`
-      SELECT template_key, name, description, category, definition
-      FROM templates
-      WHERE is_active = TRUE
-      ORDER BY display_order;
-    `;
+    // Fetch merged active templates catalog (DB + built-in registry)
+    const catalog = await getMergedTemplateCatalog();
 
-    const knownKeys = templates.map((t) => t.template_key);
-    const templateCatalog = templates.map((t) => ({
-      key: t.template_key,
+    const knownKeys = catalog.map((t) => t.key);
+    const templateCatalog = catalog.map((t) => ({
+      key: t.key,
       name: t.name,
       description: t.description,
       category: t.category,
-      tags: [t.category, ...(t.definition?.supportedSections || [])],
+      tags: [t.category, t.supportsPhoto ? 'photo' : 'no-photo', ...(t.supportedSections || [])],
     }));
 
     const systemPrompt = `You are a semantic search specialist for a resume template catalog.

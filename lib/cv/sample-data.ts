@@ -1,15 +1,13 @@
 import type { CvData } from './schema';
+import { getExtendedSampleData } from './extended-sample-data';
 
 /**
  * Returns tailored showcase sample data for any registered CV template.
- * - 'adeel-signature': Adeel Ul Rehman's real signature data from Adeel_Ul_Rehman_CV.docx.
- * - 'creative-profile': General creative candidate data with photo, hobbies, interests, and emerald accents.
- * - 'teal-minimalist': General operations/professional candidate data with timeline history and petrol blue accents.
- * - 'navy-executive-sidebar': General executive leader data with solid navy sidebar and career metrics.
- * - 'executive-modern-photo': General senior engineer data with photo and cobalt accents.
- * - default: Standard professional profile (for europass, jobhire-chronological, jobhire-creative).
  */
 export function getSampleDataForTemplate(templateKey: string): CvData {
+  const extended = getExtendedSampleData(templateKey);
+  if (extended) return extended;
+
   // 1. Adeel Ul Rehman Signature Template (Real signature data)
   if (templateKey === 'adeel-signature') {
     return {

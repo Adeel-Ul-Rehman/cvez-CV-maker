@@ -24,7 +24,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
-import { templateSupportsPhoto } from '@/templates/registry';
+import { TEMPLATES, templateSupportsPhoto } from '@/templates/registry';
 
 interface TemplateItem {
   key: string;
@@ -36,87 +36,36 @@ interface TemplateItem {
   sampleUrl: string;
 }
 
-const ALL_TEMPLATES: TemplateItem[] = [
-  {
-    key: 'adeel-signature',
-    name: 'Adeel Ul Rehman Signature',
-    description:
-      'Official signature CV of Adeel Ul Rehman. High-density single-column format with deep navy headings (#1F3864) strictly on one page.',
-    category: 'Modern',
-    isAts: true,
-    supportsPhoto: false,
-    sampleUrl: '/api/templates/adeel-signature/sample-preview',
-  },
-  {
-    key: 'executive-modern-photo',
-    name: 'Executive Modern Photo',
-    description:
-      'Distinctive two-column format with candidate photo, deep cobalt blue accents, and clean typography strictly on one page.',
-    category: 'Modern',
-    isAts: false,
-    supportsPhoto: true,
-    sampleUrl: '/api/templates/executive-modern-photo/sample-preview',
-  },
-  {
-    key: 'creative-profile',
-    name: 'Creative Profile Two-Column',
-    description:
-      'Vibrant two-column layout featuring emerald green accents (#00B050), photo profile sidebar, and diamond bullet points on one page.',
-    category: 'Creative',
-    isAts: false,
-    supportsPhoto: true,
-    sampleUrl: '/api/templates/creative-profile/sample-preview',
-  },
-  {
-    key: 'teal-minimalist',
-    name: 'Teal Minimalist Professional',
-    description:
-      'Clean modern UK/EU layout with petrol blue accents (#156082), prominent contact header, and timeline work history on one page.',
-    category: 'Modern',
-    isAts: true,
-    supportsPhoto: false,
-    sampleUrl: '/api/templates/teal-minimalist/sample-preview',
-  },
-  {
-    key: 'navy-executive-sidebar',
-    name: 'Navy Executive Sidebar',
-    description:
-      'Executive CV layout with a solid deep navy sidebar (#003060), crisp white typography, and structured career experience.',
-    category: 'Modern',
-    isAts: false,
-    supportsPhoto: false,
-    sampleUrl: '/api/templates/navy-executive-sidebar/sample-preview',
-  },
-  {
-    key: 'europass',
-    name: 'Europass CV',
-    description: 'Official European Union standard with structured timeline and profile photo.',
-    category: 'EU',
-    isAts: true,
-    supportsPhoto: true,
-    sampleUrl: '/api/templates/europass/sample-preview',
-  },
-  {
-    key: 'jobhire-chronological',
-    name: 'JobHire Chronological',
-    description: 'Classic single-column layout engineered for 100% ATS parser readability.',
-    category: 'Classic',
-    isAts: true,
-    supportsPhoto: false,
-    sampleUrl: '/api/templates/jobhire-chronological/sample-preview',
-  },
-  {
-    key: 'jobhire-creative',
-    name: 'JobHire Creative Modern',
-    description: 'Distinctive two-column creative format with accent sidebar and skill ratings.',
-    category: 'Creative',
-    isAts: false,
-    supportsPhoto: true,
-    sampleUrl: '/api/templates/jobhire-creative/sample-preview',
-  },
-];
+const ALL_TEMPLATES: TemplateItem[] = TEMPLATES.map((t) => ({
+  key: t.key,
+  name: t.name,
+  description: t.description,
+  category: t.category,
+  isAts:
+    t.category === 'ATS' ||
+    t.category === 'USA' ||
+    t.category === 'UK' ||
+    t.category === 'Simple' ||
+    t.layoutHints?.columns === 1,
+  supportsPhoto: Boolean(t.defaultConfig?.showPhoto),
+  sampleUrl: `/api/templates/${t.key}/sample-preview`,
+}));
 
-const CATEGORIES = ['All', 'ATS', 'Modern', 'Classic', 'EU', 'Creative'];
+const CATEGORIES = [
+  'All',
+  'Simple',
+  'ATS',
+  'Business',
+  'Modern',
+  'Creative',
+  'USA',
+  'UK',
+  'EU',
+  'Asian',
+  'Academic',
+  'Technical',
+  'Minimal',
+];
 
 export default function TemplatesPage() {
   const router = useRouter();
@@ -179,11 +128,16 @@ export default function TemplatesPage() {
     if (photoFilter === 'no-photo' && hasPhoto) return false;
     if (atsOnly && !tpl.isAts) return false;
     if (selectedCategory !== 'All') {
-      if (selectedCategory === 'ATS' && !tpl.isAts) return false;
-      if (selectedCategory === 'Modern' && tpl.category !== 'Modern' && tpl.category !== 'Creative') return false;
-      if (selectedCategory === 'Classic' && tpl.category !== 'Classic') return false;
-      if (selectedCategory === 'EU' && tpl.category !== 'EU') return false;
-      if (selectedCategory === 'Creative' && tpl.category !== 'Creative') return false;
+      if (selectedCategory === 'ATS') {
+        if (!tpl.isAts) return false;
+      } else if (tpl.category !== selectedCategory) {
+        return false;
+      }
+    }
+    if (!aiRanking && searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      const hay = `${tpl.name} ${tpl.category} ${tpl.description}`.toLowerCase();
+      if (!hay.includes(q)) return false;
     }
     return true;
   }).sort((a, b) => {

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { sql } from '@/lib/db';
 import { requireAuth } from '@/lib/auth/middleware';
 import { handleApiError } from '@/lib/errors';
 import { aiCompleteJson, logAiUsage } from '@/lib/ai';
 import { enforceAiRateLimit } from '@/lib/ai/rate-limit';
 import { templateRecommendSchema, templateRecommendAiOutputSchema } from '@/lib/schemas/ai';
+import { getMergedTemplateCatalog } from '@/lib/cv/template-catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,22 +21,18 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { jobDescription } = templateRecommendSchema.parse(body);
 
-    // Fetch active templates from DB
-    const templates = await sql`
-      SELECT template_key, name, description, category, definition
-      FROM templates
-      WHERE is_active = TRUE
-      ORDER BY display_order;
-    `;
+    // Fetch merged active templates catalog (DB + built-in registry)
+    const catalog = await getMergedTemplateCatalog();
 
-    const knownKeys = templates.map((t) => t.template_key);
-    const templateSummaries = templates.map((t) => ({
-      key: t.template_key,
+    const knownKeys = catalog.map((t) => t.key);
+    const templateSummaries = catalog.map((t) => ({
+      key: t.key,
       name: t.name,
       description: t.description,
       category: t.category,
-      columns: t.definition?.layoutHints?.columns || 1,
-      supportedSections: t.definition?.supportedSections || [],
+      supportsPhoto: t.supportsPhoto,
+      columns: t.columns,
+      supportedSections: t.supportedSections,
     }));
 
     const systemPrompt = `You are an expert career consultant and resume strategist.

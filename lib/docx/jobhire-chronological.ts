@@ -31,11 +31,13 @@ export async function generateJobhireChronologicalDocx(
 
   const docChildren: any[] = [];
 
+  const headlineText = (basics as any).headline || (basics as any).title || '';
+
   // ===================== CENTERED HEADER (NO PHOTO) =====================
   docChildren.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { after: 60 },
+      spacing: { after: headlineText ? 20 : 60 },
       children: [
         new TextRun({
           text: basics.fullName.toUpperCase(),
@@ -47,6 +49,24 @@ export async function generateJobhireChronologicalDocx(
       ],
     })
   );
+
+  if (headlineText) {
+    docChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { after: 60 },
+        children: [
+          new TextRun({
+            text: headlineText,
+            bold: true,
+            font: fontFamily,
+            size: 21,
+            color: '374151',
+          }),
+        ],
+      })
+    );
+  }
 
   const contactParts: string[] = [
     basics.location,

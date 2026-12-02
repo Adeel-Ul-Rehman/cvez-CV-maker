@@ -38,9 +38,10 @@ export async function generateEuropassDocx(ctx: DocxRenderContext): Promise<Buff
     photoBuffer = await fetchImageBuffer(basics.photoUrl);
   }
 
+  const headlineText = (basics as any).headline || (basics as any).title || '';
   const contactParagraphs: Paragraph[] = [
     new Paragraph({
-      spacing: { after: 60 },
+      spacing: { after: headlineText ? 20 : 60 },
       children: [
         new TextRun({
           text: basics.fullName,
@@ -51,6 +52,22 @@ export async function generateEuropassDocx(ctx: DocxRenderContext): Promise<Buff
         }),
       ],
     }),
+    ...(headlineText
+      ? [
+          new Paragraph({
+            spacing: { after: 60 },
+            children: [
+              new TextRun({
+                text: headlineText,
+                bold: true,
+                font: fontFamily,
+                size: 21, // 10.5pt
+                color: '374151',
+              }),
+            ],
+          }),
+        ]
+      : []),
   ];
 
   const contactLines = [

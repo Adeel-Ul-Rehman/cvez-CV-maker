@@ -1,6 +1,8 @@
 export type TemplateCategory =
   | "ATS"
+  | "Simple"
   | "Modern"
+  | "Business"
   | "Classic"
   | "EU"
   | "UK"
@@ -8,7 +10,8 @@ export type TemplateCategory =
   | "Asian"
   | "Creative"
   | "Minimal"
-  | "Academic";
+  | "Academic"
+  | "Technical";
 
 export type SupportedSection =
   | "summary"
