@@ -216,11 +216,18 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <Link href="/cv/new">
-              <Button variant="primary" leftIcon={<PlusCircle className="h-4 w-4" />}>
-                New CV
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link href="/cv/new?mode=tailor">
+                <Button variant="outline" size="sm" leftIcon={<Sparkles className="h-4 w-4 text-primary-600" />}>
+                  Import &amp; Tailor
+                </Button>
+              </Link>
+              <Link href="/cv/new">
+                <Button variant="primary" size="sm" leftIcon={<PlusCircle className="h-4 w-4" />}>
+                  New CV
+                </Button>
+              </Link>
+            </div>
           )}
         </div>
       </div>

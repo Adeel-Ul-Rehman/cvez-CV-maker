@@ -81,8 +81,8 @@ export async function POST(req: NextRequest) {
         basics: mergedBasics,
         sections: mergedSections,
         meta: {
-          wizardCompleted: false,
-          wizardStep: 1,
+          wizardCompleted: Boolean(partialData?.meta?.wizardCompleted ?? partialConfig?.wizardCompleted ?? false),
+          wizardStep: Number(partialData?.meta?.wizardStep ?? partialConfig?.wizardStep ?? 1),
         },
       };
 
@@ -107,8 +107,8 @@ export async function POST(req: NextRequest) {
               },
             }
           : {}),
-        wizardCompleted: false,
-        wizardStep: 1,
+        wizardCompleted: Boolean(partialConfig?.wizardCompleted ?? partialData?.meta?.wizardCompleted ?? false),
+        wizardStep: Number(partialConfig?.wizardStep ?? partialData?.meta?.wizardStep ?? 1),
         ...(partialConfig || {}),
         showPhoto: supportsPhoto
           ? (partialConfig?.showPhoto ?? defaultConf.showPhoto)

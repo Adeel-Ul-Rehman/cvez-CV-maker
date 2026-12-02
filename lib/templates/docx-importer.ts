@@ -569,3 +569,41 @@ export function extractDocxTemplateFromBuffer(
     photoExt,
   };
 }
+
+/**
+ * Extracts readable structured plain text from any Microsoft Word (.docx) buffer
+ * purely in Node.js without external binaries or disk temp files.
+ */
+export function extractDocxPlainText(docxBuffer: Buffer): string {
+  const entries = readDocxZipEntries(docxBuffer);
+  const xmlParts = [
+    entries['word/header1.xml']?.toString('utf8') || '',
+    entries['word/document.xml']?.toString('utf8') || '',
+    entries['word/footer1.xml']?.toString('utf8') || '',
+  ].filter(Boolean);
+
+  if (xmlParts.length === 0 || !entries['word/document.xml']) {
+    throw new Error('The uploaded .docx file does not contain readable word/document.xml');
+  }
+
+  const lines: string[] = [];
+  for (const xml of xmlParts) {
+    const formatted = xml
+      .replace(/<\/w:tc>/g, ' | ')
+      .replace(/<\/w:p>/g, '\n')
+      .replace(/<w:br\b[^>]*\/>/g, '\n')
+      .replace(/<w:tab\b[^>]*\/>/g, '  ')
+      .replace(/<[^>]+>/g, '');
+
+    for (const rawLine of formatted.split('\n')) {
+      const clean = decodeXmlEntities(rawLine)
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/\s+\|\s+/g, ' | ')
+        .replace(/^(\s*\|\s*)+|(\s*\|\s*)+$/g, '')
+        .trim();
+      if (clean) lines.push(clean);
+    }
+  }
+
+  return lines.join('\n').slice(0, 24000);
+}

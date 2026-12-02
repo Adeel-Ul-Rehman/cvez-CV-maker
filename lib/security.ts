@@ -141,6 +141,15 @@ export function validateDocxZipMagicBytes(buf: Buffer): boolean {
 }
 
 /**
+ * Verifies PDF "%PDF-" magic bytes signature.
+ */
+export function validatePdfMagicBytes(buf: Buffer): boolean {
+  if (!buf || buf.length < 5) return false;
+  const header = buf.subarray(0, 16).toString('ascii');
+  return header.includes('%PDF-');
+}
+
+/**
  * Prevents open redirects by ensuring redirect targets stay inside our own origin path.
  */
 export function sanitizeInternalRedirect(raw: string | null | undefined, fallback = '/dashboard'): string {

@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { TemplateRecommendModal } from '@/components/features/ai/template-recommend-modal';
+import { TailorExistingCvPanel } from '@/components/features/ai/tailor-existing-cv-panel';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
-import { Sparkles, ArrowRight, Check, Camera, FileText, Search } from 'lucide-react';
+import { Sparkles, ArrowRight, Check, Camera, FileText, Search, Layers } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
 import { Spinner } from '@/components/ui/spinner';
 import { TEMPLATES, templateSupportsPhoto } from '@/templates/registry';
@@ -43,7 +44,10 @@ function NewCvForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedTemplate = searchParams.get('template');
+  const initialMode = searchParams.get('mode') === 'tailor' ? 'tailor' : 'template';
   const { user } = useAppSelector((state) => state.auth);
+
+  const [creationMode, setCreationMode] = useState<'template' | 'tailor'>(initialMode);
 
   const [templateOptions, setTemplateOptions] = useState<TemplateOption[]>(DEFAULT_TEMPLATES);
   const [selectedTemplate, setSelectedTemplate] = useState<string>(
@@ -152,23 +156,59 @@ function NewCvForm() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 py-4 sm:py-6 px-1 sm:px-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display">
-            Create a New CV
+            {creationMode === 'tailor' ? 'Import & Tailor CV for a Job' : 'Create a New CV'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Choose any layout from {templateOptions.length}+ designs and name your document.
+            {creationMode === 'tailor'
+              ? 'Upload your existing CV (.pdf, .docx, image) + target job description to auto-select the best layout and tailor content.'
+              : `Choose any layout from ${templateOptions.length}+ designs and name your document.`}
           </p>
         </div>
 
+        {/* Clean 2-Mode Switcher */}
+        <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setCreationMode('template')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+              creationMode === 'template'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5 text-primary-600" />
+            <span>Choose Template</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCreationMode('tailor')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+              creationMode === 'tailor'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-primary-600" />
+            <span>Import &amp; Tailor</span>
+          </button>
+        </div>
+      </div>
+
+      {creationMode === 'tailor' ? (
+        <TailorExistingCvPanel />
+      ) : (
+      <>
+      <div className="flex justify-end -mt-2">
         <Button
           variant="outline"
           size="sm"
           type="button"
           onClick={() => setRecommendModalOpen(true)}
           leftIcon={<Sparkles className="h-4 w-4 text-primary-600" />}
-          className="self-start sm:self-auto text-xs sm:text-sm bg-white dark:bg-slate-900"
+          className="text-xs sm:text-sm bg-white dark:bg-slate-900"
         >
           AI Template Advisor
         </Button>
@@ -385,6 +425,8 @@ function NewCvForm() {
           toastSuccess('Template Selected', `Selected template: ${key}`);
         }}
       />
+      </>
+      )}
     </div>
   );
 }
