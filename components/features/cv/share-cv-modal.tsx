@@ -54,11 +54,11 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
         );
         const nextSlug = res.public_slug || res.data?.public_slug || null;
         onUpdated({ isPublic: true, publicSlug: nextSlug });
-        toastSuccess('Public live link enabled', 'Anyone with this link can view & download your CV.');
+        toastSuccess('Public link enabled');
       } else {
         await apiClient.delete(`/api/cv/${cv.id}/share`);
         onUpdated({ isPublic: false, publicSlug: null });
-        toastSuccess('Public link disabled', 'This CV is now private again.');
+        toastSuccess('Public link disabled');
       }
     } catch (err: any) {
       toastError('Failed to update share link', err?.message || 'Please try again.');
@@ -79,9 +79,9 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
         publicAllowPdf: key === 'publicAllowPdf' ? val : cv.publicAllowPdf,
         publicHideContact: key === 'publicHideContact' ? val : cv.publicHideContact,
       });
-      toastSuccess('Sharing settings updated');
+      toastSuccess('Updated');
     } catch (err: any) {
-      toastError('Update failed', err?.message || 'Could not save sharing preference.');
+      toastError('Update failed', err?.message || 'Could not save setting.');
     } finally {
       setUpdatingPref(false);
     }
@@ -91,9 +91,9 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
     if (!shareUrl) return;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      toastSuccess('Link copied', 'Public CV link copied to clipboard.');
+      toastSuccess('Link copied');
     } catch {
-      toastError('Copy failed', 'Select the link field and copy manually.');
+      toastError('Copy failed');
     }
   };
 
@@ -112,23 +112,16 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Share Public Live Link"
-      description="Anyone with this link can preview and download your CV without needing an account — just like Google Drive link sharing."
+      title="Share Link"
+      backdropClassName="backdrop-blur-md bg-transparent"
     >
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <div className="flex items-start gap-2.5">
-            <Globe className={`h-5 w-5 mt-0.5 shrink-0 ${cv.isPublic ? 'text-emerald-500' : 'text-slate-400'}`} />
-            <div>
-              <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">
-                Anyone with the link can view
-              </p>
-              <p className="text-xs text-slate-500">
-                {cv.isPublic
-                  ? 'Live public preview & downloads are active.'
-                  : 'Currently private. Turn ON to generate a public link.'}
-              </p>
-            </div>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Globe className={`h-4 w-4 shrink-0 ${cv.isPublic ? 'text-emerald-500' : 'text-slate-400'}`} />
+            <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+              Public Access
+            </span>
           </div>
           <Switch checked={cv.isPublic} onChange={handleToggleShare} disabled={toggling} />
         </div>
@@ -137,7 +130,7 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <Input value={shareUrl} readOnly className="font-mono text-xs select-all" />
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Button
                   variant="outline"
                   size="sm"
@@ -164,16 +157,11 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/70 dark:bg-slate-900/50">
+            <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5 bg-slate-50/60 dark:bg-slate-900/50">
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                    Allow Viewers to Download (PDF, DOCX, PNG, JPG)
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Lets anyone with the link download your CV in all formats.
-                  </p>
-                </div>
+                <span className="text-xs font-medium text-slate-800 dark:text-slate-100">
+                  Allow Downloads
+                </span>
                 <Switch
                   checked={allowDownloads}
                   disabled={updatingPref}
@@ -181,14 +169,9 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
                 />
               </div>
               <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                <div>
-                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                    Hide Email &amp; Phone on Public Link
-                  </p>
-                  <p className="text-[11px] text-slate-500">
-                    Masks email and phone from public viewers and downloads.
-                  </p>
-                </div>
+                <span className="text-xs font-medium text-slate-800 dark:text-slate-100">
+                  Hide Email &amp; Phone
+                </span>
                 <Switch
                   checked={hideContact}
                   disabled={updatingPref}
@@ -202,4 +185,3 @@ export function ShareCvModal({ isOpen, onClose, cv, onUpdated }: ShareCvModalPro
     </Modal>
   );
 }
-

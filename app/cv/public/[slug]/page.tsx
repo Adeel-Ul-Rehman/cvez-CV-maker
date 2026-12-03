@@ -7,16 +7,12 @@ import { Logo } from '@/components/ui/logo';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { CvRenderer } from '@/lib/renderer/CvRenderer';
+import { CvDownloadDropdown, type CvDownloadFormat } from '@/components/features/cv/cv-download-dropdown';
 import { apiClient, triggerBlobDownload } from '@/lib/api-client';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import {
   AlertCircle,
   ArrowRight,
-  ChevronDown,
-  Download,
-  FileImage,
-  FileText,
-  FileType2,
   Globe,
   Share2,
 } from 'lucide-react';
@@ -37,8 +33,6 @@ interface PublicCvData {
   };
 }
 
-type PublicExportFormat = 'pdf' | 'docx' | 'png' | 'jpg';
-
 export default function PublicCvPage() {
   const params = useParams();
   const slug = params.slug as string;
@@ -46,8 +40,7 @@ export default function PublicCvPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cvInfo, setCvInfo] = useState<PublicCvData | null>(null);
-  const [downloadingFmt, setDownloadingFmt] = useState<PublicExportFormat | null>(null);
-  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  const [downloadingFmt, setDownloadingFmt] = useState<CvDownloadFormat | null>(null);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const docRef = useRef<HTMLDivElement>(null);
@@ -94,9 +87,8 @@ export default function PublicCvPage() {
     return () => ro.disconnect();
   }, [cvInfo]);
 
-  const handlePublicDownload = async (format: PublicExportFormat) => {
+  const handlePublicDownload = async (format: CvDownloadFormat) => {
     if (!cvInfo) return;
-    setDownloadMenuOpen(false);
     setDownloadingFmt(format);
 
     try {
@@ -203,77 +195,14 @@ export default function PublicCvPage() {
           </Button>
 
           {downloadsAllowed && (
-            <div className="relative">
-              <Button
-                variant="primary"
-                size="sm"
-                loading={Boolean(downloadingFmt)}
-                onClick={() => setDownloadMenuOpen((prev) => !prev)}
-                leftIcon={<Download className="h-3.5 w-3.5" />}
-                rightIcon={<ChevronDown className="h-3.5 w-3.5" />}
-                className="text-xs sm:text-sm"
-              >
-                {downloadingFmt ? `Exporting ${downloadingFmt.toUpperCase()}...` : 'Download'}
-              </Button>
-
-              {downloadMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setDownloadMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-1.5 z-50 text-xs animate-in fade-in zoom-in-95">
-                    <p className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Download CV As
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handlePublicDownload('pdf')}
-                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 font-semibold text-slate-800 dark:text-slate-100"
-                    >
-                      <FileText className="h-4 w-4 text-rose-500" />
-                      <div>
-                        <p>PDF Document (.pdf)</p>
-                        <p className="text-[10px] font-normal text-slate-400">Print-ready A4 resume</p>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePublicDownload('docx')}
-                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 font-semibold text-slate-800 dark:text-slate-100"
-                    >
-                      <FileType2 className="h-4 w-4 text-blue-500" />
-                      <div>
-                        <p>Word Document (.docx)</p>
-                        <p className="text-[10px] font-normal text-slate-400">Editable MS Word file</p>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePublicDownload('png')}
-                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 font-semibold text-slate-800 dark:text-slate-100"
-                    >
-                      <FileImage className="h-4 w-4 text-emerald-500" />
-                      <div>
-                        <p>PNG Image (.png)</p>
-                        <p className="text-[10px] font-normal text-slate-400">Crisp high-res image</p>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePublicDownload('jpg')}
-                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 font-semibold text-slate-800 dark:text-slate-100"
-                    >
-                      <FileImage className="h-4 w-4 text-amber-500" />
-                      <div>
-                        <p>JPG Image (.jpg)</p>
-                        <p className="text-[10px] font-normal text-slate-400">Compact image format</p>
-                      </div>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+            <CvDownloadDropdown
+              variant="primary"
+              size="sm"
+              label="Download"
+              loadingFormat={downloadingFmt}
+              onSelectFormat={handlePublicDownload}
+              className="text-xs sm:text-sm"
+            />
           )}
 
           <Link href="/register" className="hidden sm:inline-flex">
@@ -288,25 +217,6 @@ export default function PublicCvPage() {
           </Link>
         </div>
       </header>
-
-      {/* Mobile Quick Format Bar (one-tap PDF / DOCX / PNG / JPG without digging) */}
-      {downloadsAllowed && (
-        <div className="sm:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-between gap-1.5 overflow-x-auto">
-          <span className="text-[11px] font-semibold text-slate-500 shrink-0 mr-1">Save:</span>
-          {(['pdf', 'docx', 'png', 'jpg'] as const).map((fmt) => (
-            <button
-              key={fmt}
-              type="button"
-              disabled={Boolean(downloadingFmt)}
-              onClick={() => handlePublicDownload(fmt)}
-              className="flex-1 min-w-[66px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1 disabled:opacity-50"
-            >
-              <Download className="h-3 w-3 text-primary-600 shrink-0" />
-              <span>{downloadingFmt === fmt ? '...' : fmt.toUpperCase()}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Main Responsive Scaled CV View Area */}
       <main className="flex-1 px-2.5 sm:px-6 lg:px-8 py-4 sm:py-8 flex justify-center items-start">

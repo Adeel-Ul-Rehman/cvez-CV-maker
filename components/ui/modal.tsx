@@ -13,6 +13,7 @@ export interface ModalProps {
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
   showCloseButton?: boolean;
+  backdropClassName?: string;
 }
 
 export function Modal({
@@ -24,6 +25,7 @@ export function Modal({
   maxWidth,
   size,
   showCloseButton = true,
+  backdropClassName,
 }: ModalProps) {
   const actualWidth = size || maxWidth || 'md';
   const modalRef = useRef<HTMLDivElement>(null);
@@ -60,7 +62,10 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+      className={cn(
+        'fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200',
+        backdropClassName || 'bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm'
+      )}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();

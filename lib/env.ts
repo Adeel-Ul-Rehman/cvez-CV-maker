@@ -42,8 +42,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16).default('cv_maker_super_secure_jwt_secret_2026_xyz'),
   JWT_REFRESH_SECRET: z.string().min(16).default('cv_maker_super_secure_refresh_secret_2026_xyz'),
   OTP_EXPIRY_MINUTES: z.coerce.number().positive().default(10),
-  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().positive().default(15),
-  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().positive().default(7),
+  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().positive().default(120).transform((v) => Math.max(120, v)),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().positive().default(30).transform((v) => Math.max(30, v)),
   BCRYPT_ROUNDS: z.coerce.number().min(4).max(14).default(10),
   COOKIE_DOMAIN: z.string().default('localhost'),
   COOKIE_SECURE: z

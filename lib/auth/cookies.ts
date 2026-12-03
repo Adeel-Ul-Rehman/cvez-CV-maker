@@ -88,7 +88,7 @@ export function setAuthCookies(res: NextResponse, tokens: TokenPair): void {
     sameSite: 'lax',
     secure,
     path: '/',
-    maxAge: (Number(env.ACCESS_TOKEN_TTL_MINUTES) || 15) * 60,
+    maxAge: (Number(env.ACCESS_TOKEN_TTL_MINUTES) || 120) * 60,
     ...(domain ? { domain } : {}),
   });
 
@@ -97,7 +97,7 @@ export function setAuthCookies(res: NextResponse, tokens: TokenPair): void {
     sameSite: 'lax',
     secure,
     path: '/',
-    maxAge: (Number(env.REFRESH_TOKEN_TTL_DAYS) || 7) * 24 * 60 * 60,
+    maxAge: (Number(env.REFRESH_TOKEN_TTL_DAYS) || 30) * 24 * 60 * 60,
     ...(domain ? { domain } : {}),
   });
 }

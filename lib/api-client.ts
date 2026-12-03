@@ -209,12 +209,29 @@ apiClient.downloadBlob = async (url: string, method = 'POST', body?: any): Promi
   const headers: Record<string, string> = {};
   if (!isFormData && body) headers['Content-Type'] = 'application/json';
 
-  const res = await fetch(url, {
-    method,
-    headers,
-    credentials: 'include',
-    body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
-  });
+  const makeFetch = () =>
+    fetch(url, {
+      method,
+      headers,
+      credentials: 'include',
+      body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
+    });
+
+  let res = await makeFetch();
+
+  if (res.status === 401) {
+    try {
+      const refreshRes = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (refreshRes.ok) {
+        res = await makeFetch();
+      }
+    } catch {
+      // let downstream error handler surface 401
+    }
+  }
 
   if (!res.ok) {
     let msg = 'Failed to download file';

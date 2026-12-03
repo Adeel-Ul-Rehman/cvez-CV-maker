@@ -20,6 +20,7 @@ import { JobMatchModal } from '@/components/features/ai/job-match-modal';
 import { BulletLibraryModal } from '@/components/features/cv/bullet-library-modal';
 import { CvStrengthMeter } from '@/components/features/cv/cv-strength-meter';
 import { ShareCvModal } from '@/components/features/cv/share-cv-modal';
+import { CvDownloadDropdown } from '@/components/features/cv/cv-download-dropdown';
 import {
   MobileDesignStudio,
   CV_FONT_OPTIONS,
@@ -70,7 +71,6 @@ import {
   ArrowLeft,
   ArrowUp,
   ArrowDown,
-  Download,
   Share2,
   Sparkles,
   History,
@@ -338,7 +338,6 @@ export default function CvEditorPage() {
 
   // Modals state
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [exportDropdownOpen, setExportDropdownOpen] = useState(false);
   const [aiMenuOpen, setAiMenuOpen] = useState(false);
   const [exportingFmt, setExportingFmt] = useState<string | null>(null);
 
@@ -805,7 +804,6 @@ export default function CvEditorPage() {
   // Export Download Trigger
   const handleExport = async (fmt: string) => {
     setExportingFmt(fmt);
-    setExportDropdownOpen(false);
     try {
       const blob = await apiClient.downloadBlob(`/api/cv/${cvId}/export/${fmt}`, 'POST');
       triggerBlobDownload(
@@ -1097,54 +1095,22 @@ export default function CvEditorPage() {
             <span className="hidden sm:inline">Share</span>
           </Button>
 
-          {/* Export Dropdown */}
-          <div className="relative">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setExportDropdownOpen(!exportDropdownOpen)}
-              loading={Boolean(exportingFmt)}
-              leftIcon={<Download className="h-4 w-4" />}
-              rightIcon={<ChevronDown className="h-3 w-3 hidden sm:inline" />}
-              className="px-2.5 sm:px-3"
-            >
-              <span className="hidden sm:inline">Export</span>
-            </Button>
-
-            {exportDropdownOpen && (
-              <div
-                className="absolute right-0 mt-1 w-48 rounded-xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 text-xs font-medium"
-                onClick={() => setExportDropdownOpen(false)}
-              >
-                {['pdf', 'docx', 'png', 'jpg'].map((fmt) => (
-                  <button
-                    key={fmt}
-                    type="button"
-                    onClick={() => handleExport(fmt)}
-                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between text-slate-700 dark:text-slate-300 uppercase"
-                  >
-                    <span>Download {fmt}</span>
-                    <span className="text-[10px] text-slate-400">.{fmt}</span>
-                  </button>
-                ))}
-                <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setExportDropdownOpen(false);
-                    const shared = await sharePdfFileViaNativeSheet(cvId, title);
-                    if (!shared) {
-                      handleExport('pdf');
-                    }
-                  }}
-                  className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between text-primary-600 dark:text-primary-400 font-semibold"
-                >
-                  <span>Share PDF to Apps</span>
-                  <Share2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
+          {/* Unified Download Dropdown */}
+          <CvDownloadDropdown
+            variant="primary"
+            size="sm"
+            label="Download"
+            showLabelOnMobile={false}
+            loadingFormat={exportingFmt}
+            onSelectFormat={(fmt) => handleExport(fmt)}
+            onSharePdf={async () => {
+              const shared = await sharePdfFileViaNativeSheet(cvId, title);
+              if (!shared) {
+                handleExport('pdf');
+              }
+            }}
+            className="px-2.5 sm:px-3"
+          />
 
           {/* Save & Exit to My CVs Button */}
           <Button

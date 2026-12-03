@@ -35,6 +35,7 @@ import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
 import { LiveCvCanvas } from '@/components/features/cv/live-cv-canvas';
+import { CvDownloadDropdown, type CvDownloadFormat } from '@/components/features/cv/cv-download-dropdown';
 import { defaultConfigFor } from '@/lib/cv/schema';
 import { compressImageTo100KB } from '@/lib/image-compressor';
 import { templateSupportsPhoto } from '@/templates/registry';
@@ -61,7 +62,6 @@ import {
   UploadCloud,
   Eye,
   FileEdit,
-  Download,
   BookOpen,
   Share2,
 } from 'lucide-react';
@@ -95,14 +95,14 @@ export default function CvWizardPage() {
   const [savedStatus, setSavedStatus] = useState<'saved' | 'saving' | 'idle'>('idle');
   const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
   const [previewTimestamp, setPreviewTimestamp] = useState<number>(Date.now());
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [downloadingFmt, setDownloadingFmt] = useState<string | null>(null);
 
-  const handleWizardExportPdf = async () => {
-    setDownloadingPdf(true);
+  const handleWizardExport = async (fmt: CvDownloadFormat) => {
+    setDownloadingFmt(fmt);
     try {
       await saveProgress();
-      const blob = await apiClient.downloadBlob(`/api/cv/${cvId}/export/pdf`, 'POST');
-      const filename = `${(cvTitle || 'resume').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      const blob = await apiClient.downloadBlob(`/api/cv/${cvId}/export/${fmt}`, 'POST');
+      const filename = `${(cvTitle || 'resume').replace(/[^a-zA-Z0-9_-]/g, '_')}.${fmt}`;
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -111,11 +111,11 @@ export default function CvWizardPage() {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toastSuccess('Download complete', 'Your PDF resume has been downloaded.');
+      toastSuccess(`Downloaded ${fmt.toUpperCase()}`, `Saved ${filename}`);
     } catch (err: any) {
-      toastError('Download failed', err?.message || 'Could not export PDF.');
+      toastError('Download failed', err?.message || `Could not export ${fmt.toUpperCase()}.`);
     } finally {
-      setDownloadingPdf(false);
+      setDownloadingFmt(null);
     }
   };
 
@@ -621,16 +621,13 @@ export default function CvWizardPage() {
               Back to Form
             </Button>
 
-            <Button
+            <CvDownloadDropdown
               variant="primary"
               size="sm"
-              onClick={handleWizardExportPdf}
-              loading={downloadingPdf}
-              leftIcon={<Download className="h-4 w-4" />}
+              loadingFormat={downloadingFmt}
+              onSelectFormat={handleWizardExport}
               className="text-xs"
-            >
-              Download PDF
-            </Button>
+            />
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-2 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-lg">

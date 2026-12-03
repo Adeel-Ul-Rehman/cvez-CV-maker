@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 const ACCESS_COOKIE = 'cv_access';
+const REFRESH_COOKIE = 'cv_refresh';
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export function middleware(req: NextRequest) {
@@ -50,7 +51,9 @@ export function middleware(req: NextRequest) {
   }
 
   const token = req.cookies.get(ACCESS_COOKIE)?.value;
+  const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
   const isAuthenticated = Boolean(token);
+  const hasResumableSession = Boolean(token || refreshToken);
 
   // 2. Auth routes
   const isAuthRoute =
@@ -67,9 +70,9 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Admin routes: require cv_access cookie
+  // 3. Admin routes: require session cookie (access or resumable refresh cookie)
   if (pathname.startsWith('/admin') && pathname !== '/admin/login-redirect') {
-    if (!isAuthenticated) {
+    if (!hasResumableSession) {
       const loginUrl = new URL('/login', req.url);
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
@@ -85,7 +88,7 @@ export function middleware(req: NextRequest) {
     pathname === '/cv/new' ||
     (pathname.startsWith('/cv/') && !pathname.startsWith('/cv/public/'));
 
-  if (isProtectedAppRoute && !isAuthenticated) {
+  if (isProtectedAppRoute && !hasResumableSession) {
     const loginUrl = new URL('/login', req.url);
     const fullTarget = req.nextUrl.search ? `${pathname}${req.nextUrl.search}` : pathname;
     loginUrl.searchParams.set('redirect', fullTarget);

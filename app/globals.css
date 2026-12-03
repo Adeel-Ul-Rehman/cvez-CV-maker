@@ -30,10 +30,13 @@
 
   html {
     scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   body {
     @apply bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white min-h-screen overflow-x-hidden;
+    max-width: 100%;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 

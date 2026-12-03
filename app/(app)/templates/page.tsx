@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner } from '@/components/ui/spinner';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient, ApiError } from '@/lib/api-client';
-import { TemplateStartDialog } from '@/components/features/cv/template-start-dialog';
+import { TemplateActionBar } from '@/components/features/cv/template-start-dialog';
 import {
   Sparkles,
   Search,
@@ -197,20 +197,20 @@ export default function TemplatesPage() {
   const hasMore = visibleCount < filteredTemplates.length;
 
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-7xl mx-auto px-2 sm:px-6">
+    <div className={`space-y-6 max-w-7xl mx-auto px-2 sm:px-6 ${selectedForStart ? 'pb-36 sm:pb-24' : ''}`}>
       {/* Header & AI Search Bar */}
       <div className="space-y-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 font-display">
-              Resume &amp; CV Templates
+              CV Templates
             </h1>
             <Badge variant="primary" className="text-xs px-2.5 py-0.5 font-semibold">
-              {templatesList.length}+ Free Designs
+              {templatesList.length}+ Free
             </Badge>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Browse {templatesList.length} ATS-compliant, executive, regional, creative &amp; simple templates — 100% free with zero watermarks.
+            Select any template below to start building your CV.
           </p>
         </div>
 
@@ -419,7 +419,11 @@ export default function TemplatesPage() {
                 return (
                   <Card
                     key={template.key}
-                    className="group relative overflow-hidden flex flex-col hover:shadow-xl transition-all duration-300 border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl"
+                    className={`group relative overflow-hidden flex flex-col hover:shadow-xl transition-all duration-300 rounded-xl sm:rounded-2xl ${
+                      selectedForStart?.key === template.key
+                        ? 'border-2 border-primary-600 ring-2 ring-primary-500/20'
+                        : 'border-slate-200 dark:border-slate-800'
+                    }`}
                   >
                     {/* Thumbnail Preview Area with Live Iframe Mini */}
                     <div className="relative aspect-[1/1.38] w-full bg-white overflow-hidden border-b border-slate-200 dark:border-slate-800">
@@ -546,14 +550,14 @@ export default function TemplatesPage() {
         </div>
       </div>
 
-      {/* Instant Quick-Start Below Dialog (No Extra Navigation / No Scrolling) */}
-      <TemplateStartDialog
+      {/* Non-Blocking Docked Bottom Row Bar */}
+      <TemplateActionBar
         isOpen={Boolean(selectedForStart)}
-        onClose={() => setSelectedForStart(null)}
+        onCancel={() => setSelectedForStart(null)}
         template={selectedForStart}
         cvTitle={cvTitle}
         onTitleChange={setCvTitle}
-        onStart={handleConfirmTemplateStart}
+        onContinue={handleConfirmTemplateStart}
         loading={creatingCv}
       />
     </div>

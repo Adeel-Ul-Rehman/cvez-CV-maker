@@ -2,9 +2,10 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Eye, X, Download, Share2, ZoomIn, ZoomOut, ChevronUp } from 'lucide-react';
+import { Eye, X, Share2, ZoomIn, ZoomOut, ChevronUp } from 'lucide-react';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
 import { LiveCvCanvas } from '@/components/features/cv/live-cv-canvas';
+import { CvDownloadDropdown, type CvDownloadFormat } from '@/components/features/cv/cv-download-dropdown';
 
 interface MobilePreviewDrawerProps {
   cvId: string;
@@ -14,6 +15,7 @@ interface MobilePreviewDrawerProps {
   data?: any;
   config?: any;
   onDownloadPdf?: () => void;
+  onSelectDownloadFormat?: (format: CvDownloadFormat) => void;
   onShare?: () => void;
   isDownloading?: boolean;
 }
@@ -26,6 +28,7 @@ export function MobilePreviewDrawer({
   data,
   config,
   onDownloadPdf,
+  onSelectDownloadFormat,
   onShare,
   isDownloading = false,
 }: MobilePreviewDrawerProps) {
@@ -91,17 +94,20 @@ export function MobilePreviewDrawer({
           </button>
 
           <div className="flex items-center gap-1.5">
-            {onDownloadPdf && (
-              <Button
+            {(onSelectDownloadFormat || onDownloadPdf) && (
+              <CvDownloadDropdown
                 size="sm"
                 variant="outline"
-                onClick={onDownloadPdf}
+                direction="up"
+                align="right"
+                label="Download"
                 loading={isDownloading}
+                onSelectFormat={(fmt) => {
+                  if (onSelectDownloadFormat) onSelectDownloadFormat(fmt);
+                  else if (onDownloadPdf) onDownloadPdf();
+                }}
                 className="h-8 px-2.5 text-xs text-primary-600 border-primary-200 dark:border-primary-900"
-              >
-                <Download className="h-3.5 w-3.5 mr-1" />
-                PDF
-              </Button>
+              />
             )}
             <Button
               size="sm"
@@ -163,16 +169,20 @@ export function MobilePreviewDrawer({
                     <ZoomIn className="h-4 w-4" />
                   </button>
 
-                  {onDownloadPdf && (
-                    <Button
+                  {(onSelectDownloadFormat || onDownloadPdf) && (
+                    <CvDownloadDropdown
                       size="sm"
                       variant="outline"
-                      onClick={onDownloadPdf}
+                      direction="down"
+                      align="right"
+                      label=""
                       loading={isDownloading}
+                      onSelectFormat={(fmt) => {
+                        if (onSelectDownloadFormat) onSelectDownloadFormat(fmt);
+                        else if (onDownloadPdf) onDownloadPdf();
+                      }}
                       className="h-7 px-2 text-[11px] text-white border-slate-700 bg-slate-800"
-                    >
-                      <Download className="h-3 w-3" />
-                    </Button>
+                    />
                   )}
 
                   {onShare && (
