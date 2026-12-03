@@ -12,6 +12,8 @@ export const TealMinimalistTemplate: React.FC<TemplateProps> = ({ data, config }
   const { basics, sections } = data;
   const primaryColor = config.primaryColor || '#156082';
   const fontFamily = config.fontFamily || 'Calibri, Arial, sans-serif';
+  const basePt = config.fontSizePt || 10;
+  const sp = config.spacingScale || 1.0;
 
   const visibleSections = (sections || []).filter(
     (s: any) => s.visible !== false && Array.isArray(s.items) && s.items.length > 0
@@ -36,12 +38,13 @@ export const TealMinimalistTemplate: React.FC<TemplateProps> = ({ data, config }
 
   const SectionHeading = ({ title }: { title: string }) => (
     <div
+      data-cv-heading="true"
       style={{
-        fontSize: '13pt',
+        fontSize: `${(basePt + 2.5).toFixed(1)}pt`,
         fontWeight: 700,
         color: primaryColor,
         letterSpacing: '0.3px',
-        margin: '10px 0 4px 0',
+        margin: `${10 * sp}px 0 ${4 * sp}px 0`,
         paddingBottom: '2px',
         borderBottom: `1.5px solid ${primaryColor}22`,
         fontFamily,

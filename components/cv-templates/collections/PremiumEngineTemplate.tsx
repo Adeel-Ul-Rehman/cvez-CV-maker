@@ -86,6 +86,8 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
       const idxStr = String(index + 1).padStart(2, '0');
       return (
         <div
+          data-cv-heading="true"
+          data-cv-dark={dark ? 'true' : undefined}
           style={{
             display: 'flex',
             alignItems: 'baseline',
@@ -110,6 +112,8 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
       return (
         <div style={{ marginTop: `${9 * sp}px`, marginBottom: `${6 * sp}px` }}>
           <span
+            data-cv-heading="true"
+            data-cv-dark={dark ? 'true' : undefined}
             style={{
               display: 'inline-block',
               fontSize: `${basePt - 0.3}pt`,
@@ -131,6 +135,8 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
     if (bp.sectionStyle === 'left-bar') {
       return (
         <div
+          data-cv-heading="true"
+          data-cv-dark={dark ? 'true' : undefined}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -160,6 +166,8 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
     if (bp.sectionStyle === 'filled-strip') {
       return (
         <div
+          data-cv-heading="true"
+          data-cv-dark={dark ? 'true' : undefined}
           style={{
             fontSize: `${basePt}pt`,
             fontWeight: 800,
@@ -181,6 +189,8 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
     if (bp.sectionStyle === 'dotted-rule') {
       return (
         <div
+          data-cv-heading="true"
+          data-cv-dark={dark ? 'true' : undefined}
           style={{
             fontSize: `${basePt + 0.4}pt`,
             fontWeight: 700,
@@ -201,6 +211,8 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
     if (bp.sectionStyle === 'minimal-caps') {
       return (
         <div
+          data-cv-heading="true"
+          data-cv-dark={dark ? 'true' : undefined}
           style={{
             fontSize: `${basePt - 0.5}pt`,
             fontWeight: 700,
@@ -219,6 +231,8 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
     // underline default
     return (
       <div
+        data-cv-heading="true"
+        data-cv-dark={dark ? 'true' : undefined}
         style={{
           fontSize: `${basePt + 0.4}pt`,
           fontWeight: 800,
@@ -366,6 +380,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
     const radius = getPhotoRadius(photoShape, bp.layoutMode === 'editorial-frame' ? '4px' : '50%');
     return (
       <div
+        data-cv-photo="true"
         style={{
           width: `${sizeMm}mm`,
           height: `${bp.layoutMode === 'editorial-frame' ? sizeMm * 1.15 : sizeMm}mm`,
@@ -428,7 +443,18 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
         }}
       >
         {canShowPhoto && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '4px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent:
+                photoPosition === 'left'
+                  ? 'flex-start'
+                  : photoPosition === 'right'
+                  ? 'flex-end'
+                  : 'center',
+              marginBottom: '4px',
+            }}
+          >
             {renderPhotoBox(31, isDarkSidebar ? '#ffffff' : primaryColor)}
           </div>
         )}
@@ -775,7 +801,7 @@ export const PremiumEngineTemplate: React.FC<Props> = ({ templateKey, data, conf
         {basics.summary && (
           <div style={{ marginBottom: `${4 * sp}px` }}>
             {renderSectionTitle('Professional Summary', 0)}
-            <p style={{ margin: 0, fontSize: `${basePt - 0.4}pt`, lineHeight: 1.46, color: '#334155', textAlign: isCentered ? 'justify' : 'left' }}>
+            <p data-cv-body="true" style={{ margin: 0, fontSize: `${basePt - 0.4}pt`, lineHeight: 1.46, color: '#334155', textAlign: isCentered ? 'justify' : 'left' }}>
               {basics.summary}
             </p>
           </div>

@@ -13,6 +13,8 @@ export const AdeelSignatureTemplate: React.FC<TemplateProps> = ({ data, config }
   const primaryColor = config.primaryColor || '#1F3864';
   const accentColor = '#2E5395';
   const fontFamily = config.fontFamily || 'Inter, Arial, sans-serif';
+  const basePt = config.fontSizePt || 9.0;
+  const sp = config.spacingScale || 1.0;
 
   const visibleSections = (sections || []).filter(
     (s: any) => s.visible !== false && Array.isArray(s.items) && s.items.length > 0
@@ -53,10 +55,11 @@ export const AdeelSignatureTemplate: React.FC<TemplateProps> = ({ data, config }
 
   // Section Header Component with deep navy text and thin accent underline
   const SectionHeader = ({ title }: { title: string }) => (
-    <div style={{ margin: '6px 0 3px 0' }}>
+    <div style={{ margin: `${6 * sp}px 0 ${3 * sp}px 0` }}>
       <div
+        data-cv-heading="true"
         style={{
-          fontSize: '9.5pt',
+          fontSize: `${(basePt + 0.5).toFixed(1)}pt`,
           fontWeight: 700,
           letterSpacing: '0.5px',
           textTransform: 'uppercase',

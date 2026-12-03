@@ -88,8 +88,87 @@ export const CvRenderer: React.FC<RenderContext> = (ctx) => {
     }
   };
 
+  const textAlign = (config as any)?.textAlign || 'left';
+  const headingStyle = (config as any)?.headingStyle || 'uppercase';
+  const photoShape = (config as any)?.photoShape || 'rounded';
+  const primaryColor = config?.primaryColor || '#2563EB';
+
+  const liveOverrideCss = `
+    [data-cv-root="true"],
+    [data-cv-root="true"] *:not(svg):not(path):not(circle):not(rect):not(line):not(polygon) {
+      font-family: var(--cv-font) !important;
+    }
+    [data-cv-root="true"] p,
+    [data-cv-root="true"] li,
+    [data-cv-root="true"] [data-cv-body="true"] {
+      line-height: var(--cv-line-height) !important;
+    }
+    [data-cv-root="true"][data-text-align="left"] p,
+    [data-cv-root="true"][data-text-align="left"] li,
+    [data-cv-root="true"][data-text-align="left"] [data-cv-body="true"] {
+      text-align: left !important;
+    }
+    [data-cv-root="true"][data-text-align="justify"] p,
+    [data-cv-root="true"][data-text-align="justify"] li,
+    [data-cv-root="true"][data-text-align="justify"] [data-cv-body="true"] {
+      text-align: justify !important;
+    }
+    [data-cv-root="true"][data-text-align="center"] p,
+    [data-cv-root="true"][data-text-align="center"] li,
+    [data-cv-root="true"][data-text-align="center"] [data-cv-body="true"] {
+      text-align: center !important;
+      justify-content: center !important;
+    }
+    [data-cv-root="true"][data-text-align="center"] [data-cv-heading="true"] {
+      text-align: center !important;
+      justify-content: center !important;
+    }
+    [data-cv-root="true"][data-heading-style="uppercase"] [data-cv-heading="true"] {
+      text-transform: uppercase !important;
+    }
+    [data-cv-root="true"][data-heading-style="capitalize"] [data-cv-heading="true"] {
+      text-transform: capitalize !important;
+      letter-spacing: 0.25px !important;
+    }
+    [data-cv-root="true"][data-heading-style="underlined"] [data-cv-heading="true"] {
+      text-transform: uppercase !important;
+      border-bottom: 2px solid ${primaryColor} !important;
+      padding-bottom: 3px !important;
+    }
+    [data-cv-root="true"][data-heading-style="underlined"] [data-cv-heading="true"][data-cv-dark="true"] {
+      border-bottom-color: #ffffff !important;
+    }
+    [data-cv-root="true"][data-heading-style="bordered"] [data-cv-heading="true"] {
+      border-left: 4px solid ${primaryColor} !important;
+      border-bottom: none !important;
+      padding: 2px 8px !important;
+      border-radius: 3px !important;
+      background-color: rgba(37, 99, 235, 0.06) !important;
+    }
+    [data-cv-root="true"][data-heading-style="bordered"] [data-cv-heading="true"][data-cv-dark="true"] {
+      border-left-color: #ffffff !important;
+      background-color: rgba(255, 255, 255, 0.14) !important;
+    }
+    [data-cv-root="true"][data-photo-shape="circle"] [data-cv-photo="true"] {
+      border-radius: 50% !important;
+    }
+    [data-cv-root="true"][data-photo-shape="rounded"] [data-cv-photo="true"] {
+      border-radius: 10px !important;
+    }
+    [data-cv-root="true"][data-photo-shape="square"] [data-cv-photo="true"] {
+      border-radius: 0px !important;
+    }
+  `.trim();
+
   return (
-    <div style={baseCvStyles(ctx)} data-cv-root="true">
+    <div
+      style={baseCvStyles(ctx)}
+      data-cv-root="true"
+      data-text-align={textAlign}
+      data-heading-style={headingStyle}
+      data-photo-shape={photoShape}
+    >
+      <style dangerouslySetInnerHTML={{ __html: liveOverrideCss }} />
       {renderTemplate()}
     </div>
   );

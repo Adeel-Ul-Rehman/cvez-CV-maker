@@ -502,8 +502,8 @@ export default function CvWizardPage() {
       // Step 10 reached: Mark wizard as complete and open editor
       const saved = await saveProgress(10, true);
       if (saved) {
-        toastSuccess('CV Setup Completed!', 'Opening full studio editor.');
-        router.push(`/cv/${cvId}/editor`);
+        toastSuccess('CV Setup Completed!', 'Opening Design & Preview studio.');
+        router.push(`/cv/${cvId}/editor?tab=design`);
       }
     }
   };

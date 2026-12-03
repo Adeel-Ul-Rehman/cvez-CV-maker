@@ -90,13 +90,13 @@ export function renderStandardSectionItems(
               )}
               {lines.length > 0 && (
                 asParagraph ? (
-                  <div style={{ fontSize: itemPt, color: textColor, lineHeight: 1.4, marginTop: '2px' }}>
+                  <div data-cv-body="true" style={{ fontSize: itemPt, color: textColor, lineHeight: 1.4, marginTop: '2px' }}>
                     {lines.join(' ')}
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' }}>
                     {lines.map((line, lIdx) => (
-                      <div key={lIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: itemPt, color: textColor, lineHeight: 1.38 }}>
+                      <div key={lIdx} data-cv-body="true" style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: itemPt, color: textColor, lineHeight: 1.38 }}>
                         <span style={{ color: primaryColor, fontWeight: 700, flexShrink: 0 }}>{bulletChar}</span>
                         <span>{line}</span>
                       </div>
@@ -305,14 +305,14 @@ export function renderStandardSectionItems(
                 useBullets ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingLeft: '10px', marginTop: '2px' }}>
                     {lines.map((line, lIdx) => (
-                      <div key={lIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px', fontSize: itemPt, color: textColor, lineHeight: 1.35 }}>
+                      <div key={lIdx} data-cv-body="true" style={{ display: 'flex', alignItems: 'flex-start', gap: '5px', fontSize: itemPt, color: textColor, lineHeight: 1.35 }}>
                         <span style={{ color: primaryColor, fontWeight: 700, flexShrink: 0 }}>{bulletChar}</span>
                         <span>{line}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div style={{ fontSize: itemPt, color: textColor, paddingLeft: '10px', lineHeight: 1.35, whiteSpace: 'pre-line' }}>
+                  <div data-cv-body="true" style={{ fontSize: itemPt, color: textColor, paddingLeft: '10px', lineHeight: 1.35, whiteSpace: 'pre-line' }}>
                     {lines.join(' ')}
                   </div>
                 )
@@ -354,7 +354,7 @@ export function renderStandardSectionItems(
         {section.items.map((item: any, idx: number) => {
           const lines = splitLines(item.description);
           return (
-            <div key={idx} style={{ fontSize: itemPt, color: textColor, lineHeight: 1.38 }}>
+            <div key={idx} data-cv-body="true" style={{ fontSize: itemPt, color: textColor, lineHeight: 1.38 }}>
               <div>
                 <span style={{ color: primaryColor, marginRight: '5px' }}>{bulletChar}</span>
                 <strong style={{ color: headingColor }}>{item.name || item.title}</strong>
@@ -472,7 +472,7 @@ export function renderStandardSectionItems(
         const showSubBullets =
           lines.length > 1 || (displayStyle === 'bullets' && lines.length > 0 && Boolean(title));
         return (
-          <div key={idx} style={{ fontSize: itemPt, color: textColor, lineHeight: 1.38 }}>
+          <div key={idx} data-cv-body="true" style={{ fontSize: itemPt, color: textColor, lineHeight: 1.38 }}>
             <div>
               <span style={{ color: primaryColor, marginRight: '5px' }}>{bulletChar}</span>
               {title && <strong style={{ color: headingColor }}>{title}</strong>}

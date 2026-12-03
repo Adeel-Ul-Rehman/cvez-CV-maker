@@ -47,6 +47,7 @@ export const SidebarAndEditorialCollection: React.FC<Props> = ({
     if (!showPhoto || !basics.photoUrl) return null;
     return (
       <div
+        data-cv-photo="true"
         style={{
           width: `${sizeMm}mm`,
           height: `${templateKey === 'bold-editorial-magazine' ? sizeMm * 1.15 : sizeMm}mm`,
@@ -125,7 +126,7 @@ export const SidebarAndEditorialCollection: React.FC<Props> = ({
           {renderPhoto(34, primaryColor)}
 
           <div>
-            <div style={{ fontSize: `${basePt}pt`, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1.2px', color: primaryColor, marginBottom: '6px' }}>
+            <div data-cv-heading="true" data-cv-dark="true" style={{ fontSize: `${basePt}pt`, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1.2px', color: primaryColor, marginBottom: '6px' }}>
               Contact
             </div>
             {renderContactList(true)}
@@ -133,7 +134,7 @@ export const SidebarAndEditorialCollection: React.FC<Props> = ({
 
           {sidebarSections.map((sec) => (
             <div key={sec.id}>
-              <div style={{ fontSize: `${basePt}pt`, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1.2px', color: primaryColor, marginBottom: '6px' }}>
+              <div data-cv-heading="true" data-cv-dark="true" style={{ fontSize: `${basePt}pt`, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1.2px', color: primaryColor, marginBottom: '6px' }}>
                 {sec.title}
               </div>
               {renderStandardSectionItems(sec, primaryColor, basePt, sp, {
@@ -159,10 +160,10 @@ export const SidebarAndEditorialCollection: React.FC<Props> = ({
 
           {basics.summary && (
             <div>
-              <div style={{ fontSize: `${basePt + 0.5}pt`, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#0f172a', marginBottom: '4px' }}>
+              <div data-cv-heading="true" style={{ fontSize: `${basePt + 0.5}pt`, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#0f172a', marginBottom: '4px' }}>
                 About
               </div>
-              <p style={{ margin: 0, fontSize: `${basePt - 0.5}pt`, lineHeight: 1.48, color: '#475569' }}>
+              <p data-cv-body="true" style={{ margin: 0, fontSize: `${basePt - 0.5}pt`, lineHeight: 1.48, color: '#475569' }}>
                 {basics.summary}
               </p>
             </div>
@@ -171,6 +172,7 @@ export const SidebarAndEditorialCollection: React.FC<Props> = ({
           {mainSections.map((sec) => (
             <div key={sec.id}>
               <div
+                data-cv-heading="true"
                 style={{
                   fontSize: `${basePt + 0.5}pt`,
                   fontWeight: 800,

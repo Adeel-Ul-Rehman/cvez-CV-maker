@@ -231,6 +231,7 @@ export const cvConfigSchema = z.object({
   photoPosition: z.enum(['left', 'center', 'right']).default('right').optional(),
   photoShape: z.enum(['square', 'rounded', 'circle']).default('rounded').optional(),
   lineHeight: z.number().min(1.0).max(2.2).default(1.45).optional(),
+  textAlign: z.enum(['left', 'justify', 'center']).default('left').optional(),
   headingStyle: z.enum(['uppercase', 'capitalize', 'underlined', 'bordered']).default('uppercase').optional(),
   pageSize: z.enum(['A4', 'LETTER']).default('A4'),
   publicAllowPdf: z.boolean().optional(),

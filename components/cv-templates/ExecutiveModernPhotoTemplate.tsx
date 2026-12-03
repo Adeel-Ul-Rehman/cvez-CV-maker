@@ -164,6 +164,7 @@ export const ExecutiveModernPhotoTemplate: React.FC<TemplateProps> = ({ data, co
 
         {showPhoto && photoUrl && (
           <div
+            data-cv-photo="true"
             style={{
               width: '28mm',
               height: '35mm',

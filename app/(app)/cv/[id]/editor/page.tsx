@@ -19,9 +19,14 @@ import { SuggestStrengthsModal } from '@/components/features/ai/suggest-strength
 import { JobMatchModal } from '@/components/features/ai/job-match-modal';
 import { BulletLibraryModal } from '@/components/features/cv/bullet-library-modal';
 import { CvStrengthMeter } from '@/components/features/cv/cv-strength-meter';
-import { MobilePreviewDrawer } from '@/components/features/mobile/mobile-preview-drawer';
+import { ShareCvModal } from '@/components/features/cv/share-cv-modal';
+import {
+  MobileDesignStudio,
+  CV_FONT_OPTIONS,
+  CV_COLOR_SWATCHES,
+} from '@/components/features/cv/mobile-design-studio';
 import { optimizeForOnePage } from '@/lib/cv/one-page-optimizer';
-import { shareViaNativeSheet, sharePdfFileViaNativeSheet } from '@/lib/mobile-share';
+import { sharePdfFileViaNativeSheet } from '@/lib/mobile-share';
 import { AtsCheckModal } from '@/components/features/ai/ats-check-modal';
 import { TemplateRecommendModal } from '@/components/features/ai/template-recommend-modal';
 import { PasteResumeModal, type ParsedResumePayload } from '@/components/features/ai/paste-resume-modal';
@@ -39,7 +44,7 @@ import {
   ReferencesSectionEditor,
 } from '@/components/features/cv/structured-section-editors';
 import { buildCvContext } from '@/lib/ai/build-cv-context';
-import type { SectionDisplayStyle } from '@/lib/cv/schema';
+import type { CvConfig, SectionDisplayStyle } from '@/lib/cv/schema';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient, triggerBlobDownload } from '@/lib/api-client';
 import { compressImageTo100KB } from '@/lib/image-compressor';
@@ -76,8 +81,6 @@ import {
   Plus,
   Palette,
   FileText,
-  Copy,
-  ExternalLink,
   Check,
   ChevronDown,
   ZoomIn,
@@ -91,25 +94,9 @@ import {
   Undo2,
   Redo2,
   LayoutGrid,
+  MoreVertical,
 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
-
-interface CvConfig {
-  fontFamily: string;
-  fontSizePt: number;
-  primaryColor: string;
-  spacingScale: number;
-  showPhoto: boolean;
-  showSkillLevels?: boolean;
-  photoPosition?: 'left' | 'center' | 'right';
-  photoShape?: 'square' | 'rounded' | 'circle';
-  lineHeight?: number;
-  headingStyle?: 'uppercase' | 'capitalize' | 'underlined' | 'bordered';
-  pageSize: 'A4' | 'LETTER';
-  publicAllowPdf?: boolean;
-  publicHideContact?: boolean;
-  layoutHints?: any;
-}
 
 // Draggable Sortable Item Component for Sections
 function SortableSectionItem({
@@ -247,8 +234,17 @@ export default function CvEditorPage() {
   const [savingAndExiting, setSavingAndExiting] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState<'content' | 'style'>('content');
-  const [mobileMode, setMobileMode] = useState<'edit' | 'preview'>('edit');
-  const [previewTimestamp, setPreviewTimestamp] = useState(Date.now());
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+
+  // Sync initial tab with ?tab=design when coming from Step Wizard
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('tab');
+      if (param === 'design' || param === 'style') {
+        setActiveTab('style');
+      }
+    }
+  }, []);
 
   // Zoom & Preview scaling state
   const [zoomMode, setZoomMode] = useState<'fit-page' | 'fit-width' | 'custom'>('fit-page');
@@ -285,7 +281,7 @@ export default function CvEditorPage() {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [updateZoomScale, mobileMode]);
+  }, [updateZoomScale, activeTab]);
 
   const handleZoomIn = () => {
     setZoomMode('custom');
@@ -449,7 +445,8 @@ export default function CvEditorPage() {
       newBasics?: any,
       newSections?: any[],
       newConfig?: any,
-      skipHistory = false
+      skipHistory = false,
+      instantHistory = false
     ) => {
       if (isInitialLoadRef.current) return;
 
@@ -462,7 +459,7 @@ export default function CvEditorPage() {
 
       if (!skipHistory && historyAnchorRef.current) {
         const now = Date.now();
-        if (now - lastHistoryAtRef.current > 450) {
+        if (instantHistory || now - lastHistoryAtRef.current > 450) {
           const prevSnap = historyAnchorRef.current;
           setUndoStack((prev) => [...prev.slice(-24), prevSnap]);
           setRedoStack([]);
@@ -487,7 +484,6 @@ export default function CvEditorPage() {
           });
 
           setSaveStatus('saved');
-          setPreviewTimestamp(Date.now());
           setTimeout(() => setSaveStatus('idle'), 2000);
         } catch (err: any) {
           toastError('Auto-save error', err.message);
@@ -520,23 +516,48 @@ export default function CvEditorPage() {
     );
   };
 
-  const handleUndo = () => {
+  const handleUndo = useCallback(() => {
     if (undoStack.length === 0) return;
     const prevSnap = undoStack[undoStack.length - 1];
     const currentSnap = JSON.parse(JSON.stringify({ templateKey, basics, sections, config }));
     setUndoStack((s) => s.slice(0, -1));
     setRedoStack((s) => [...s.slice(-24), currentSnap]);
     applyHistorySnapshot(prevSnap);
-  };
+  }, [undoStack, templateKey, basics, sections, config]);
 
-  const handleRedo = () => {
+  const handleRedo = useCallback(() => {
     if (redoStack.length === 0) return;
     const nextSnap = redoStack[redoStack.length - 1];
     const currentSnap = JSON.parse(JSON.stringify({ templateKey, basics, sections, config }));
     setRedoStack((s) => s.slice(0, -1));
     setUndoStack((s) => [...s.slice(-24), currentSnap]);
     applyHistorySnapshot(nextSnap);
-  };
+  }, [redoStack, templateKey, basics, sections, config]);
+
+  // Global keyboard shortcuts (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (isEditable) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          handleRedo();
+        } else {
+          handleUndo();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo]);
 
   // Update handlers
   const handleBasicsChange = (field: string, val: any) => {
@@ -545,10 +566,10 @@ export default function CvEditorPage() {
     triggerAutosave(undefined, undefined, updated, undefined, undefined);
   };
 
-  const handleConfigChange = (field: keyof CvConfig, val: any) => {
+  const handleConfigChange = (field: keyof CvConfig, val: any, instantHistory = true) => {
     const updated = { ...config, [field]: val };
     setConfig(updated);
-    triggerAutosave(undefined, undefined, undefined, undefined, updated);
+    triggerAutosave(undefined, undefined, undefined, undefined, updated, false, instantHistory);
   };
 
   // Section reorder via Dnd
@@ -698,7 +719,7 @@ export default function CvEditorPage() {
     const result = optimizeForOnePage(config, basics, sections);
     const updatedConfig = { ...config, ...result.optimizedConfig };
     setConfig(updatedConfig);
-    triggerAutosave(undefined, undefined, undefined, undefined, updatedConfig);
+    triggerAutosave(undefined, undefined, undefined, undefined, updatedConfig, false, true);
     toastSuccess('Layout Optimized for 1 Page', result.explanation);
   };
 
@@ -799,23 +820,6 @@ export default function CvEditorPage() {
     }
   };
 
-  // Public Sharing Toggle
-  const handleToggleShare = async () => {
-    try {
-      const nextPublic = !isPublic;
-      const res = await apiClient.patch<{ cv: any }>(`/api/cv/${cvId}`, {
-        is_public: nextPublic,
-      });
-      if (res.data?.cv) {
-        setIsPublic(Boolean(res.data.cv.is_public));
-        setPublicSlug(res.data.cv.public_slug || null);
-        toastSuccess(nextPublic ? 'Public sharing enabled' : 'Public sharing disabled');
-      }
-    } catch (err: any) {
-      toastError('Failed to toggle sharing', err.message);
-    }
-  };
-
   // Photo upload handler: accepts up to 600 KB and auto-compresses to < 100 KB
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawFile = e.target.files?.[0];
@@ -903,22 +907,18 @@ export default function CvEditorPage() {
     );
   }
 
-  const shareUrl = typeof window !== 'undefined' && publicSlug
-    ? `${window.location.origin}/cv/public/${publicSlug}`
-    : '';
-
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] -m-3 sm:-m-6 lg:-m-8 bg-slate-50 dark:bg-slate-950 overflow-hidden">
       {/* Editor Top Navigation Bar */}
-      <header className="h-14 sm:h-16 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl px-3 sm:px-6 flex items-center justify-between shrink-0 z-30">
-        <div className="flex items-center gap-3 min-w-0">
-          <Link href="/dashboard">
-            <Button variant="ghost" size="sm" leftIcon={<ArrowLeft className="h-4 w-4" />}>
+      <header className="h-14 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl px-2.5 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-30">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
+          <Link href="/dashboard" className="shrink-0">
+            <Button variant="ghost" size="sm" leftIcon={<ArrowLeft className="h-4 w-4" />} className="px-2 sm:px-3">
               <span className="hidden sm:inline">Dashboard</span>
             </Button>
           </Link>
 
-          <div className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
+          <div className="h-5 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block shrink-0" />
 
           {/* Editable Document Title */}
           <input
@@ -929,35 +929,37 @@ export default function CvEditorPage() {
               triggerAutosave(e.target.value, undefined, undefined, undefined, undefined);
             }}
             placeholder="CV Title..."
-            className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 bg-transparent border-0 border-b border-transparent hover:border-slate-300 focus:border-primary-500 focus:outline-none px-1 py-0.5 max-w-[200px] sm:max-w-xs truncate"
+            className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 bg-transparent border-0 border-b border-transparent hover:border-slate-300 focus:border-primary-500 focus:outline-none px-1 py-0.5 min-w-0 max-w-[130px] sm:max-w-xs truncate"
           />
 
           {/* Save Status Indicator */}
           {saveStatus === 'saving' && (
-            <span className="hidden sm:flex text-xs text-slate-400 items-center gap-1 font-medium">
+            <span className="hidden sm:flex text-xs text-slate-400 items-center gap-1 font-medium shrink-0">
               <Spinner size="sm" /> Saving...
             </span>
           )}
           {saveStatus === 'saved' && (
-            <span className="hidden sm:flex text-xs text-emerald-600 dark:text-emerald-400 items-center gap-1 font-medium">
+            <span className="hidden sm:flex text-xs text-emerald-600 dark:text-emerald-400 items-center gap-1 font-medium shrink-0">
               <Check className="h-3.5 w-3.5 stroke-[3]" /> Saved
             </span>
           )}
 
           {/* Real-Time CV Strength Meter */}
-          <CvStrengthMeter basics={basics} sections={sections} />
+          <div className="hidden md:block shrink-0">
+            <CvStrengthMeter basics={basics} sections={sections} />
+          </div>
         </div>
 
         {/* Topbar Action Buttons */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Undo / Redo History Controls */}
-          <div className="flex items-center border border-slate-200/90 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* Undo / Redo History Controls (Always Reachable) */}
+          <div className="flex items-center border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
             <button
               type="button"
               onClick={handleUndo}
               disabled={undoStack.length === 0}
-              className="p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-30 transition-colors"
-              title="Undo change"
+              className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 transition-colors flex items-center gap-1 text-xs font-medium"
+              title="Undo change (Ctrl+Z)"
               aria-label="Undo change"
             >
               <Undo2 className="h-3.5 w-3.5" />
@@ -966,92 +968,55 @@ export default function CvEditorPage() {
               type="button"
               onClick={handleRedo}
               disabled={redoStack.length === 0}
-              className="p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 disabled:opacity-30 border-l border-slate-200 dark:border-slate-800 transition-colors"
-              title="Redo change"
+              className="px-2 py-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 border-l border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1 text-xs font-medium"
+              title="Redo change (Ctrl+Y)"
               aria-label="Redo change"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Fit to 1 Page Optimizer */}
+          {/* Desktop Quick Shortcuts (Moved into clean More menu on mobile) */}
           <Button
             variant="outline"
             size="sm"
             onClick={handleFitToOnePage}
             leftIcon={<Sparkles className="h-3.5 w-3.5 text-amber-500" />}
-            className="hidden md:inline-flex text-xs font-semibold text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900/60 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+            className="hidden lg:inline-flex text-xs font-semibold text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900/60 hover:bg-amber-50 dark:hover:bg-amber-950/30"
             title="Auto-tune typography and spacing to fit neatly on 1 page"
           >
             Fit 1 Page
           </Button>
 
-          {/* Job Match ATS Scanner Button */}
           <Button
             variant="outline"
             size="sm"
             onClick={() => setJobMatchModalOpen(true)}
             leftIcon={<Target className="h-3.5 w-3.5 text-emerald-600" />}
             className="hidden xl:inline-flex text-xs font-semibold text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-            title="Match your CV against a job description"
           >
             Match Job
           </Button>
 
-          {/* Mobile Edit/Preview Tabs */}
-          <div className="flex lg:hidden bg-slate-200/80 dark:bg-slate-800 p-0.5 rounded-lg mr-1 border border-slate-300 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setMobileMode('edit')}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1 transition-all ${
-                mobileMode === 'edit'
-                  ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              <span>Edit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMode('preview');
-                handleSetFitPage();
-              }}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1 transition-all ${
-                mobileMode === 'preview'
-                  ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Preview</span>
-            </button>
-          </div>
-
-          {/* Step Wizard Shortcut */}
-          <Link href={`/cv/${cvId}/wizard`}>
+          <Link href={`/cv/${cvId}/wizard`} className="hidden md:inline-flex">
             <Button
               variant="outline"
               size="sm"
               leftIcon={<Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-400" />}
               className="text-xs font-semibold text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800 hover:bg-primary-50 dark:hover:bg-primary-950/40"
-              title="Open guided step-by-step wizard"
             >
-              <span className="hidden sm:inline">Step Wizard</span>
-              <span className="sm:hidden">Wizard</span>
+              Wizard
             </Button>
           </Link>
 
-          {/* Version History Link */}
-          <Link href={`/cv/${cvId}/versions`}>
+          <Link href={`/cv/${cvId}/versions`} className="hidden lg:inline-flex">
             <Button variant="ghost" size="sm" leftIcon={<History className="h-4 w-4" />}>
-              <span className="hidden md:inline">History</span>
+              History
             </Button>
           </Link>
 
-          {/* AI Tools Dropdown */}
-          <div className="relative">
+          {/* AI Tools Dropdown (Desktop) */}
+          <div className="relative hidden md:block">
             <Button
               variant="outline"
               size="sm"
@@ -1059,7 +1024,7 @@ export default function CvEditorPage() {
               leftIcon={<Sparkles className="h-4 w-4 text-primary-600" />}
               rightIcon={<ChevronDown className="h-3 w-3" />}
             >
-              <span className="hidden sm:inline">AI Tools</span>
+              AI Tools
             </Button>
 
             {aiMenuOpen && (
@@ -1124,16 +1089,10 @@ export default function CvEditorPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={async () => {
-              const shared = await shareViaNativeSheet({
-                title: `${title} - CV`,
-                url: shareUrl || window.location.href,
-              });
-              if (!shared) {
-                setShareModalOpen(true);
-              }
-            }}
-            leftIcon={<Share2 className="h-4 w-4" />}
+            onClick={() => setShareModalOpen(true)}
+            leftIcon={<Share2 className={isPublic ? 'h-4 w-4 text-emerald-500' : 'h-4 w-4'} />}
+            className="px-2 sm:px-3"
+            aria-label="Share CV"
           >
             <span className="hidden sm:inline">Share</span>
           </Button>
@@ -1146,9 +1105,10 @@ export default function CvEditorPage() {
               onClick={() => setExportDropdownOpen(!exportDropdownOpen)}
               loading={Boolean(exportingFmt)}
               leftIcon={<Download className="h-4 w-4" />}
-              rightIcon={<ChevronDown className="h-3 w-3" />}
+              rightIcon={<ChevronDown className="h-3 w-3 hidden sm:inline" />}
+              className="px-2.5 sm:px-3"
             >
-              Export
+              <span className="hidden sm:inline">Export</span>
             </Button>
 
             {exportDropdownOpen && (
@@ -1193,26 +1153,134 @@ export default function CvEditorPage() {
             onClick={handleSaveAndExit}
             loading={savingAndExiting}
             leftIcon={<Save className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
-            className="font-semibold text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 whitespace-nowrap"
+            className="font-semibold text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 whitespace-nowrap px-2 sm:px-3"
             title="Save changes and return to My CVs"
           >
             <span className="hidden sm:inline">Save &amp; Close</span>
             <span className="sm:hidden">Save</span>
           </Button>
+
+          {/* Compact More Menu (Mobile & Tablet tools: Wizard, History, AI Tools, ATS Check) */}
+          <div className="relative md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileMoreOpen((v) => !v)}
+              aria-label="More tools"
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
+            {mobileMoreOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setMobileMoreOpen(false)} />
+                <div
+                  className="absolute right-0 mt-1 w-56 rounded-xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 text-xs"
+                  onClick={() => setMobileMoreOpen(false)}
+                >
+                  <Link
+                    href={`/cv/${cvId}/wizard`}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-primary-600 dark:text-primary-400 font-semibold"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Open Step Wizard</span>
+                  </Link>
+                  <Link
+                    href={`/cv/${cvId}/versions`}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-300"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    <span>Version History</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setJobMatchModalOpen(true)}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold"
+                  >
+                    <Target className="h-3.5 w-3.5" />
+                    <span>Match Job ATS</span>
+                  </button>
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                  <button
+                    type="button"
+                    onClick={() => setAtsModalOpen(true)}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-300"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-primary-500" />
+                    <span>Run ATS Check</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSummaryModalOpen(true)}
+                    className="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-300"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-primary-500" />
+                    <span>AI Improve Summary</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
-      {/* Editor Split Area */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Form Editor Panel (45% on desktop) */}
-        <div
-          className={`w-full lg:w-[45%] h-full flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 ${
-            mobileMode === 'preview' ? 'hidden lg:flex' : 'flex'
+      {/* Mobile Primary 2-Tab Bar (Strictly ONLY 2 Tabs: Content & Sections vs Design & Preview) */}
+      <div className="lg:hidden grid grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+        <button
+          type="button"
+          onClick={() => setActiveTab('content')}
+          className={`py-2.5 px-3 font-bold text-xs uppercase tracking-wider border-b-2 transition-colors flex items-center justify-center gap-1.5 ${
+            activeTab === 'content'
+              ? 'border-primary-600 text-primary-600 dark:text-primary-400 bg-primary-50/40 dark:bg-primary-950/20'
+              : 'border-transparent text-slate-500'
           }`}
         >
-          {/* Editor Tabs: Content vs Styling */}
-          <div className="flex border-b border-slate-200 dark:border-slate-800 px-6 shrink-0 bg-slate-50/50 dark:bg-slate-900/50">
+          <FileText className="h-3.5 w-3.5" />
+          <span>1. Content &amp; Sections</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('style')}
+          className={`py-2.5 px-3 font-bold text-xs uppercase tracking-wider border-b-2 transition-colors flex items-center justify-center gap-1.5 ${
+            activeTab === 'style'
+              ? 'border-primary-600 text-primary-600 dark:text-primary-400 bg-primary-50/40 dark:bg-primary-950/20'
+              : 'border-transparent text-slate-500'
+          }`}
+        >
+          <Palette className="h-3.5 w-3.5" />
+          <span>2. Design &amp; Preview</span>
+        </button>
+      </div>
+
+      {/* Mobile Tab 2: Dedicated PicsArt-Style Live Design & Preview Studio */}
+      {activeTab === 'style' && (
+        <MobileDesignStudio
+          config={config}
+          templateKey={templateKey}
+          templateName={getTemplate(templateKey)?.name || templateKey}
+          supportsPhoto={supportsPhoto}
+          data={{ basics, sections }}
+          onChangeConfig={handleConfigChange}
+          onOpenTemplateSwitcher={() => setTemplateSwitcherOpen(true)}
+          onFitToOnePage={handleFitToOnePage}
+          undoCount={undoStack.length}
+          redoCount={redoStack.length}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+        />
+      )}
+
+      {/* Main Editor Workspace (Full Split on Desktop lg:, Content Tab on Mobile) */}
+      <div
+        className={`flex-1 flex overflow-hidden ${
+          activeTab === 'style' ? 'hidden lg:flex' : 'flex'
+        }`}
+      >
+        {/* Left Form Editor Panel (44% on desktop) */}
+        <div className="w-full lg:w-[44%] h-full flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
+          {/* Desktop 2-Tab Bar: Content & Sections vs Design & Style */}
+          <div className="hidden lg:flex border-b border-slate-200 dark:border-slate-800 px-6 shrink-0 bg-slate-50/50 dark:bg-slate-900/50">
             <button
+              type="button"
               onClick={() => setActiveTab('content')}
               className={`py-3.5 px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-colors flex items-center gap-2 ${
                 activeTab === 'content'
@@ -1221,9 +1289,10 @@ export default function CvEditorPage() {
               }`}
             >
               <FileText className="h-4 w-4" />
-              <span>Content & Sections</span>
+              <span>Content &amp; Sections</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('style')}
               className={`py-3.5 px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-colors flex items-center gap-2 ${
                 activeTab === 'style'
@@ -1232,7 +1301,7 @@ export default function CvEditorPage() {
               }`}
             >
               <Palette className="h-4 w-4" />
-              <span>Design & Style</span>
+              <span>Design &amp; Preview</span>
             </button>
           </div>
 
@@ -1695,9 +1764,21 @@ export default function CvEditorPage() {
                     ))}
                   </div>
                 </div>
+                {/* Mobile Bottom CTA inside Content Tab to jump directly into Design & Preview */}
+                <div className="lg:hidden pt-2 pb-4">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => setActiveTab('style')}
+                    leftIcon={<Palette className="h-4 w-4" />}
+                    className="w-full"
+                  >
+                    Open Design &amp; Live Preview
+                  </Button>
+                </div>
               </div>
             ) : (
-              /* STYLE TAB CONTENT */
+              /* STYLE TAB CONTENT (Desktop Split Inspector) */
               <div className="space-y-6">
                 <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -1751,27 +1832,8 @@ export default function CvEditorPage() {
                   <Select
                     label="Font Family"
                     value={config.fontFamily}
-                    onChange={(e) => handleConfigChange('fontFamily', e.target.value)}
-                    options={[
-                      { label: 'Inter (Modern Minimalist)', value: 'Inter' },
-                      { label: 'DM Sans (Product & Editorial)', value: 'DM Sans' },
-                      { label: 'Space Grotesk (Startup & Tech)', value: 'Space Grotesk' },
-                      { label: 'Roboto (Clean Modern)', value: 'Roboto' },
-                      { label: 'Open Sans (Clear & Neutral)', value: 'Open Sans' },
-                      { label: 'Lato (Warm & Corporate)', value: 'Lato' },
-                      { label: 'Montserrat (Contemporary Bold)', value: 'Montserrat' },
-                      { label: 'Poppins (Geometric Modern)', value: 'Poppins' },
-                      { label: 'Playfair Display (Luxury Serif)', value: 'Playfair Display' },
-                      { label: 'Source Serif 4 (Academic & Legal)', value: 'Source Serif 4' },
-                      { label: 'Georgia (Refined Serif)', value: 'Georgia' },
-                      { label: 'Merriweather (Executive Editorial Serif)', value: 'Merriweather' },
-                      { label: 'Garamond (Traditional Elegant Serif)', value: 'Garamond' },
-                      { label: 'Times New Roman (Academic Classic)', value: 'Times New Roman' },
-                      { label: 'Arial (Universal Standard)', value: 'Arial' },
-                      { label: 'Calibri (Corporate Standard)', value: 'Calibri' },
-                      { label: 'Trebuchet MS (Dynamic Sans)', value: 'Trebuchet MS' },
-                      { label: 'Verdana (Legible Screen)', value: 'Verdana' },
-                    ]}
+                    onChange={(e) => handleConfigChange('fontFamily', e.target.value, true)}
+                    options={CV_FONT_OPTIONS.map((f) => ({ label: f.label, value: f.value }))}
                   />
 
                   {/* Font Size Slider */}
@@ -1786,7 +1848,7 @@ export default function CvEditorPage() {
                       max="14"
                       step="0.5"
                       value={config.fontSizePt}
-                      onChange={(e) => handleConfigChange('fontSizePt', parseFloat(e.target.value))}
+                      onChange={(e) => handleConfigChange('fontSizePt', parseFloat(e.target.value), false)}
                       className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-primary-600"
                     />
                   </div>
@@ -1800,34 +1862,23 @@ export default function CvEditorPage() {
                       <input
                         type="color"
                         value={config.primaryColor}
-                        onChange={(e) => handleConfigChange('primaryColor', e.target.value)}
+                        onChange={(e) => handleConfigChange('primaryColor', e.target.value, false)}
                         className="h-10 w-10 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer p-0.5 bg-transparent"
                       />
                       <Input
                         value={config.primaryColor}
-                        onChange={(e) => handleConfigChange('primaryColor', e.target.value)}
+                        onChange={(e) => handleConfigChange('primaryColor', e.target.value, false)}
                         placeholder="#2563EB"
                         className="font-mono text-xs flex-1"
                       />
                     </div>
                     {/* Color Swatch Presets */}
                     <div className="flex items-center gap-1.5 pt-1 flex-wrap">
-                      {[
-                        { label: 'Navy', hex: '#0B3D91' },
-                        { label: 'Royal Blue', hex: '#2563EB' },
-                        { label: 'Slate', hex: '#334155' },
-                        { label: 'Emerald', hex: '#059669' },
-                        { label: 'Violet', hex: '#7C3AED' },
-                        { label: 'Teal', hex: '#0D9488' },
-                        { label: 'Crimson', hex: '#BE123C' },
-                        { label: 'Amber', hex: '#B45309' },
-                        { label: 'Graphite', hex: '#111827' },
-                        { label: 'Indigo', hex: '#4F46E5' },
-                      ].map((swatch) => (
+                      {CV_COLOR_SWATCHES.map((swatch) => (
                         <button
                           key={swatch.hex}
                           type="button"
-                          onClick={() => handleConfigChange('primaryColor', swatch.hex)}
+                          onClick={() => handleConfigChange('primaryColor', swatch.hex, true)}
                           className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${
                             config.primaryColor.toLowerCase() === swatch.hex.toLowerCase()
                               ? 'border-slate-900 dark:border-white ring-2 ring-primary-500 scale-105'
@@ -1837,6 +1888,53 @@ export default function CvEditorPage() {
                           title={swatch.label}
                         />
                       ))}
+                    </div>
+                  </div>
+
+                  {/* Body Text Alignment & Section Heading Style */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+                        Body Text Alignment
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {(
+                          [
+                            { key: 'left', label: 'Left' },
+                            { key: 'justify', label: 'Justify' },
+                            { key: 'center', label: 'Center' },
+                          ] as const
+                        ).map((item) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => handleConfigChange('textAlign', item.key, true)}
+                            className={`py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                              (config.textAlign || 'left') === item.key
+                                ? 'border-primary-600 bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 font-semibold'
+                                : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300 block">
+                        Section Heading Style
+                      </span>
+                      <Select
+                        value={config.headingStyle || 'uppercase'}
+                        onChange={(e) => handleConfigChange('headingStyle', e.target.value, true)}
+                        options={[
+                          { label: 'UPPERCASE', value: 'uppercase' },
+                          { label: 'Title Case', value: 'capitalize' },
+                          { label: 'Underlined Accent', value: 'underlined' },
+                          { label: 'Left Border Accent', value: 'bordered' },
+                        ]}
+                      />
                     </div>
                   </div>
 
@@ -1852,7 +1950,7 @@ export default function CvEditorPage() {
                       max="1.2"
                       step="0.05"
                       value={config.spacingScale}
-                      onChange={(e) => handleConfigChange('spacingScale', parseFloat(e.target.value))}
+                      onChange={(e) => handleConfigChange('spacingScale', parseFloat(e.target.value), false)}
                       className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-primary-600"
                     />
                   </div>
@@ -1979,12 +2077,8 @@ export default function CvEditorPage() {
           </div>
         </div>
 
-        {/* Right Live Preview Panel (55% on desktop) */}
-        <div
-          className={`w-full lg:w-[55%] h-full flex flex-col bg-slate-200/80 dark:bg-slate-950/80 overflow-hidden ${
-            mobileMode === 'edit' ? 'hidden lg:flex' : 'flex'
-          }`}
-        >
+        {/* Right Live Preview Panel (56% on desktop) */}
+        <div className="hidden lg:flex w-full lg:w-[56%] h-full flex-col bg-slate-200/80 dark:bg-slate-950/80 overflow-hidden">
           {/* Preview Toolbar */}
           <div className="h-12 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between shrink-0 select-none z-10">
             <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
@@ -2096,81 +2190,29 @@ export default function CvEditorPage() {
       </div>
 
       {/* Share Modal */}
-      <Modal
+      <ShareCvModal
         isOpen={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
-        title="Share Your CV"
-        description="Enable a unique, secure public link to share your resume with employers or clients."
-      >
-        <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <div>
-              <p className="font-semibold text-sm text-slate-900 dark:text-slate-100">
-                Public Web Link
-              </p>
-              <p className="text-xs text-slate-500">
-                Anyone with this URL can view your read-only CV.
-              </p>
-            </div>
-            <Switch checked={isPublic} onChange={handleToggleShare} />
-          </div>
-
-          {isPublic && publicSlug && (
-            <div className="space-y-3">
-              <div className="flex gap-2">
-                <Input value={shareUrl} readOnly className="font-mono text-xs select-all" />
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    navigator.clipboard.writeText(shareUrl);
-                    toastSuccess('Link copied to clipboard');
-                  }}
-                  leftIcon={<Copy className="h-4 w-4" />}
-                >
-                  Copy
-                </Button>
-                <a href={shareUrl} target="_blank" rel="noreferrer">
-                  <Button variant="ghost" leftIcon={<ExternalLink className="h-4 w-4" />}>
-                    Open
-                  </Button>
-                </a>
-              </div>
-
-              {/* Privacy & Recruiter Controls */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/70 dark:bg-slate-900/50">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                      Allow Recruiters to Download PDF
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Adds a Download PDF button on your public shared CV page.
-                    </p>
-                  </div>
-                  <Switch
-                    checked={Boolean(config.publicAllowPdf)}
-                    onChange={(checked) => handleConfigChange('publicAllowPdf', checked)}
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                  <div>
-                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                      Hide Email &amp; Phone on Public Link
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Masks private contact details from public web visitors.
-                    </p>
-                  </div>
-                  <Switch
-                    checked={Boolean(config.publicHideContact)}
-                    onChange={(checked) => handleConfigChange('publicHideContact', checked)}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </Modal>
+        cv={{
+          id: cvId,
+          title,
+          isPublic,
+          publicSlug,
+          publicAllowPdf: config.publicAllowPdf,
+          publicHideContact: config.publicHideContact,
+        }}
+        onUpdated={(patch) => {
+          setIsPublic(patch.isPublic);
+          setPublicSlug(patch.publicSlug);
+          if (patch.publicAllowPdf !== undefined || patch.publicHideContact !== undefined) {
+            setConfig((prev) => ({
+              ...prev,
+              ...(patch.publicAllowPdf !== undefined ? { publicAllowPdf: patch.publicAllowPdf } : {}),
+              ...(patch.publicHideContact !== undefined ? { publicHideContact: patch.publicHideContact } : {}),
+            }));
+          }
+        }}
+      />
 
       {/* Confirm Delete Section Dialog */}
       <ConfirmDialog
@@ -2385,27 +2427,6 @@ export default function CvEditorPage() {
         }}
         defaultRole={bulletLibraryTarget?.role || (basics as any).headline || ''}
         onSelectBullet={handleApplyBulletFromLibrary}
-      />
-
-      {/* Floating Bottom Sheet Preview for Mobile Screens */}
-      <MobilePreviewDrawer
-        cvId={cvId}
-        title={title}
-        previewTimestamp={previewTimestamp}
-        templateKey={templateKey}
-        data={{ basics, sections }}
-        config={config}
-        onDownloadPdf={() => handleExport('pdf')}
-        onShare={async () => {
-          const shared = await shareViaNativeSheet({
-            title: `${title} - CV`,
-            url: shareUrl || window.location.href,
-          });
-          if (!shared) {
-            setShareModalOpen(true);
-          }
-        }}
-        isDownloading={Boolean(exportingFmt)}
       />
     </div>
   );

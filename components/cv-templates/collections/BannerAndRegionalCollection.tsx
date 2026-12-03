@@ -48,6 +48,7 @@ export const BannerAndRegionalCollection: React.FC<Props> = ({
 
     const bannerPhoto = showPhoto && basics.photoUrl && (
       <div
+        data-cv-photo="true"
         style={{
           width: '30mm',
           height: '30mm',
@@ -103,10 +104,10 @@ export const BannerAndRegionalCollection: React.FC<Props> = ({
         <div style={{ padding: '10mm 14mm', display: 'flex', flexDirection: 'column', gap: `${9 * sp}px`, flex: 1 }}>
           {basics.summary && (
             <div style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>
-              <div style={{ fontSize: `${basePt + 0.5}pt`, fontWeight: 800, textTransform: 'uppercase', color: primaryColor, marginBottom: '3px' }}>
+              <div data-cv-heading="true" style={{ fontSize: `${basePt + 0.5}pt`, fontWeight: 800, textTransform: 'uppercase', color: primaryColor, marginBottom: '3px' }}>
                 Profile
               </div>
-              <p style={{ margin: 0, fontSize: `${basePt - 0.4}pt`, lineHeight: 1.45, color: '#334155' }}>
+              <p data-cv-body="true" style={{ margin: 0, fontSize: `${basePt - 0.4}pt`, lineHeight: 1.45, color: '#334155' }}>
                 {basics.summary}
               </p>
             </div>
@@ -116,7 +117,7 @@ export const BannerAndRegionalCollection: React.FC<Props> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: `${9 * sp}px` }}>
               {leftSections.map((sec) => (
                 <div key={sec.id}>
-                  <div style={{ fontSize: `${basePt + 0.5}pt`, fontWeight: 800, textTransform: 'uppercase', color: primaryColor, borderBottom: `2px solid ${primaryColor}`, paddingBottom: '2px', marginBottom: `${6 * sp}px` }}>
+                  <div data-cv-heading="true" style={{ fontSize: `${basePt + 0.5}pt`, fontWeight: 800, textTransform: 'uppercase', color: primaryColor, borderBottom: `2px solid ${primaryColor}`, paddingBottom: '2px', marginBottom: `${6 * sp}px` }}>
                     {sec.title}
                   </div>
                   {renderStandardSectionItems(sec, primaryColor, basePt, sp)}
@@ -127,7 +128,7 @@ export const BannerAndRegionalCollection: React.FC<Props> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: `${9 * sp}px` }}>
               {rightSections.map((sec) => (
                 <div key={sec.id}>
-                  <div style={{ fontSize: `${basePt + 0.3}pt`, fontWeight: 800, textTransform: 'uppercase', color: primaryColor, borderBottom: `1.5px solid ${hexToRgba(primaryColor, 0.35)}`, paddingBottom: '2px', marginBottom: `${6 * sp}px` }}>
+                  <div data-cv-heading="true" style={{ fontSize: `${basePt + 0.3}pt`, fontWeight: 800, textTransform: 'uppercase', color: primaryColor, borderBottom: `1.5px solid ${hexToRgba(primaryColor, 0.35)}`, paddingBottom: '2px', marginBottom: `${6 * sp}px` }}>
                     {sec.title}
                   </div>
                   {renderStandardSectionItems(sec, primaryColor, basePt, sp, { skillStyle: 'pills' })}

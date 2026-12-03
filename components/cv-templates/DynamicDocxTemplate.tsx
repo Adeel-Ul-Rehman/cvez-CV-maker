@@ -116,6 +116,8 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
         }}
       >
         <h2
+          data-cv-heading="true"
+          data-cv-dark={darkSurface ? 'true' : undefined}
           style={{
             margin: 0,
             fontSize: `${(basePt + 0.5).toFixed(1)}pt`,
@@ -145,6 +147,7 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
 
   const photoElement = showPhoto && photoUrl && (
     <div
+      data-cv-photo="true"
       style={{
         width: '26mm',
         height: '30mm',

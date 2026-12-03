@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toastSuccess, toastError, toastInfo } from '@/components/ui/toast';
 import { formatDate } from '@/lib/utils';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
+import { ShareCvModal } from '@/components/features/cv/share-cv-modal';
 import { shareViaNativeSheet, sharePdfFileViaNativeSheet } from '@/lib/mobile-share';
 import {
   PlusCircle,
@@ -58,6 +59,7 @@ export default function DashboardPage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [activeDownloadMenu, setActiveDownloadMenu] = useState<string | null>(null);
   const [mobileSheetCv, setMobileSheetCv] = useState<CvItem | null>(null);
+  const [shareTarget, setShareTarget] = useState<CvItem | null>(null);
   const [jobPrefs, setJobPrefs] = useState<{ enabled: boolean; activeCvId: string | null } | null>(null);
   const [matchedJobCount, setMatchedJobCount] = useState(0);
   const [togglingJobs, setTogglingJobs] = useState(false);
@@ -130,33 +132,21 @@ export default function DashboardPage() {
   };
 
   const handleShareCv = async (cv: CvItem) => {
-    const publicUrl = cv.public_slug
-      ? `${window.location.origin}/cv/public/${cv.public_slug}`
-      : `${window.location.origin}/cv/${cv.id}/editor`;
-
-    const shared = await shareViaNativeSheet({
-      title: `${cv.title} - Resume`,
-      url: publicUrl,
-    });
-
-    if (!shared) {
-      handleToggleShare(cv);
-    }
-  };
-
-  const handleToggleShare = async (cv: CvItem) => {
     try {
-      const updated = await api.post<{ cv: { isPublic: boolean; publicSlug: string } }>(
-        `/api/cv/${cv.id}/share`,
-        { isPublic: !cv.is_public }
-      );
-      toastSuccess(
-        updated.cv.isPublic ? 'Public sharing enabled' : 'Public sharing disabled',
-        updated.cv.isPublic ? 'Anyone with the link can view this CV.' : 'The public link is now inactive.'
-      );
-      fetchCvs();
+      if (!cv.is_public || !cv.public_slug) {
+        const res = await apiClient.post<{ is_public: boolean; public_slug: string }>(
+          `/api/cv/${cv.id}/share`
+        );
+        const slug = res.public_slug || res.data?.public_slug || null;
+        const updatedCv: CvItem = { ...cv, is_public: true, public_slug: slug };
+        setCvs((prev) => prev.map((item) => (item.id === cv.id ? updatedCv : item)));
+        setShareTarget(updatedCv);
+        toastSuccess('Public live link ready', 'Anyone with the link can view & download your CV.');
+      } else {
+        setShareTarget(cv);
+      }
     } catch (err: any) {
-      toastError('Share toggle failed', err?.message);
+      toastError('Could not enable public link', err?.message || 'Please try again.');
     }
   };
 
@@ -762,6 +752,39 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* SHARE LIVE LINK DIALOG */}
+      <ShareCvModal
+        isOpen={Boolean(shareTarget)}
+        onClose={() => setShareTarget(null)}
+        cv={
+          shareTarget
+            ? {
+                id: shareTarget.id,
+                title: shareTarget.title,
+                isPublic: Boolean(shareTarget.is_public),
+                publicSlug: shareTarget.public_slug || null,
+                publicAllowPdf: shareTarget.config?.publicAllowPdf,
+                publicHideContact: shareTarget.config?.publicHideContact,
+              }
+            : null
+        }
+        onUpdated={(patch) => {
+          if (!shareTarget) return;
+          const updatedItem: CvItem = {
+            ...shareTarget,
+            is_public: patch.isPublic,
+            public_slug: patch.publicSlug,
+            config: {
+              ...(shareTarget.config || {}),
+              ...(patch.publicAllowPdf !== undefined ? { publicAllowPdf: patch.publicAllowPdf } : {}),
+              ...(patch.publicHideContact !== undefined ? { publicHideContact: patch.publicHideContact } : {}),
+            },
+          };
+          setShareTarget(updatedItem);
+          setCvs((prev) => prev.map((item) => (item.id === updatedItem.id ? updatedItem : item)));
+        }}
+      />
 
       {/* CONFIRM DELETE DIALOG */}
       <ConfirmDialog

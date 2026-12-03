@@ -19,6 +19,10 @@ export function baseCvStyles(ctx: RenderContext): React.CSSProperties {
   const minHeight = isLetter ? '11in' : '297mm';
   const spacing = ctx.config.spacingScale || 1.0;
   const fontFam = ctx.config.fontFamily || 'Inter';
+  const resolvedFont = `'${fontFam}', ${getFontFallback(fontFam)}`;
+  const rawLineHeight = (ctx.config as any).lineHeight || 1.45;
+  const effectiveLineHeight = Number((rawLineHeight * (0.95 + (spacing - 1) * 0.2)).toFixed(3));
+  const textAlign = (ctx.config as any).textAlign || 'left';
 
   const isLegacy =
     ctx.templateKey === 'europass' ||
@@ -31,17 +35,21 @@ export function baseCvStyles(ctx: RenderContext): React.CSSProperties {
     padding: isLegacy ? '20mm' : '0',
     margin: '0 auto',
     boxSizing: 'border-box',
-    fontFamily: `'${fontFam}', ${getFontFallback(fontFam)}`,
+    fontFamily: resolvedFont,
     fontSize: `${ctx.config.fontSizePt || 10.5}pt`,
     color: '#1f2937',
-    lineHeight: (ctx.config as any).lineHeight
-      ? (ctx.config as any).lineHeight * spacing
-      : 1.45 * spacing,
+    lineHeight: effectiveLineHeight,
+    textAlign,
     backgroundColor: '#ffffff',
     position: 'relative',
     overflowX: 'hidden',
     wordWrap: 'break-word',
-  };
+    ['--cv-font' as any]: resolvedFont,
+    ['--cv-primary' as any]: ctx.config.primaryColor || '#2563EB',
+    ['--cv-line-height' as any]: String(effectiveLineHeight),
+    ['--cv-text-align' as any]: textAlign,
+    ['--cv-spacing' as any]: String(spacing),
+  } as React.CSSProperties;
 }
 
 /**

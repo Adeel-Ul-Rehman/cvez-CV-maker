@@ -16,7 +16,8 @@ export function AuthInitializer() {
       pathname === '/register' ||
       pathname === '/verify-otp' ||
       pathname === '/forgot-password' ||
-      pathname === '/reset-password';
+      pathname === '/reset-password' ||
+      pathname?.startsWith('/cv/public/');
 
     if (!isAuthPage) {
       dispatch(fetchMe());

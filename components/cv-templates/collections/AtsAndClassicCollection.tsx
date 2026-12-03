@@ -75,6 +75,7 @@ export const AtsAndClassicCollection: React.FC<Props> = ({ templateKey, data, co
     if (templateKey === 'silicon-valley-tech') {
       return (
         <div
+          data-cv-heading="true"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -111,6 +112,7 @@ export const AtsAndClassicCollection: React.FC<Props> = ({ templateKey, data, co
     if (templateKey === 'simple-everyday' || templateKey === 'fresh-graduate-starter') {
       return (
         <div
+          data-cv-heading="true"
           style={{
             fontSize: `${basePt + 0.5}pt`,
             fontWeight: 700,
@@ -131,6 +133,7 @@ export const AtsAndClassicCollection: React.FC<Props> = ({ templateKey, data, co
     if (templateKey === 'nordic-minimal-clean') {
       return (
         <div
+          data-cv-heading="true"
           style={{
             fontSize: `${basePt - 0.5}pt`,
             fontWeight: 700,
@@ -149,6 +152,7 @@ export const AtsAndClassicCollection: React.FC<Props> = ({ templateKey, data, co
     if (templateKey === 'corporate-boardroom') {
       return (
         <div
+          data-cv-heading="true"
           style={{
             fontSize: `${basePt + 0.5}pt`,
             fontWeight: 800,
@@ -169,6 +173,7 @@ export const AtsAndClassicCollection: React.FC<Props> = ({ templateKey, data, co
     // harvard-ivy-ats, wallstreet-finance, uk-london-classic, oxford-academic-cv, compact-single-page
     return (
       <div
+        data-cv-heading="true"
         style={{
           fontSize: `${basePt + 0.5}pt`,
           fontWeight: 700,

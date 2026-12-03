@@ -34,7 +34,8 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
     }
 
     const cv = rows[0];
-    if (!cv.config?.publicAllowPdf) {
+    // Allow downloads by default unless owner explicitly disabled them
+    if (cv.config?.publicAllowPdf === false) {
       throw forbidden('PDF download is disabled for this shared link', 'PUBLIC_PDF_DISABLED');
     }
 

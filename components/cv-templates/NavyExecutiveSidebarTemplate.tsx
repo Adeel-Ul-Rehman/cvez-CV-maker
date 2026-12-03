@@ -13,6 +13,8 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
   const { basics, sections } = data;
   const primaryColor = config.primaryColor || '#003060';
   const fontFamily = config.fontFamily || "'Century Gothic', 'Montserrat', Arial, sans-serif";
+  const basePt = config.fontSizePt || 9.0;
+  const sp = config.spacingScale || 1.0;
 
   const visibleSections = (sections || []).filter(
     (s: any) => s.visible !== false && Array.isArray(s.items) && s.items.length > 0
@@ -71,29 +73,32 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
           padding: '14mm 10mm 12mm 12mm',
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px',
+          gap: `${12 * sp}px`,
         }}
       >
         {/* OBJECTIVE */}
         {basics.summary && (
           <div>
             <div
+              data-cv-heading="true"
+              data-cv-dark="true"
               style={{
-                fontSize: '10pt',
+                fontSize: `${(basePt + 1).toFixed(1)}pt`,
                 fontWeight: 700,
                 letterSpacing: '1px',
                 textTransform: 'uppercase',
                 color: '#ffffff',
-                marginBottom: '6px',
+                marginBottom: `${6 * sp}px`,
                 fontFamily,
               }}
             >
               OBJECTIVE
             </div>
             <p
+              data-cv-body="true"
               style={{
                 margin: 0,
-                fontSize: '8.8pt',
+                fontSize: `${(basePt - 0.2).toFixed(1)}pt`,
                 lineHeight: 1.45,
                 color: '#e2e8f0',
                 textAlign: 'left',
@@ -107,19 +112,21 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
         {/* CONTACT */}
         <div>
           <div
+            data-cv-heading="true"
+            data-cv-dark="true"
             style={{
-              fontSize: '10pt',
+              fontSize: `${(basePt + 1).toFixed(1)}pt`,
               fontWeight: 700,
               letterSpacing: '1px',
               textTransform: 'uppercase',
               color: '#ffffff',
-              marginBottom: '6px',
+              marginBottom: `${6 * sp}px`,
               fontFamily,
             }}
           >
             CONTACT
           </div>
-          <div style={{ fontSize: '8.8pt', lineHeight: 1.5, color: '#e2e8f0' }}>
+          <div style={{ fontSize: `${(basePt - 0.2).toFixed(1)}pt`, lineHeight: 1.5, color: '#e2e8f0' }}>
             {basics.email && (
               <div style={{ wordBreak: 'break-all', marginBottom: '3px' }}>
                 {basics.email}
@@ -144,28 +151,30 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
         {educationSection && (
           <div>
             <div
+              data-cv-heading="true"
+              data-cv-dark="true"
               style={{
-                fontSize: '10pt',
+                fontSize: `${(basePt + 1).toFixed(1)}pt`,
                 fontWeight: 700,
                 letterSpacing: '1px',
                 textTransform: 'uppercase',
                 color: '#ffffff',
-                marginBottom: '6px',
+                marginBottom: `${6 * sp}px`,
                 fontFamily,
               }}
             >
               {educationSection.title || 'EDUCATION'}
             </div>
-            <div style={{ fontSize: '8.8pt', lineHeight: 1.45, color: '#e2e8f0' }}>
+            <div style={{ fontSize: `${(basePt - 0.2).toFixed(1)}pt`, lineHeight: 1.45, color: '#e2e8f0' }}>
               {educationSection.items.map((edu: any, idx: number) => (
-                <div key={idx} style={{ marginBottom: '8px' }}>
+                <div key={idx} style={{ marginBottom: `${8 * sp}px` }}>
                   <div style={{ fontWeight: 700, color: '#ffffff' }}>
                     {edu.institution}
                     {edu.location ? `, ${edu.location}` : ''}
                   </div>
                   <div style={{ color: '#cbd5e1' }}>{edu.degree || edu.field}</div>
                   {(edu.startDate || edu.endDate) && (
-                    <div style={{ fontSize: '8.2pt', color: '#94a3b8', marginTop: '1px' }}>
+                    <div style={{ fontSize: `${(basePt - 0.8).toFixed(1)}pt`, color: '#94a3b8', marginTop: '1px' }}>
                       {formatDateRange(edu.startDate, edu.endDate, edu.current)}
                     </div>
                   )}
@@ -179,19 +188,21 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
         {skillsSection && (
           <div>
             <div
+              data-cv-heading="true"
+              data-cv-dark="true"
               style={{
-                fontSize: '10pt',
+                fontSize: `${(basePt + 1).toFixed(1)}pt`,
                 fontWeight: 700,
                 letterSpacing: '1px',
                 textTransform: 'uppercase',
                 color: '#ffffff',
-                marginBottom: '6px',
+                marginBottom: `${6 * sp}px`,
                 fontFamily,
               }}
             >
               {skillsSection.title || 'SKILLS'}
             </div>
-            <div style={{ fontSize: '8.8pt', lineHeight: 1.5, color: '#e2e8f0' }}>
+            <div style={{ fontSize: `${(basePt - 0.2).toFixed(1)}pt`, lineHeight: 1.5, color: '#e2e8f0' }}>
               {skillsSection.items.map((skill: any, idx: number) => (
                 <div key={idx} style={{ marginBottom: '3px' }}>
                   • {skill.name}
@@ -206,19 +217,21 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
         {languagesSection && (
           <div>
             <div
+              data-cv-heading="true"
+              data-cv-dark="true"
               style={{
-                fontSize: '10pt',
+                fontSize: `${(basePt + 1).toFixed(1)}pt`,
                 fontWeight: 700,
                 letterSpacing: '1px',
                 textTransform: 'uppercase',
                 color: '#ffffff',
-                marginBottom: '6px',
+                marginBottom: `${6 * sp}px`,
                 fontFamily,
               }}
             >
               {languagesSection.title || 'LANGUAGES'}
             </div>
-            <div style={{ fontSize: '8.8pt', lineHeight: 1.45, color: '#e2e8f0' }}>
+            <div style={{ fontSize: `${(basePt - 0.2).toFixed(1)}pt`, lineHeight: 1.45, color: '#e2e8f0' }}>
               {languagesSection.items.map((lang: any, idx: number) => (
                 <div key={idx} style={{ marginBottom: '2px' }}>
                   • {lang.name || lang.language}
@@ -293,31 +306,32 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
 
         {/* EXPERIENCE */}
         {experienceSection && (
-          <div style={{ marginTop: '8px' }}>
+          <div style={{ marginTop: `${8 * sp}px` }}>
             <div
+              data-cv-heading="true"
               style={{
-                fontSize: '11pt',
+                fontSize: `${(basePt + 1.8).toFixed(1)}pt`,
                 fontWeight: 700,
                 letterSpacing: '1.5px',
                 textTransform: 'uppercase',
                 color: '#111827',
                 paddingBottom: '3px',
                 borderBottom: `2px solid ${primaryColor}`,
-                marginBottom: '8px',
+                marginBottom: `${8 * sp}px`,
                 fontFamily,
               }}
             >
               {experienceSection.title || 'EXPERIENCE'}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: `${10 * sp}px` }}>
               {experienceSection.items.map((exp: any, idx: number) => (
                 <div key={idx}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <div>
                       <span
                         style={{
-                          fontSize: '9.8pt',
+                          fontSize: `${(basePt + 0.8).toFixed(1)}pt`,
                           fontWeight: 700,
                           textTransform: 'uppercase',
                           color: '#111827',
@@ -326,7 +340,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                         {exp.role || exp.title}
                       </span>
                       {exp.company && (
-                        <span style={{ fontSize: '9.5pt', color: '#374151', marginLeft: '6px' }}>
+                        <span style={{ fontSize: `${(basePt + 0.5).toFixed(1)}pt`, color: '#374151', marginLeft: '6px' }}>
                           {exp.company}
                           {exp.location ? `, ${exp.location}` : ''}
                         </span>
@@ -335,7 +349,7 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
                     {(exp.startDate || exp.endDate) && (
                       <span
                         style={{
-                          fontSize: '8.8pt',
+                          fontSize: `${(basePt - 0.2).toFixed(1)}pt`,
                           color: '#6b7280',
                           fontStyle: 'italic',
                           whiteSpace: 'nowrap',
@@ -348,8 +362,9 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
 
                   {exp.description && (
                     <div
+                      data-cv-body="true"
                       style={{
-                        fontSize: '9pt',
+                        fontSize: `${basePt.toFixed(1)}pt`,
                         lineHeight: 1.45,
                         color: '#374151',
                         marginTop: '3px',
@@ -367,26 +382,27 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
 
         {/* PROJECTS */}
         {projectsSection && (
-          <div style={{ marginTop: '12px' }}>
+          <div style={{ marginTop: `${12 * sp}px` }}>
             <div
+              data-cv-heading="true"
               style={{
-                fontSize: '11pt',
+                fontSize: `${(basePt + 1.8).toFixed(1)}pt`,
                 fontWeight: 700,
                 letterSpacing: '1.5px',
                 textTransform: 'uppercase',
                 color: '#111827',
                 paddingBottom: '3px',
                 borderBottom: `2px solid ${primaryColor}`,
-                marginBottom: '8px',
+                marginBottom: `${8 * sp}px`,
                 fontFamily,
               }}
             >
               {projectsSection.title || 'PROJECTS'}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: `${6 * sp}px` }}>
               {projectsSection.items.slice(0, 3).map((proj: any, idx: number) => (
-                <div key={idx} style={{ fontSize: '9pt' }}>
+                <div key={idx} data-cv-body="true" style={{ fontSize: `${basePt.toFixed(1)}pt` }}>
                   <span style={{ fontWeight: 700, color: '#111827' }}>
                     {proj.name || proj.title}
                   </span>
@@ -401,23 +417,24 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
 
         {/* STRENGTHS */}
         {strengthsSection && (
-          <div style={{ marginTop: '12px' }}>
+          <div style={{ marginTop: `${12 * sp}px` }}>
             <div
+              data-cv-heading="true"
               style={{
-                fontSize: '11pt',
+                fontSize: `${(basePt + 1.8).toFixed(1)}pt`,
                 fontWeight: 700,
                 letterSpacing: '1.5px',
                 textTransform: 'uppercase',
                 color: '#111827',
                 paddingBottom: '3px',
                 borderBottom: `2px solid ${primaryColor}`,
-                marginBottom: '6px',
+                marginBottom: `${6 * sp}px`,
                 fontFamily,
               }}
             >
               {strengthsSection.title || 'KEY STRENGTHS'}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px 14px', fontSize: '8.8pt' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: `${6 * sp}px 14px`, fontSize: `${(basePt - 0.2).toFixed(1)}pt` }}>
               {strengthsSection.items.slice(0, 4).map((s: any, idx: number) => (
                 <div key={idx} style={{ color: '#374151' }}>
                   <strong>{s.title || s.name}</strong>

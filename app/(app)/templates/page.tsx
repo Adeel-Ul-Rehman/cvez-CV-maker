@@ -10,8 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner } from '@/components/ui/spinner';
-import { toastError } from '@/components/ui/toast';
-import { apiClient } from '@/lib/api-client';
+import { toastError, toastSuccess } from '@/components/ui/toast';
+import { apiClient, ApiError } from '@/lib/api-client';
+import { TemplateStartDialog } from '@/components/features/cv/template-start-dialog';
 import {
   Sparkles,
   Search,
@@ -77,6 +78,43 @@ export default function TemplatesPage() {
   const [visibleCount, setVisibleCount] = useState(18);
   const [aiSearching, setAiSearching] = useState(false);
   const [aiRanking, setAiRanking] = useState<{ templateKey: string; relevance: number; reason: string }[] | null>(null);
+  const [selectedForStart, setSelectedForStart] = useState<TemplateItem | null>(null);
+  const [cvTitle, setCvTitle] = useState('My CV');
+  const [creatingCv, setCreatingCv] = useState(false);
+
+  const handleOpenTemplateStart = (template: TemplateItem) => {
+    setSelectedForStart(template);
+    setCvTitle('My CV');
+  };
+
+  const handleConfirmTemplateStart = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedForStart) return;
+    if (!cvTitle.trim()) {
+      toastError('Title required', 'Please enter a name for your CV.');
+      return;
+    }
+
+    setCreatingCv(true);
+    try {
+      const res = await apiClient.post<{ cv: { id: string } }>('/api/cv', {
+        title: cvTitle.trim(),
+        templateKey: selectedForStart.key,
+      });
+      if (res.data?.cv?.id) {
+        toastSuccess('CV Created', 'Let’s enter your details step by step.');
+        router.push(`/cv/${res.data.cv.id}/wizard`);
+      }
+    } catch (err: any) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push(`/login?redirect=${encodeURIComponent(`/cv/new?template=${selectedForStart.key}`)}`);
+        return;
+      }
+      toastError('Could not create CV', err?.message || 'Please try again.');
+    } finally {
+      setCreatingCv(false);
+    }
+  };
 
   React.useEffect(() => {
     async function loadTemplates() {
@@ -399,7 +437,7 @@ export default function TemplatesPage() {
                         <Button
                           variant="primary"
                           size="sm"
-                          onClick={() => router.push(`/cv/new?template=${template.key}`)}
+                          onClick={() => handleOpenTemplateStart(template)}
                           rightIcon={<ArrowRight className="h-4 w-4" />}
                         >
                           Use Template
@@ -474,7 +512,7 @@ export default function TemplatesPage() {
                           size="sm"
                           variant="primary"
                           className="text-[11px] sm:text-xs px-2 sm:px-3 h-7 sm:h-8"
-                          onClick={() => router.push(`/cv/new?template=${template.key}`)}
+                          onClick={() => handleOpenTemplateStart(template)}
                         >
                           Use
                         </Button>
@@ -507,6 +545,17 @@ export default function TemplatesPage() {
           )}
         </div>
       </div>
+
+      {/* Instant Quick-Start Below Dialog (No Extra Navigation / No Scrolling) */}
+      <TemplateStartDialog
+        isOpen={Boolean(selectedForStart)}
+        onClose={() => setSelectedForStart(null)}
+        template={selectedForStart}
+        cvTitle={cvTitle}
+        onTitleChange={setCvTitle}
+        onStart={handleConfirmTemplateStart}
+        loading={creatingCv}
+      />
     </div>
   );
 }

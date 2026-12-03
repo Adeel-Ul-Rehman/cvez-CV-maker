@@ -4,10 +4,10 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAppSelector } from '@/store/hooks';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { TemplateRecommendModal } from '@/components/features/ai/template-recommend-modal';
 import { TailorExistingCvPanel } from '@/components/features/ai/tailor-existing-cv-panel';
+import { TemplateStartDialog } from '@/components/features/cv/template-start-dialog';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
 import { Sparkles, ArrowRight, Check, Camera, FileText, Search, Layers } from 'lucide-react';
@@ -60,6 +60,7 @@ function NewCvForm() {
   const [visibleCount, setVisibleCount] = useState(18);
   const [loading, setLoading] = useState(false);
   const [recommendModalOpen, setRecommendModalOpen] = useState(false);
+  const [startDialogOpen, setStartDialogOpen] = useState(Boolean(preselectedTemplate));
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -93,8 +94,17 @@ function NewCvForm() {
   useEffect(() => {
     if (preselectedTemplate) {
       setSelectedTemplate(preselectedTemplate);
+      setStartDialogOpen(true);
     }
   }, [preselectedTemplate]);
+
+  const activeTemplateMeta =
+    templateOptions.find((t) => t.key === selectedTemplate) || templateOptions[0] || null;
+
+  const handleSelectTemplateCard = (key: string) => {
+    setSelectedTemplate(key);
+    setStartDialogOpen(true);
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,7 +305,7 @@ function NewCvForm() {
               return (
                 <div
                   key={tpl.key}
-                  onClick={() => setSelectedTemplate(tpl.key)}
+                  onClick={() => handleSelectTemplateCard(tpl.key)}
                   className={`group relative rounded-xl sm:rounded-2xl cursor-pointer border-2 transition-all p-2 sm:p-3 flex flex-col justify-between bg-white dark:bg-slate-900 ${
                     isSelected
                       ? 'border-primary-600 ring-2 ring-primary-500/20 shadow-md sm:shadow-lg'
@@ -375,45 +385,62 @@ function NewCvForm() {
             </div>
           )}
         </div>
-
-        {/* Step 2: Document Title */}
-        <div className="space-y-3 sm:space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2">
-            <span className="flex items-center justify-center h-6 w-6 rounded-full bg-primary-600 text-white font-bold text-xs">
-              2
-            </span>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-              Name Your CV
-            </h2>
-          </div>
-
-          <div className="max-w-md">
-            <Input
-              label="CV Title"
-              placeholder="e.g. Software Engineer CV - Google"
-              value={cvTitle}
-              onChange={(e) => setCvTitle(e.target.value)}
-              helperText="You can customize or duplicate this anytime"
-            />
-          </div>
-        </div>
-
-        {/* Submit Actions */}
-        <div className="pt-4 sm:pt-6 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-          <Button variant="ghost" type="button" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            loading={loading}
-            rightIcon={<ArrowRight className="h-4 w-4" />}
-          >
-            Continue to Wizard
-          </Button>
-        </div>
       </form>
+
+      {/* Floating Bottom Bar so Next Step is always visible without scrolling */}
+      {!startDialogOpen && activeTemplateMeta && (
+        <div className="sticky bottom-3 z-30 mt-2">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl p-3 sm:px-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div className="min-w-0 flex items-center justify-between sm:justify-start gap-2.5">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+                  Selected Template
+                </p>
+                <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                  {activeTemplateMeta.name}
+                </p>
+              </div>
+              <Badge variant="outline" className="text-[10px] shrink-0">
+                {cvTitle || 'My CV'}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setStartDialogOpen(true)}
+                rightIcon={<ArrowRight className="h-4 w-4" />}
+                className="w-full sm:w-auto"
+              >
+                Rename &amp; Start Giving Details
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Below / Responsive Quick-Start Dialog on Template Click */}
+      <TemplateStartDialog
+        isOpen={startDialogOpen}
+        onClose={() => setStartDialogOpen(false)}
+        template={
+          activeTemplateMeta
+            ? {
+                key: activeTemplateMeta.key,
+                name: activeTemplateMeta.name,
+                category: activeTemplateMeta.category,
+                supportsPhoto: activeTemplateMeta.supportsPhoto,
+                isAts: activeTemplateMeta.ats,
+                description: activeTemplateMeta.description,
+              }
+            : null
+        }
+        cvTitle={cvTitle}
+        onTitleChange={setCvTitle}
+        onStart={handleCreate}
+        loading={loading}
+      />
 
       {/* AI Recommend Modal */}
       <TemplateRecommendModal
@@ -422,6 +449,7 @@ function NewCvForm() {
         onSelectTemplate={(key) => {
           setSelectedTemplate(key);
           setRecommendModalOpen(false);
+          setStartDialogOpen(true);
           toastSuccess('Template Selected', `Selected template: ${key}`);
         }}
       />

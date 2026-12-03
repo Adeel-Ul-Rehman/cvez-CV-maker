@@ -33,6 +33,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
         cvs.config,
         cvs.updated_at,
         templates.name as template_name,
+        templates.definition as template_definition,
         users.full_name,
         users.avatar_url
       FROM cvs
@@ -51,7 +52,12 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       row.template_name || getTemplate(row.template_key)?.name || row.template_key;
 
     const hideContact = Boolean(row.config?.publicHideContact);
-    const allowPdf = Boolean(row.config?.publicAllowPdf);
+    // Default public downloads ON unless explicitly set to false by owner
+    const allowPdf = row.config?.publicAllowPdf !== false;
+    const effectiveConfig =
+      !row.config?.layoutHints && row.template_definition?.layoutHints
+        ? { ...(row.config || {}), layoutHints: row.template_definition.layoutHints }
+        : row.config;
 
     const safeData =
       hideContact && row.data?.basics
@@ -73,7 +79,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
             title: row.title,
             template_key: row.template_key,
             data: safeData,
-            config: row.config,
+            config: effectiveConfig,
             updated_at: row.updated_at,
             template_name: resolvedTemplateName,
             allowPdf,
