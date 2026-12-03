@@ -21,7 +21,19 @@ export async function generatePng(cv: {
     });
 
     await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      if (document.fonts) await document.fonts.ready;
+      const imgs = Array.from(document.images);
+      await Promise.all(
+        imgs.map((img) => {
+          if (img.complete) return Promise.resolve();
+          return new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve;
+          });
+        })
+      );
+    });
 
     const screenshot = await page.screenshot({
       fullPage: true,
@@ -30,7 +42,7 @@ export async function generatePng(cv: {
 
     return Buffer.from(screenshot);
   } finally {
-    await page.close();
+    await page.close().catch(() => {});
   }
 }
 
@@ -52,7 +64,19 @@ export async function generateJpg(cv: {
     });
 
     await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+      if (document.fonts) await document.fonts.ready;
+      const imgs = Array.from(document.images);
+      await Promise.all(
+        imgs.map((img) => {
+          if (img.complete) return Promise.resolve();
+          return new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve;
+          });
+        })
+      );
+    });
 
     const screenshot = await page.screenshot({
       fullPage: true,
@@ -62,6 +86,6 @@ export async function generateJpg(cv: {
 
     return Buffer.from(screenshot);
   } finally {
-    await page.close();
+    await page.close().catch(() => {});
   }
 }

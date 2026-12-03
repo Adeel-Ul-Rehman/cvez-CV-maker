@@ -288,7 +288,7 @@ function NewCvForm() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
+          <div className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
             {displayedOptions.map((tpl) => {
               const isSelected = selectedTemplate === tpl.key;
 

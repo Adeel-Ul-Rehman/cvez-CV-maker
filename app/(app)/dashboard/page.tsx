@@ -32,6 +32,7 @@ import {
   Sparkles,
   Briefcase,
   ArrowRight,
+  X,
 } from 'lucide-react';
 
 interface CvItem {
@@ -56,7 +57,7 @@ export default function DashboardPage() {
   const [deleting, setDeleting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [activeDownloadMenu, setActiveDownloadMenu] = useState<string | null>(null);
-  const [mobileMenuId, setMobileMenuId] = useState<string | null>(null);
+  const [mobileSheetCv, setMobileSheetCv] = useState<CvItem | null>(null);
   const [jobPrefs, setJobPrefs] = useState<{ enabled: boolean; activeCvId: string | null } | null>(null);
   const [matchedJobCount, setMatchedJobCount] = useState(0);
   const [togglingJobs, setTogglingJobs] = useState(false);
@@ -400,7 +401,7 @@ export default function DashboardPage() {
             onAction={() => router.push('/cv/new')}
           />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {cvs.map((cv) => {
               const isCompleted =
                 cv.config?.wizardCompleted === true || cv.data?.meta?.wizardCompleted === true;
@@ -412,11 +413,11 @@ export default function DashboardPage() {
               return (
               <Card
                 key={cv.id}
-                className="overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow group border-slate-200 dark:border-slate-800 rounded-xl sm:rounded-2xl"
+                className="flex flex-col justify-between hover:shadow-md transition-shadow group border-slate-200 dark:border-slate-800 rounded-2xl"
               >
                 <div>
                   {/* Thumbnail Container */}
-                  <div className="relative aspect-[3/4] bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-100 dark:border-slate-800">
+                  <div className="relative aspect-[3/4] bg-slate-100 dark:bg-slate-900 overflow-hidden rounded-t-2xl border-b border-slate-100 dark:border-slate-800">
                     <Link href={primaryTargetUrl} className="block w-full h-full cursor-pointer">
                       <CvPreviewFrame cvId={cv.id} title={`${cv.title} preview`} />
                     </Link>
@@ -455,17 +456,18 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                {/* Mobile Actions (Edit button + One-Tap PDF + Quick menu) */}
-                <div className="sm:hidden p-2 pt-0 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1">
+                {/* Mobile Actions (Clean full-width row opening bottom sheet) */}
+                <div className="sm:hidden p-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2">
                   <Link href={primaryTargetUrl} className="flex-1 min-w-0">
                     <Button
                       variant={isCompleted ? 'primary' : 'secondary'}
                       size="sm"
-                      className={`w-full text-[11px] h-7 px-1.5 py-0 font-medium ${
+                      fullWidth
+                      className={`text-xs h-9 font-semibold ${
                         !isCompleted ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''
                       }`}
                     >
-                      {isCompleted ? 'Edit' : `Resume (${currentStep}/10)`}
+                      {isCompleted ? 'Edit CV' : `Resume · ${currentStep}/10`}
                     </Button>
                   </Link>
 
@@ -474,146 +476,23 @@ export default function DashboardPage() {
                     size="sm"
                     onClick={() => handleExportDownload(cv.id, 'pdf', cv.title)}
                     loading={downloadingId === cv.id}
-                    className="h-7 px-2 text-[11px] font-semibold text-primary-600 dark:text-primary-400 border-primary-200 dark:border-primary-900 shrink-0"
+                    className="h-9 px-3 text-xs font-semibold text-primary-600 dark:text-primary-400 border-primary-200 dark:border-primary-900 shrink-0"
                     title="Download PDF directly"
                     aria-label="Download PDF"
                   >
-                    <Download className="h-3 w-3 mr-0.5" />
+                    <Download className="h-3.5 w-3.5 mr-1" />
                     <span>PDF</span>
                   </Button>
 
-                  <div className="relative">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setMobileMenuId(mobileMenuId === cv.id ? null : cv.id)}
-                      className="h-7 w-7 p-0 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                      aria-label="More actions"
-                    >
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-
-                    {mobileMenuId === cv.id && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-40 bg-black/20"
-                          onClick={() => setMobileMenuId(null)}
-                        />
-                        <div className="absolute right-0 bottom-full mb-1.5 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 z-50 animate-in fade-in zoom-in-95 text-left text-xs">
-                          <Link
-                            href={`/cv/${cv.id}/wizard?step=${currentStep}`}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2"
-                            onClick={() => setMobileMenuId(null)}
-                          >
-                            <Sparkles className="h-3.5 w-3.5 text-primary-600" />
-                            <span>Step Wizard ({currentStep}/10)</span>
-                          </Link>
-
-                          <Link
-                            href={`/cv/${cv.id}/editor`}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2"
-                            onClick={() => setMobileMenuId(null)}
-                          >
-                            <Edit3 className="h-3.5 w-3.5 text-slate-500" />
-                            <span>Full Studio Editor</span>
-                          </Link>
-
-                          <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMobileMenuId(null);
-                              handleDuplicate(cv);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                            <span>Duplicate</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMobileMenuId(null);
-                              handleShareCv(cv);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2"
-                          >
-                            <Share2 className="h-3.5 w-3.5 text-emerald-500" />
-                            <span>Share Link / Web</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              setMobileMenuId(null);
-                              const shared = await sharePdfFileViaNativeSheet(cv.id, cv.title);
-                              if (!shared) {
-                                handleExportDownload(cv.id, 'pdf', cv.title);
-                              }
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-primary-600 dark:text-primary-400 font-semibold flex items-center gap-2"
-                          >
-                            <Share2 className="h-3.5 w-3.5" />
-                            <span>Share PDF to Apps</span>
-                          </button>
-
-                          <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMobileMenuId(null);
-                              handleExportDownload(cv.id, 'pdf', cv.title);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2"
-                          >
-                            <Download className="h-3.5 w-3.5 text-primary-500" />
-                            <span>Download PDF</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMobileMenuId(null);
-                              handleExportDownload(cv.id, 'docx', cv.title);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2"
-                          >
-                            <Download className="h-3.5 w-3.5 text-blue-500" />
-                            <span>Download DOCX</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMobileMenuId(null);
-                              handleExportDownload(cv.id, 'png', cv.title);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-2"
-                          >
-                            <Download className="h-3.5 w-3.5 text-purple-500" />
-                            <span>Download PNG</span>
-                          </button>
-
-                          <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMobileMenuId(null);
-                              setDeleteTarget(cv);
-                            }}
-                            className="w-full text-left px-3 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center gap-2"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>Delete CV</span>
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setMobileSheetCv(cv)}
+                    className="h-9 w-9 p-0 text-slate-600 dark:text-slate-300 shrink-0"
+                    aria-label="More actions"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
                 </div>
 
                 {/* Desktop Actions Footer */}
@@ -747,7 +626,7 @@ export default function DashboardPage() {
             <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary-500 transition-colors flex items-center justify-between">
               <div>
                 <p className="font-semibold text-sm text-slate-900 dark:text-white">Explore Resume Templates</p>
-                <p className="text-xs text-slate-500">Preview Europass, Chronological, and Creative designs</p>
+                <p className="text-xs text-slate-500">Browse 108+ ATS, executive, regional, and photo layouts</p>
               </div>
               <ExternalLink className="h-4 w-4 text-slate-400" />
             </div>
@@ -763,6 +642,126 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* MOBILE BOTTOM ACTION SHEET (ZERO CLIPPING) */}
+      {mobileSheetCv && (
+        <div className="fixed inset-0 z-50 sm:hidden flex items-end justify-center bg-slate-950/60 backdrop-blur-xs animate-in fade-in" onClick={() => setMobileSheetCv(null)}>
+          <div
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pb-6 space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div className="min-w-0 pr-2">
+                <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{mobileSheetCv.title}</p>
+                <p className="text-[11px] text-slate-400">Updated {formatDate(mobileSheetCv.updated_at)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileSheetCv(null)}
+                aria-label="Close actions"
+                className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1 text-sm">
+              <Link
+                href={`/cv/${mobileSheetCv.id}/wizard?step=${mobileSheetCv.config?.wizardStep || mobileSheetCv.data?.meta?.wizardStep || 1}`}
+                onClick={() => setMobileSheetCv(null)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium"
+              >
+                <Sparkles className="h-4 w-4 text-primary-600" />
+                <span>Open Step Wizard</span>
+              </Link>
+              <Link
+                href={`/cv/${mobileSheetCv.id}/editor`}
+                onClick={() => setMobileSheetCv(null)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium"
+              >
+                <Edit3 className="h-4 w-4 text-slate-500" />
+                <span>Full Studio Editor</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = mobileSheetCv;
+                  setMobileSheetCv(null);
+                  handleDuplicate(target);
+                }}
+                className="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium"
+              >
+                <Copy className="h-4 w-4 text-slate-500" />
+                <span>Duplicate CV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = mobileSheetCv;
+                  setMobileSheetCv(null);
+                  handleShareCv(target);
+                }}
+                className="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium"
+              >
+                <Share2 className="h-4 w-4 text-emerald-500" />
+                <span>Share Web Link</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = mobileSheetCv;
+                  setMobileSheetCv(null);
+                  try {
+                    const shared = await sharePdfFileViaNativeSheet(target.id, target.title);
+                    if (!shared) handleExportDownload(target.id, 'pdf', target.title);
+                  } catch {
+                    handleExportDownload(target.id, 'pdf', target.title);
+                  }
+                }}
+                className="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-primary-600 dark:text-primary-400 font-semibold"
+              >
+                <Share2 className="h-4 w-4" />
+                <span>Share PDF to Apps</span>
+              </button>
+
+              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+              <div className="grid grid-cols-2 gap-2 py-1">
+                {(['pdf', 'docx', 'png', 'jpg'] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      const target = mobileSheetCv;
+                      setMobileSheetCv(null);
+                      handleExportDownload(target.id, fmt, target.title);
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                  >
+                    <Download className="h-3.5 w-3.5 text-primary-600" />
+                    <span>Download {fmt.toUpperCase()}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  const target = mobileSheetCv;
+                  setMobileSheetCv(null);
+                  setDeleteTarget(target);
+                }}
+                className="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 font-semibold"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Delete CV</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* CONFIRM DELETE DIALOG */}
       <ConfirmDialog

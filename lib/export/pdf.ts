@@ -39,6 +39,6 @@ export async function generatePdf(cv: {
 
     return Buffer.from(pdfData);
   } finally {
-    await page.close();
+    await page.close().catch(() => {});
   }
 }

@@ -43,13 +43,7 @@ export async function sharePdfFileViaNativeSheet(
   }
 
   try {
-    const res = await fetch(`/api/cv/${cvId}/export/pdf`, {
-      method: 'GET',
-    });
-
-    if (!res.ok) return false;
-
-    const blob = await res.blob();
+    const blob = await apiClient.downloadBlob(`/api/cv/${cvId}/export/pdf`, 'POST');
     const sanitizedTitle = (cvTitle || 'Resume').replace(/[^a-zA-Z0-9_-]/g, '_');
     const file = new File([blob], `${sanitizedTitle}.pdf`, { type: 'application/pdf' });
 

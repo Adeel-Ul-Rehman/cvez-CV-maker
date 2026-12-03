@@ -87,28 +87,59 @@ export async function getBrowser(): Promise<Browser> {
     ];
 
     if ((isVercel || isLinuxProd) && !env.PUPPETEER_EXECUTABLE_PATH) {
+      let chromiumError: any = null;
       try {
-        const chromium = require('@sparticuz/chromium');
-        executablePath = await chromium.executablePath();
+        const chromiumMod = await import('@sparticuz/chromium');
+        const chromium: any = (chromiumMod as any).default || chromiumMod;
+
+        let resolvedExec = '';
+        try {
+          resolvedExec = await chromium.executablePath();
+        } catch {
+          const fallbackBinDir = path.join(process.cwd(), 'node_modules', '@sparticuz', 'chromium', 'bin');
+          if (fs.existsSync(fallbackBinDir)) {
+            resolvedExec = await chromium.executablePath(fallbackBinDir);
+          }
+        }
+
+        if (!resolvedExec) {
+          throw new Error('Serverless Chromium binary path resolved to empty string.');
+        }
+
+        executablePath = resolvedExec;
+        const cArgs = Array.isArray(chromium.args) ? chromium.args : [];
         defaultArgs = [
-          ...chromium.args,
+          ...cArgs,
           '--no-sandbox',
           '--disable-setuid-sandbox',
           '--disable-dev-shm-usage',
           '--font-render-hinting=none',
         ];
-      } catch {
-        executablePath = findLocalBrowserExecutable();
+      } catch (err: any) {
+        chromiumError = err;
+        console.error('[Browser] Serverless @sparticuz/chromium initialization failed:', err);
+        try {
+          executablePath = findLocalBrowserExecutable();
+        } catch {
+          throw new Error(
+            `Headless Chromium failed to initialize in serverless environment: ${chromiumError?.message || 'unknown error'}`
+          );
+        }
       }
     } else {
       executablePath = findLocalBrowserExecutable();
     }
 
-    cachedBrowser = await puppeteer.launch({
-      args: defaultArgs,
-      executablePath,
-      headless: true,
-    });
+    try {
+      cachedBrowser = await puppeteer.launch({
+        args: defaultArgs,
+        executablePath,
+        headless: true,
+      });
+    } catch (launchErr: any) {
+      cachedBrowser = null;
+      throw launchErr;
+    }
 
     return cachedBrowser;
   })();

@@ -1,13 +1,14 @@
 import type { CvData, CvConfig } from '@/lib/cv/schema';
-import { getTemplate } from '@/templates/registry';
+import { resolveTemplateDefinition } from '@/lib/cv/template-catalog';
 import { generateEuropassDocx } from './europass';
 import { generateJobhireChronologicalDocx } from './jobhire-chronological';
 import { generateJobhireCreativeDocx } from './jobhire-creative';
 import { generateAdeelSignatureDocx } from './new-templates';
+import { generateUniversalDocx } from './universal-docx';
 
 /**
  * Dispatcher to generate an editable Microsoft Word (.docx) document Buffer
- * for any of the registered CV templates.
+ * faithfully matched to every built-in and imported CV template.
  */
 export async function generateDocx(
   templateKey: string,
@@ -25,18 +26,8 @@ export async function generateDocx(
     case 'europass':
       return await generateEuropassDocx(context);
     default: {
-      const tpl = getTemplate(templateKey);
-      const hints = (context.config as any)?.layoutHints || tpl?.layoutHints;
-      if (hints?.columns === 2 || hints?.hasSidebar) {
-        return await generateJobhireCreativeDocx(context);
-      }
-      if (hints?.headerStyle === 'centered') {
-        return await generateJobhireChronologicalDocx(context);
-      }
-      if (tpl?.defaultConfig?.showPhoto || context.config?.showPhoto) {
-        return await generateEuropassDocx(context);
-      }
-      return await generateAdeelSignatureDocx(context);
+      const templateDef = await resolveTemplateDefinition(templateKey).catch(() => undefined);
+      return await generateUniversalDocx(templateKey, context, templateDef);
     }
   }
 }
