@@ -279,7 +279,7 @@ export default function LandingPage() {
         {/* ANIMATED AI RESUME PIPELINE */}
         <section className="py-12 sm:py-16 bg-slate-50/70 dark:bg-[#090d16]">
           <Container>
-            <div className="max-w-4xl mx-auto space-y-6">
+            <div className="max-w-6xl mx-auto space-y-6">
               <RevealOnScroll className="text-center space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-600 dark:text-violet-400">
                   Live Workflow Engine
