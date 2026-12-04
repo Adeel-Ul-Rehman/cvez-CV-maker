@@ -744,7 +744,7 @@ export default function CvWizardPage() {
             </div>
 
             {/* Step Form Content */}
-            <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6 overflow-hidden">
           {/* STEP 1: BASICS */}
           {currentStep === 1 && (
             <div className="space-y-5">
@@ -1209,25 +1209,26 @@ export default function CvWizardPage() {
               </div>
 
               {/* 1. Personal Basics Section */}
-              <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-primary-600" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <User className="h-4 w-4 text-primary-600 shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                       Personal Basics
                     </span>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => setCurrentStep(1)}
-                    className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                    leftIcon={<Edit3 className="h-3 w-3" />}
+                    className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                   >
-                    <Edit3 className="h-3.5 w-3.5" /> Edit Basics
+                    Edit<span className="hidden sm:inline">&nbsp;Basics</span>
                   </Button>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                   {basics.photoUrl && (
                     <div className="w-14 h-14 rounded-full border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden shrink-0 shadow-xs">
                       <img
@@ -1241,11 +1242,11 @@ export default function CvWizardPage() {
                     <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                       {basics.fullName || 'Candidate Name'}
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 break-words">
                       {[basics.email, basics.phone, basics.location].filter(Boolean).join(' • ')}
                     </p>
                     {(basics.website || basics.linkedin) && (
-                      <div className="flex flex-wrap gap-3 text-xs text-primary-600 dark:text-primary-400 pt-1">
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-primary-600 dark:text-primary-400 pt-1 break-all">
                         {basics.website && <span>{basics.website}</span>}
                         {basics.linkedin && <span>{basics.linkedin}</span>}
                       </div>
@@ -1254,7 +1255,7 @@ export default function CvWizardPage() {
                 </div>
 
                 <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold uppercase text-slate-500">
                       Professional Summary:
                     </span>
@@ -1263,13 +1264,13 @@ export default function CvWizardPage() {
                       size="sm"
                       onClick={() => setSummaryModalOpen(true)}
                       leftIcon={<Sparkles className="h-3 w-3" />}
-                      className="h-7 text-xs px-2.5 font-semibold"
+                      className="h-7 text-xs px-2.5 font-semibold shrink-0"
                     >
                       {basics.summary ? 'AI Refine Summary' : 'AI Generate Summary'}
                     </Button>
                   </div>
                   {basics.summary ? (
-                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed italic">
+                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed italic break-words">
                       &quot;{basics.summary}&quot;
                     </p>
                   ) : (
@@ -1281,24 +1282,25 @@ export default function CvWizardPage() {
               </div>
 
               {/* 2. Work Experience */}
-              <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Briefcase className="h-4 w-4 text-primary-600" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <Briefcase className="h-4 w-4 text-primary-600 shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                       Work Experience
                     </span>
-                    <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
-                      {experience.length} {experience.length === 1 ? 'Role' : 'Roles'}
+                    <Badge variant="outline" size="sm" className="font-medium shrink-0">
+                      {experience.length} <span className="hidden sm:inline">&nbsp;{experience.length === 1 ? 'Role' : 'Roles'}</span>
                     </Badge>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => setCurrentStep(2)}
-                    className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                    leftIcon={<Edit3 className="h-3 w-3" />}
+                    className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                   >
-                    <Edit3 className="h-3.5 w-3.5" /> Edit Experience
+                    Edit<span className="hidden sm:inline">&nbsp;Experience</span>
                   </Button>
                 </div>
 
@@ -1312,16 +1314,16 @@ export default function CvWizardPage() {
                         className="p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 space-y-1.5"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
                             {exp.role || 'Role'} <span className="text-primary-600 dark:text-primary-400 font-normal">at {exp.company || 'Company'}</span>
                           </h4>
-                          <span className="text-[11px] text-slate-500 font-medium">
+                          <span className="text-[11px] text-slate-500 font-medium shrink-0">
                             {[exp.startDate, exp.current ? 'Present' : exp.endDate].filter(Boolean).join(' — ')}
                             {exp.location && ` • ${exp.location}`}
                           </span>
                         </div>
                         {exp.description && (
-                          <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line leading-relaxed break-words">
                             {exp.description}
                           </p>
                         )}
@@ -1332,24 +1334,25 @@ export default function CvWizardPage() {
               </div>
 
               {/* 3. Education */}
-              <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <GraduationCap className="h-4 w-4 text-primary-600" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <GraduationCap className="h-4 w-4 text-primary-600 shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                       Education
                     </span>
-                    <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
-                      {education.length} {education.length === 1 ? 'Degree' : 'Degrees'}
+                    <Badge variant="outline" size="sm" className="font-medium shrink-0">
+                      {education.length} <span className="hidden sm:inline">&nbsp;{education.length === 1 ? 'Degree' : 'Degrees'}</span>
                     </Badge>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => setCurrentStep(3)}
-                    className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                    leftIcon={<Edit3 className="h-3 w-3" />}
+                    className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                   >
-                    <Edit3 className="h-3.5 w-3.5" /> Edit Education
+                    Edit<span className="hidden sm:inline">&nbsp;Education</span>
                   </Button>
                 </div>
 
@@ -1363,19 +1366,19 @@ export default function CvWizardPage() {
                         className="p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 space-y-1"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
                             {[edu.degree, edu.field || edu.fieldOfStudy].filter(Boolean).join(' in ') || 'Degree'}
                             {edu.institution && (
                               <span className="text-slate-500 font-normal">, {edu.institution}</span>
                             )}
                           </h4>
-                          <span className="text-[11px] text-slate-500 font-medium">
+                          <span className="text-[11px] text-slate-500 font-medium shrink-0">
                             {[edu.startDate, edu.endDate].filter(Boolean).join(' — ')}
                             {edu.gpa && ` • GPA: ${edu.gpa}`}
                           </span>
                         </div>
                         {edu.description && (
-                          <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line leading-relaxed break-words">
                             {edu.description}
                           </p>
                         )}
@@ -1386,24 +1389,25 @@ export default function CvWizardPage() {
               </div>
 
               {/* 4. Skills & Tools */}
-              <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary-600" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                      Skills & Proficiencies
+              <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <Sparkles className="h-4 w-4 text-primary-600 shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
+                      Skills &amp; Proficiencies
                     </span>
-                    <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
-                      {skills.length} {skills.length === 1 ? 'Skill' : 'Skills'}
+                    <Badge variant="outline" size="sm" className="font-medium shrink-0">
+                      {skills.length} <span className="hidden sm:inline">&nbsp;{skills.length === 1 ? 'Skill' : 'Skills'}</span>
                     </Badge>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => setCurrentStep(4)}
-                    className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                    leftIcon={<Edit3 className="h-3 w-3" />}
+                    className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                   >
-                    <Edit3 className="h-3.5 w-3.5" /> Edit Skills
+                    Edit<span className="hidden sm:inline">&nbsp;Skills</span>
                   </Button>
                 </div>
 
@@ -1418,10 +1422,10 @@ export default function CvWizardPage() {
                       return (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm max-w-full break-words"
                         >
                           <span>{name}{desc ? `: ${desc}` : ''}</span>
-                          {showSkillLevels && level && <span className="text-[10px] text-slate-400">({level})</span>}
+                          {showSkillLevels && level && <span className="text-[10px] text-slate-400 shrink-0">({level})</span>}
                         </span>
                       );
                     })}
@@ -1431,24 +1435,25 @@ export default function CvWizardPage() {
 
               {/* Strengths Review Card */}
               {strengths.length > 0 && (
-                <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Target className="h-4 w-4 text-primary-600" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                        Key Strengths & Competencies
+                <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <Target className="h-4 w-4 text-primary-600 shrink-0" />
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
+                        Key Strengths
                       </span>
-                      <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
-                        {strengths.length} {strengths.length === 1 ? 'Strength' : 'Strengths'}
+                      <Badge variant="outline" size="sm" className="font-medium shrink-0">
+                        {strengths.length}
                       </Badge>
                     </div>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => setCurrentStep(5)}
-                      className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                      leftIcon={<Edit3 className="h-3 w-3" />}
+                      className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                     >
-                      <Edit3 className="h-3.5 w-3.5" /> Edit Strengths
+                      Edit<span className="hidden sm:inline">&nbsp;Strengths</span>
                     </Button>
                   </div>
                   <div className="space-y-2">
@@ -1457,11 +1462,11 @@ export default function CvWizardPage() {
                         key={idx}
                         className="p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 space-y-1"
                       >
-                        <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 break-words">
                           {str.title || 'Strength'}
                         </h4>
                         {str.description && (
-                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed break-words">
                             {str.description}
                           </p>
                         )}
@@ -1476,24 +1481,25 @@ export default function CvWizardPage() {
                 <div className="space-y-4">
                   {/* Projects */}
                   {projects.length > 0 && (
-                    <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <FolderGit2 className="h-4 w-4 text-primary-600" />
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <FolderGit2 className="h-4 w-4 text-primary-600 shrink-0" />
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                             Projects
                           </span>
-                          <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
+                          <Badge variant="outline" size="sm" className="font-medium shrink-0">
                             {projects.length}
                           </Badge>
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => setCurrentStep(6)}
-                          className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                          leftIcon={<Edit3 className="h-3 w-3" />}
+                          className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                         >
-                          <Edit3 className="h-3.5 w-3.5" /> Edit Projects
+                          Edit<span className="hidden sm:inline">&nbsp;Projects</span>
                         </Button>
                       </div>
                       <div className="space-y-2">
@@ -1502,8 +1508,8 @@ export default function CvWizardPage() {
                             key={idx}
                             className="p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 space-y-1"
                           >
-                            <div className="flex items-center justify-between">
-                              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words min-w-0">
                                 {p.name || 'Project'} {p.role && <span className="text-slate-500 font-normal">({p.role})</span>}
                               </h4>
                               {p.url && (
@@ -1511,14 +1517,14 @@ export default function CvWizardPage() {
                                   href={p.url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="text-xs text-primary-600 hover:underline inline-flex items-center gap-0.5"
+                                  className="text-xs text-primary-600 hover:underline inline-flex items-center gap-0.5 shrink-0"
                                 >
                                   Link <ExternalLink className="h-3 w-3" />
                                 </a>
                               )}
                             </div>
                             {p.description && (
-                              <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line leading-relaxed">
+                              <p className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line leading-relaxed break-words">
                                 {p.description}
                               </p>
                             )}
@@ -1530,24 +1536,25 @@ export default function CvWizardPage() {
 
                   {/* Certifications */}
                   {certifications.length > 0 && (
-                    <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Award className="h-4 w-4 text-primary-600" />
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <Award className="h-4 w-4 text-primary-600 shrink-0" />
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                             Certifications
                           </span>
-                          <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
+                          <Badge variant="outline" size="sm" className="font-medium shrink-0">
                             {certifications.length}
                           </Badge>
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => setCurrentStep(7)}
-                          className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                          leftIcon={<Edit3 className="h-3 w-3" />}
+                          className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                         >
-                          <Edit3 className="h-3.5 w-3.5" /> Edit Certifications
+                          Edit<span className="hidden sm:inline">&nbsp;Certs</span>
                         </Button>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1556,11 +1563,11 @@ export default function CvWizardPage() {
                             key={idx}
                             className="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80"
                           >
-                            <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                            <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 break-words">
                               {c.name || 'Certification'}
                             </h4>
-                            <p className="text-[11px] text-slate-500">
-                              {[c.issuer, c.issueDate].filter(Boolean).join(' • ')}
+                            <p className="text-[11px] text-slate-500 break-words">
+                              {[c.issuer, c.issueDate || c.date].filter(Boolean).join(' • ')}
                             </p>
                           </div>
                         ))}
@@ -1570,24 +1577,25 @@ export default function CvWizardPage() {
 
                   {/* Languages */}
                   {languages.length > 0 && (
-                    <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Globe2 className="h-4 w-4 text-primary-600" />
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <Globe2 className="h-4 w-4 text-primary-600 shrink-0" />
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
                             Languages
                           </span>
-                          <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
+                          <Badge variant="outline" size="sm" className="font-medium shrink-0">
                             {languages.length}
                           </Badge>
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => setCurrentStep(8)}
-                          className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                          leftIcon={<Edit3 className="h-3 w-3" />}
+                          className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                         >
-                          <Edit3 className="h-3.5 w-3.5" /> Edit Languages
+                          Edit<span className="hidden sm:inline">&nbsp;Languages</span>
                         </Button>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -1596,7 +1604,7 @@ export default function CvWizardPage() {
                             key={idx}
                             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm"
                           >
-                            {l.language}
+                            {l.name || l.language}
                             {l.proficiency && (
                               <span className="text-[10px] text-slate-400 capitalize">({l.proficiency})</span>
                             )}
@@ -1608,31 +1616,32 @@ export default function CvWizardPage() {
 
                   {/* Interests */}
                   {interests.length > 0 && (
-                    <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Heart className="h-4 w-4 text-rose-500" />
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            Interests & Activities
+                    <div className="p-3.5 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3 overflow-hidden">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <Heart className="h-4 w-4 text-rose-500 shrink-0" />
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 truncate">
+                            Interests
                           </span>
-                          <Badge variant="outline" className="text-[10px] py-0 px-2 font-medium">
+                          <Badge variant="outline" size="sm" className="font-medium shrink-0">
                             {interests.length}
                           </Badge>
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => setCurrentStep(9)}
-                          className="h-7 text-xs gap-1 text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                          leftIcon={<Edit3 className="h-3 w-3" />}
+                          className="h-7 px-2.5 text-[11px] font-semibold shrink-0 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-800/80 bg-white dark:bg-slate-900 hover:bg-primary-50 dark:hover:bg-primary-950/50"
                         >
-                          <Edit3 className="h-3.5 w-3.5" /> Edit Interests
+                          Edit<span className="hidden sm:inline">&nbsp;Interests</span>
                         </Button>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {interests.map((it: any, idx: number) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm max-w-full break-words"
                           >
                             {it.name}
                             {it.description && (
