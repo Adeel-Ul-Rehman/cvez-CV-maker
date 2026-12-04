@@ -1009,10 +1009,10 @@ export default function CvEditorPage() {
           {/* AI Tools Dropdown (Desktop) */}
           <div className="relative hidden md:block">
             <Button
-              variant="outline"
+              variant="ai"
               size="sm"
               onClick={() => setAiMenuOpen(!aiMenuOpen)}
-              leftIcon={<Sparkles className="h-4 w-4 text-primary-600" />}
+              leftIcon={<Sparkles className="h-4 w-4" />}
               rightIcon={<ChevronDown className="h-3 w-3" />}
             >
               AI Tools
@@ -1194,8 +1194,8 @@ export default function CvEditorPage() {
           onClick={() => setActiveTab('style')}
           className={`py-2.5 px-3 font-bold text-xs uppercase tracking-wider border-b-2 transition-colors flex items-center justify-center gap-1.5 ${
             activeTab === 'style'
-              ? 'border-primary-600 text-primary-600 dark:text-primary-400 bg-primary-50/40 dark:bg-primary-950/20'
-              : 'border-transparent text-slate-500'
+              ? 'border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/30'
+              : 'border-transparent text-emerald-700/80 dark:text-emerald-400/90 hover:bg-emerald-50/40'
           }`}
         >
           <Palette className="h-3.5 w-3.5" />
@@ -1269,11 +1269,11 @@ export default function CvEditorPage() {
                     </h3>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ai"
                       size="sm"
                       onClick={() => setPasteModalOpen(true)}
-                      leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                      className="text-xs h-7 px-2.5 border-primary-200 dark:border-primary-800 text-primary-700 dark:text-primary-300"
+                      leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                      className="text-xs h-7 px-2.5"
                     >
                       Paste Old CV (AI Auto-Fill)
                     </Button>
@@ -1324,13 +1324,16 @@ export default function CvEditorPage() {
                       <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
                         Professional Summary
                       </label>
-                      <button
+                      <Button
                         type="button"
+                        variant="ai"
+                        size="sm"
                         onClick={() => setSummaryModalOpen(true)}
-                        className="text-xs font-medium text-primary-600 dark:text-primary-400 flex items-center gap-1 hover:underline"
+                        leftIcon={<Sparkles className="h-3 w-3" />}
+                        className="h-7 px-2.5 text-xs"
                       >
-                        <Sparkles className="h-3 w-3" /> AI Improve
-                      </button>
+                        AI Improve
+                      </Button>
                     </div>
                     <Textarea
                       rows={3}
@@ -1745,7 +1748,7 @@ export default function CvEditorPage() {
                         1-Click &quot;Fit to 1 Page&quot; Smart Optimizer
                       </h4>
                       <p className="text-[11px] text-primary-700 dark:text-primary-300">
-                        Automatically tunes font size, line-height, and padding scale to compress or balance your CV content onto 1 page.
+                        Tunes typography and spacing to fit 1 page cleanly.
                       </p>
                     </div>
                     <Button

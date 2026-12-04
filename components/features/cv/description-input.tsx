@@ -13,13 +13,15 @@ interface DescriptionInputProps {
   placeholderParagraph?: string;
   actionSlot?: React.ReactNode;
   defaultMode?: 'bullets' | 'paragraph';
+  forcedMode?: 'bullets' | 'paragraph';
+  hideModeToggle?: boolean;
   maxLength?: number;
 }
 
 /**
  * Dual-mode description editor: lets users seamlessly write either interactive
  * per-line Bullet Points (press Enter for next bullet — no manual "•" typing on mobile)
- * OR a flowing Paragraph, and convert cleanly between both at any time.
+ * OR a flowing Paragraph, controlled either locally or by a parent section Format bar.
  */
 export function DescriptionInput({
   label,
@@ -29,9 +31,12 @@ export function DescriptionInput({
   placeholderParagraph = 'Write a concise summary paragraph...',
   actionSlot,
   defaultMode,
+  forcedMode,
+  hideModeToggle = false,
   maxLength = 2000,
 }: DescriptionInputProps) {
   const inferInitialMode = (): 'bullets' | 'paragraph' => {
+    if (forcedMode) return forcedMode;
     if (defaultMode) return defaultMode;
     const trimmed = (value || '').trim();
     if (!trimmed) return 'bullets';
@@ -47,6 +52,16 @@ export function DescriptionInput({
   const lastEmittedRef = useRef<string>(value || '');
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
+  // Follow parent section Format bar when forcedMode changes
+  useEffect(() => {
+    if (!forcedMode) return;
+    setMode(forcedMode);
+    if (forcedMode === 'bullets') {
+      const parsed = linesFromDescription(value);
+      setRows(parsed.length > 0 ? parsed : ['']);
+    }
+  }, [forcedMode, value]);
+
   // Re-sync local rows only when value changes externally (e.g. AI generation / template switch)
   useEffect(() => {
     const normalizedVal = value || '';
@@ -54,11 +69,11 @@ export function DescriptionInput({
       lastEmittedRef.current = normalizedVal;
       const parsed = linesFromDescription(normalizedVal);
       setRows(parsed.length > 0 ? parsed : ['']);
-      if (normalizedVal.includes('\n') && /^[•\-*▪▸]/.test(normalizedVal.trim())) {
+      if (!forcedMode && normalizedVal.includes('\n') && /^[•\-*▪▸]/.test(normalizedVal.trim())) {
         setMode('bullets');
       }
     }
-  }, [value]);
+  }, [value, forcedMode]);
 
   const emitRows = (nextRows: string[]) => {
     const safeRows = nextRows.length > 0 ? nextRows : [''];
@@ -127,40 +142,42 @@ export function DescriptionInput({
               {label}
             </label>
           )}
-          <div className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('bullets')}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all ${
-                mode === 'bullets'
-                  ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <List className="h-3 w-3" />
-              Bullets
-            </button>
-            <button
-              type="button"
-              onClick={() => handleModeSwitch('paragraph')}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all ${
-                mode === 'paragraph'
-                  ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <AlignLeft className="h-3 w-3" />
-              Paragraph
-            </button>
-          </div>
+          {!hideModeToggle && (
+            <div className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => handleModeSwitch('bullets')}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all ${
+                  mode === 'bullets'
+                    ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                <List className="h-3 w-3" />
+                Bullets
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeSwitch('paragraph')}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold transition-all ${
+                  mode === 'paragraph'
+                    ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                <AlignLeft className="h-3 w-3" />
+                Paragraph
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap ml-auto">
           {(value || '').trim().length > 0 && (
             <button
               type="button"
               onClick={handleCleanFormat}
-              title="Fix spacing, bullets, and capitalization"
+              title="Fix spacing and capitalization"
               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <Wand2 className="h-3 w-3" />
@@ -267,7 +284,7 @@ export function DescriptionInput({
               Add bullet point
             </button>
             <span className="text-[10px] text-slate-400 hidden sm:inline">
-              Tip: Press Enter for next line · Start with action verb + metric
+              Press Enter for next bullet
             </span>
           </div>
         </div>

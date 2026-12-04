@@ -18,6 +18,8 @@ export const buttonVariants = cva(
           'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300',
         danger:
           'bg-rose-600 text-white hover:bg-rose-700 shadow-sm active:bg-rose-800',
+        ai:
+          'bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700 shadow-sm shadow-violet-600/25 hover:shadow-md hover:shadow-violet-600/30 border border-violet-600/80 active:from-violet-800 active:to-indigo-800',
         link: 'text-primary-600 underline-offset-4 hover:underline p-0 h-auto font-normal',
       },
       size: {

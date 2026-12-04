@@ -266,17 +266,18 @@ export function ExperienceSectionEditor({
                     next[idx] = { ...next[idx], description: val };
                     onChange(next);
                   }}
-                  defaultMode={displayStyle === 'paragraph' ? 'paragraph' : 'bullets'}
+                  forcedMode={displayStyle === 'paragraph' ? 'paragraph' : 'bullets'}
+                  hideModeToggle={Boolean(onDisplayStyleChange)}
                   actionSlot={
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {onOpenBulletLibrary && (
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => onOpenBulletLibrary(idx)}
-                          leftIcon={<BookOpen className="h-3.5 w-3.5 text-slate-500" />}
-                          className="text-xs h-7 px-2"
+                          leftIcon={<BookOpen className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />}
+                          className="text-xs h-7 px-2.5"
                         >
                           Library
                         </Button>
@@ -284,11 +285,11 @@ export function ExperienceSectionEditor({
                       {onOpenAiBullets && (
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="ai"
                           size="sm"
                           onClick={() => onOpenAiBullets(idx)}
-                          leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                          className="text-xs h-7 px-2"
+                          leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                          className="text-xs h-7 px-2.5"
                         >
                           AI Polish
                         </Button>
@@ -424,7 +425,8 @@ export function EducationSectionEditor({
                     next[idx] = { ...next[idx], description: val };
                     onChange(next);
                   }}
-                  defaultMode="paragraph"
+                  forcedMode={displayStyle === 'bullets' ? 'bullets' : 'paragraph'}
+                  hideModeToggle={Boolean(onDisplayStyleChange)}
                   placeholderBullets="e.g. Dean's List 2022–2023"
                   placeholderParagraph="GPA 3.85/4.0, Magna Cum Laude, Relevant Coursework..."
                 />
@@ -539,17 +541,19 @@ export function ProjectsSectionEditor({
                     next[idx] = { ...next[idx], description: val };
                     onChange(next);
                   }}
+                  forcedMode={displayStyle === 'paragraph' || displayStyle === 'tags' ? 'paragraph' : 'bullets'}
+                  hideModeToggle={Boolean(onDisplayStyleChange)}
                   placeholderBullets="Built automated reporting cutting manual work by 40%"
                   placeholderParagraph="Overview of goals, tools used, and measurable outcome..."
                   actionSlot={
                     onOpenAiProjectBullets && (
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="ai"
                         size="sm"
                         onClick={() => onOpenAiProjectBullets(idx)}
-                        leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                        className="text-xs h-7 px-2"
+                        leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                        className="text-xs h-7 px-2.5"
                       >
                         AI Polish
                       </Button>
@@ -679,7 +683,8 @@ export function CredentialsSectionEditor({
                     next[idx] = { ...next[idx], description: val };
                     onChange(next);
                   }}
-                  defaultMode="paragraph"
+                  forcedMode={displayStyle === 'bullets' ? 'bullets' : 'paragraph'}
+                  hideModeToggle={Boolean(onDisplayStyleChange)}
                   placeholderParagraph="Brief detail or score/distinction..."
                 />
               </div>
@@ -806,11 +811,11 @@ export function StrengthsSectionEditor({
             onOpenAiModal && (
               <Button
                 type="button"
-                variant="outline"
+                variant="ai"
                 size="sm"
                 onClick={onOpenAiModal}
-                leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                className="h-7 text-xs"
+                leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                className="h-7 text-xs px-2.5"
               >
                 AI Strengths
               </Button>
@@ -903,7 +908,8 @@ export function StrengthsSectionEditor({
                     next[idx] = { ...next[idx], description: val };
                     onChange(next);
                   }}
-                  defaultMode="paragraph"
+                  forcedMode={displayStyle === 'bullets' ? 'bullets' : 'paragraph'}
+                  hideModeToggle={Boolean(onDisplayStyleChange)}
                   placeholderParagraph="Brief sentence explaining how you demonstrate this strength..."
                 />
               </div>
@@ -1012,6 +1018,14 @@ export function CustomSectionEditor({
                     next[idx] = { ...next[idx], description: val };
                     onChange(next);
                   }}
+                  forcedMode={
+                    displayStyle === 'bullets'
+                      ? 'bullets'
+                      : displayStyle === 'detailed' || displayStyle === 'tags'
+                      ? 'paragraph'
+                      : undefined
+                  }
+                  hideModeToggle={Boolean(onDisplayStyleChange)}
                   placeholderBullets="Add a bullet point..."
                   placeholderParagraph="Write a short description..."
                 />

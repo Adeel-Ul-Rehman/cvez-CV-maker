@@ -12,6 +12,7 @@ import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
 import { Sparkles, ArrowRight, Check, Camera, FileText, Search, Layers, Wand2 } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
+import { PaginationBar } from '@/components/ui/pagination-bar';
 import { Spinner } from '@/components/ui/spinner';
 import { TEMPLATES, templateSupportsPhoto } from '@/templates/registry';
 
@@ -57,7 +58,8 @@ function NewCvForm() {
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [templateSearch, setTemplateSearch] = useState('');
-  const [visibleCount, setVisibleCount] = useState(18);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [loading, setLoading] = useState(false);
   const [recommendModalOpen, setRecommendModalOpen] = useState(false);
   const [actionBarOpen, setActionBarOpen] = useState(Boolean(preselectedTemplate));
@@ -132,7 +134,7 @@ function NewCvForm() {
   };
 
   useEffect(() => {
-    setVisibleCount(18);
+    setCurrentPage(1);
   }, [photoFilter, categoryFilter, templateSearch]);
 
   const filteredOptions = templateOptions.filter((tpl) => {
@@ -161,8 +163,10 @@ function NewCvForm() {
     return 0;
   });
 
-  const displayedOptions = orderedOptions.slice(0, visibleCount);
-  const hasMoreTemplates = visibleCount < orderedOptions.length;
+  const displayedOptions = orderedOptions.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
 
   return (
     <div className={`max-w-5xl mx-auto space-y-5 py-4 sm:py-6 px-1 sm:px-4 ${actionBarOpen ? 'pb-36 sm:pb-24' : ''}`}>
@@ -363,27 +367,15 @@ function NewCvForm() {
             })}
           </div>
 
-          {hasMoreTemplates && (
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setVisibleCount((prev) => prev + 18)}
-              >
-                Load More ({orderedOptions.length - displayedOptions.length})
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setVisibleCount(orderedOptions.length)}
-                className="text-xs text-slate-500"
-              >
-                Show All
-              </Button>
-            </div>
-          )}
+          <PaginationBar
+            currentPage={currentPage}
+            totalItems={orderedOptions.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={(page) => {
+              setCurrentPage(page);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         </div>
       </form>
 

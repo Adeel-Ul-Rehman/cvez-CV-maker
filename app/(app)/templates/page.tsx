@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner } from '@/components/ui/spinner';
+import { PaginationBar } from '@/components/ui/pagination-bar';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { TemplateActionBar } from '@/components/features/cv/template-start-dialog';
@@ -75,7 +76,8 @@ export default function TemplatesPage() {
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
   const [atsOnly, setAtsOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState(18);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [aiSearching, setAiSearching] = useState(false);
   const [aiRanking, setAiRanking] = useState<{ templateKey: string; relevance: number; reason: string }[] | null>(null);
   const [selectedForStart, setSelectedForStart] = useState<TemplateItem | null>(null);
@@ -188,13 +190,15 @@ export default function TemplatesPage() {
     return 0;
   });
 
-  // Reset visible count whenever filters or search change
+  // Reset page whenever filters or search change
   React.useEffect(() => {
-    setVisibleCount(18);
+    setCurrentPage(1);
   }, [selectedCategory, photoFilter, atsOnly, searchQuery, aiRanking]);
 
-  const displayedTemplates = filteredTemplates.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredTemplates.length;
+  const displayedTemplates = filteredTemplates.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
 
   return (
     <div className={`space-y-6 max-w-7xl mx-auto px-2 sm:px-6 ${selectedForStart ? 'pb-36 sm:pb-24' : ''}`}>
@@ -527,24 +531,15 @@ export default function TemplatesPage() {
               })}
             </div>
 
-            {hasMore && (
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
-                <Button
-                  variant="outline"
-                  onClick={() => setVisibleCount((prev) => prev + 18)}
-                >
-                  Load More Templates ({filteredTemplates.length - displayedTemplates.length} remaining)
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setVisibleCount(filteredTemplates.length)}
-                  className="text-xs text-slate-500"
-                >
-                  Show All {filteredTemplates.length}
-                </Button>
-              </div>
-            )}
+            <PaginationBar
+              currentPage={currentPage}
+              totalItems={filteredTemplates.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={(page) => {
+                setCurrentPage(page);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
             </>
           )}
         </div>

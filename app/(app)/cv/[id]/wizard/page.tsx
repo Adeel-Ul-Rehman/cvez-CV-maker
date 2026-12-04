@@ -550,6 +550,24 @@ export default function CvWizardPage() {
           )}
           <CvStrengthMeter basics={basics} sections={constructSectionsPayload()} />
           <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              if (mobileTab === 'preview') {
+                setMobileTab('form');
+              } else {
+                await saveProgress();
+                setPreviewTimestamp(Date.now());
+                setMobileTab('preview');
+              }
+            }}
+            leftIcon={<Eye className="h-3.5 w-3.5" />}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm shadow-emerald-600/20 font-semibold"
+          >
+            {mobileTab === 'preview' ? 'Back to Form' : 'Quick Preview'}
+          </Button>
+          <Button
             variant="ghost"
             size="sm"
             onClick={async () => {
@@ -598,8 +616,8 @@ export default function CvWizardPage() {
           }}
           className={`flex-1 py-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all ${
             mobileTab === 'preview'
-              ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400'
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 hover:bg-emerald-100'
           }`}
         >
           <Eye className="h-4 w-4" />
@@ -607,9 +625,9 @@ export default function CvWizardPage() {
         </button>
       </div>
 
-      {/* Mobile Live Preview Viewport */}
+      {/* Live Preview Viewport (Mobile & Desktop Quick Preview) */}
       {mobileTab === 'preview' ? (
-        <div className="lg:hidden space-y-4 animate-in fade-in duration-200">
+        <div className="max-w-3xl mx-auto space-y-4 animate-in fade-in duration-200">
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between gap-2">
             <Button
               variant="outline"
@@ -736,16 +754,16 @@ export default function CvWizardPage() {
                     Personal Details & Contact
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Ensure your contact information is accurate for prospective recruiters.
+                    Your header &amp; contact details.
                   </p>
                 </div>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ai"
                   size="sm"
                   onClick={() => setPasteModalOpen(true)}
-                  leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-                  className="self-start sm:self-auto text-xs border-primary-200 dark:border-primary-800 text-primary-700 dark:text-primary-300"
+                  leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                  className="self-start sm:self-auto text-xs"
                 >
                   Paste Old CV (AI Auto-Fill)
                 </Button>
@@ -887,7 +905,7 @@ export default function CvWizardPage() {
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Add a professional headshot (up to 600 KB, auto-compressed to &lt; 100 KB) for your chosen template.
+                      Optional headshot (auto-compressed).
                     </p>
                   </div>
                 </div>
@@ -901,10 +919,10 @@ export default function CvWizardPage() {
                   </label>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="ai"
                     size="sm"
                     onClick={() => setSummaryModalOpen(true)}
-                    leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
+                    leftIcon={<Sparkles className="h-3.5 w-3.5" />}
                   >
                     AI Suggest Summary
                   </Button>
@@ -928,7 +946,7 @@ export default function CvWizardPage() {
                     Work Experience
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Write clean bullet points or a flowing paragraph — switch modes anytime.
+                    Pick Bullets or Paragraph from the Format bar below.
                   </p>
                 </div>
                 <Input
@@ -995,7 +1013,7 @@ export default function CvWizardPage() {
                     Skills & Competencies
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Add simple tags or skill categories with tools/descriptions — pick your layout style below.
+                    Add skill tags or grouped categories.
                   </p>
                 </div>
                 <Input
@@ -1029,7 +1047,7 @@ export default function CvWizardPage() {
                     Key Strengths & Highlights
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Showcase signature strengths as Title + Note, bullets, or compact tags.
+                    Highlight key strengths and impact.
                   </p>
                 </div>
                 <Input
@@ -1060,7 +1078,7 @@ export default function CvWizardPage() {
                     Projects & Initiatives
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Include client work, academic research, portfolio builds, or community initiatives.
+                    Client work, portfolio builds, or research.
                   </p>
                 </div>
                 <Input
@@ -1094,7 +1112,7 @@ export default function CvWizardPage() {
                     Certifications & Licenses
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Professional licenses, credentials, or verified coursework.
+                    Licenses, certificates, or credentials.
                   </p>
                 </div>
                 <Input
@@ -1154,7 +1172,7 @@ export default function CvWizardPage() {
                     Interests & Activities
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Add simple tags or pair each interest with a brief highlight.
+                    Add interests or short highlights.
                   </p>
                 </div>
                 <Input
@@ -1185,7 +1203,7 @@ export default function CvWizardPage() {
                     Review & Verify Your Information
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Please verify your entered data below before opening the live CV editor. Click &quot;Edit&quot; on any section to adjust details.
+                    Verify details below before opening Design &amp; Preview.
                   </p>
                 </div>
               </div>
@@ -1241,13 +1259,13 @@ export default function CvWizardPage() {
                       Professional Summary:
                     </span>
                     <Button
-                      variant="ghost"
+                      variant="ai"
                       size="sm"
                       onClick={() => setSummaryModalOpen(true)}
-                      className="h-6 text-xs text-primary-600 dark:text-primary-400 hover:text-primary-700 px-2 gap-1 font-semibold"
+                      leftIcon={<Sparkles className="h-3 w-3" />}
+                      className="h-7 text-xs px-2.5 font-semibold"
                     >
-                      <Sparkles className="h-3 w-3" />
-                      <span>{basics.summary ? 'Refine with Full CV Context' : 'Generate Summary with AI'}</span>
+                      {basics.summary ? 'AI Refine Summary' : 'AI Generate Summary'}
                     </Button>
                   </div>
                   {basics.summary ? (
@@ -1256,7 +1274,7 @@ export default function CvWizardPage() {
                     </p>
                   ) : (
                     <p className="text-xs text-slate-400 italic">
-                      No summary provided yet. Click &quot;Generate Summary with AI&quot; to synthesize your work history into an executive summary.
+                      No summary yet — click AI Generate Summary above.
                     </p>
                   )}
                 </div>
@@ -1657,7 +1675,7 @@ export default function CvWizardPage() {
 
               <div className="flex items-center justify-between gap-2 pt-0.5">
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   type="button"
                   onClick={async () => {
@@ -1665,7 +1683,7 @@ export default function CvWizardPage() {
                     setPreviewTimestamp(Date.now());
                     setMobileTab('preview');
                   }}
-                  className="text-xs text-primary-600 dark:text-primary-400 h-8 px-2"
+                  className="text-xs h-8 px-3 font-semibold bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm shadow-emerald-600/20"
                   leftIcon={<Eye className="h-3.5 w-3.5" />}
                 >
                   Quick Preview

@@ -174,10 +174,10 @@ export function SkillsSectionEditor({
             {onOpenAiModal && (
               <Button
                 type="button"
-                variant="outline"
+                variant="ai"
                 size="sm"
                 onClick={onOpenAiModal}
-                leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
+                leftIcon={<Sparkles className="h-3.5 w-3.5" />}
               >
                 AI Suggest
               </Button>
@@ -187,8 +187,8 @@ export function SkillsSectionEditor({
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
           <span>
-            Tip: Separate with commas to add multiple at once (e.g.{' '}
-            <code className="text-slate-700 dark:text-slate-300">Excel, Budgeting, Forecasting</code>) — or tap any added skill to add notes/level.
+            Comma-separated works (e.g.{' '}
+            <code className="text-slate-700 dark:text-slate-300">Excel, Figma</code>). Tap any tag to edit.
           </span>
           {!showDetailFieldByDefault && (
             <button
@@ -513,7 +513,7 @@ export function InterestsSectionEditor({
           </Button>
         </div>
         <p className="text-[11px] text-slate-500">
-          Add simple comma-separated tags or include a short note for each activity.
+          Comma-separated tags supported.
         </p>
       </div>
 

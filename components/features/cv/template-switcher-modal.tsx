@@ -3,11 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { PaginationBar } from '@/components/ui/pagination-bar';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
 import { TEMPLATES, templateSupportsPhoto } from '@/templates/registry';
-import { Search, Check, Camera, FileText, Sparkles } from 'lucide-react';
+import { Search, Check, Camera, FileText } from 'lucide-react';
 
 interface SwitcherItem {
   key: string;
@@ -54,7 +54,8 @@ export function TemplateSwitcherModal({
   const [search, setSearch] = useState('');
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with-photo' | 'no-photo'>('all');
   const [categoryFilter, setCategoryFilter] = useState('All');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 12;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,7 +85,7 @@ export function TemplateSwitcherModal({
   }, [isOpen]);
 
   useEffect(() => {
-    setVisibleCount(12);
+    setCurrentPage(1);
   }, [search, photoFilter, categoryFilter, isOpen]);
 
   const categories = ['All', 'ATS', 'Modern', 'Creative', 'Executive', 'Minimal', 'Tech', 'EU', 'Academic'];
@@ -113,7 +114,7 @@ export function TemplateSwitcherModal({
     return 0;
   });
 
-  const displayed = ordered.slice(0, visibleCount);
+  const displayed = ordered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <Modal
@@ -242,19 +243,12 @@ export function TemplateSwitcherModal({
             </div>
           )}
 
-          {visibleCount < ordered.length && (
-            <div className="pt-4 flex justify-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setVisibleCount((c) => c + 12)}
-                leftIcon={<Sparkles className="h-3.5 w-3.5 text-primary-600" />}
-              >
-                Load More ({ordered.length - displayed.length} left)
-              </Button>
-            </div>
-          )}
+          <PaginationBar
+            currentPage={currentPage}
+            totalItems={ordered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setCurrentPage}
+          />
         </div>
       </div>
     </Modal>
