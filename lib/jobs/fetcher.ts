@@ -1,6 +1,7 @@
 import { env } from '@/lib/env';
 import { isSafeExternalUrl, stripUnsafeHtmlToText } from '@/lib/security';
-import type { ExtractedCvProfile, RawExternalJob } from './types';
+import { resolveCountryCodeFromLocation } from './matcher';
+import { JOB_EXPIRY_DAYS, type ExtractedCvProfile, type RawExternalJob } from './types';
 
 const FETCH_TIMEOUT_MS = 6500;
 
@@ -12,7 +13,7 @@ async function fetchJsonWithTimeout(url: string, headers: Record<string, string>
       method: 'GET',
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'CVez-JobMatcher/1.0 (+https://cvez.app)',
+        'User-Agent': 'CVez-JobMatcher/1.0 (+https://cvez.vercel.app)',
         ...headers,
       },
       signal: controller.signal,
@@ -40,21 +41,22 @@ function parseDateSafe(raw: unknown): Date {
   return new Date();
 }
 
-async function fetchRemotive(query: string): Promise<RawExternalJob[]> {
-  const url = `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(query)}&limit=20`;
-  const data = await fetchJsonWithTimeout(url);
-  let jobs: any[] = Array.isArray(data?.jobs) ? data.jobs : [];
+function isWithinExpiryWindow(postedAt: Date): boolean {
+  return Date.now() - postedAt.getTime() <= JOB_EXPIRY_DAYS * 24 * 60 * 60 * 1000;
+}
 
-  // Fallback to general latest Remotive feed if narrow search returned nothing
-  if (jobs.length === 0) {
-    const fallbackData = await fetchJsonWithTimeout('https://remotive.com/api/remote-jobs?limit=25');
-    jobs = Array.isArray(fallbackData?.jobs) ? fallbackData.jobs : [];
-  }
+async function fetchRemotive(query: string): Promise<RawExternalJob[]> {
+  const url = `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(query)}&limit=15`;
+  const data = await fetchJsonWithTimeout(url);
+  const jobs: any[] = Array.isArray(data?.jobs) ? data.jobs : [];
 
   const out: RawExternalJob[] = [];
-  for (const item of jobs.slice(0, 25)) {
+  for (const item of jobs.slice(0, 15)) {
     const applyUrl = isSafeExternalUrl(item?.url);
     if (!applyUrl || !item?.title) continue;
+    const postedAt = parseDateSafe(item.publication_date);
+    if (!isWithinExpiryWindow(postedAt)) continue;
+
     const location = String(item.candidate_required_location || 'Remote / Worldwide').trim();
     out.push({
       externalId: `remotive:${String(item.id)}`,
@@ -67,9 +69,9 @@ async function fetchRemotive(query: string): Promise<RawExternalJob[]> {
       salary: item.salary ? String(item.salary).slice(0, 80) : null,
       description: stripUnsafeHtmlToText(item.description || ''),
       applyUrl,
-      companyLogo: isSafeExternalUrl(item.company_logo_url || item.company_logo),
+      companyLogo: isSafeExternalUrl(item.company_logo_url || item.logo),
       tags: Array.isArray(item.tags) ? item.tags.map((t: any) => String(t)).slice(0, 10) : [],
-      postedAt: parseDateSafe(item.publication_date),
+      postedAt,
     });
   }
   return out;
@@ -80,9 +82,12 @@ async function fetchArbeitnow(): Promise<RawExternalJob[]> {
   const jobs: any[] = Array.isArray(data?.data) ? data.data : [];
 
   const out: RawExternalJob[] = [];
-  for (const item of jobs.slice(0, 35)) {
+  for (const item of jobs.slice(0, 30)) {
     const applyUrl = isSafeExternalUrl(item?.url);
     if (!applyUrl || !item?.title) continue;
+    const postedAt = parseDateSafe(item.created_at);
+    if (!isWithinExpiryWindow(postedAt)) continue;
+
     out.push({
       externalId: `arbeitnow:${String(item.slug || item.url)}`,
       source: 'arbeitnow',
@@ -96,7 +101,7 @@ async function fetchArbeitnow(): Promise<RawExternalJob[]> {
       applyUrl,
       companyLogo: null,
       tags: Array.isArray(item.tags) ? item.tags.map((t: any) => String(t)).slice(0, 10) : [],
-      postedAt: parseDateSafe(item.created_at),
+      postedAt,
     });
   }
   return out;
@@ -107,10 +112,12 @@ async function fetchRemoteOk(): Promise<RawExternalJob[]> {
   if (!Array.isArray(data)) return [];
 
   const out: RawExternalJob[] = [];
-  // Index 0 on RemoteOK is API metadata/legal notice
-  for (const item of data.slice(1, 35)) {
+  for (const item of data.slice(1, 25)) {
     const applyUrl = isSafeExternalUrl(item?.apply_url || item?.url);
     if (!applyUrl || !item?.position) continue;
+    const postedAt = parseDateSafe(item.date || item.epoch);
+    if (!isWithinExpiryWindow(postedAt)) continue;
+
     const minSal = item.salary_min ? Number(item.salary_min) : 0;
     const maxSal = item.salary_max ? Number(item.salary_max) : 0;
     const salary =
@@ -133,7 +140,7 @@ async function fetchRemoteOk(): Promise<RawExternalJob[]> {
       applyUrl,
       companyLogo: isSafeExternalUrl(item.company_logo || item.logo),
       tags: Array.isArray(item.tags) ? item.tags.map((t: any) => String(t)).slice(0, 10) : [],
-      postedAt: parseDateSafe(item.date || item.epoch),
+      postedAt,
     });
   }
   return out;
@@ -144,9 +151,12 @@ async function fetchTheMuse(): Promise<RawExternalJob[]> {
   const results: any[] = Array.isArray(data?.results) ? data.results : [];
 
   const out: RawExternalJob[] = [];
-  for (const item of results.slice(0, 25)) {
+  for (const item of results.slice(0, 20)) {
     const applyUrl = isSafeExternalUrl(item?.refs?.landing_page);
     if (!applyUrl || !item?.name) continue;
+    const postedAt = parseDateSafe(item.publication_date);
+    if (!isWithinExpiryWindow(postedAt)) continue;
+
     const locs = Array.isArray(item.locations) ? item.locations.map((l: any) => l?.name).filter(Boolean) : [];
     const locText = locs.join(', ') || 'Flexible / Multiple Locations';
     const isRemote = locText.toLowerCase().includes('remote') || locText.toLowerCase().includes('flexible');
@@ -166,34 +176,42 @@ async function fetchTheMuse(): Promise<RawExternalJob[]> {
       applyUrl,
       companyLogo: null,
       tags: [...categories, ...levels].slice(0, 10),
-      postedAt: parseDateSafe(item.publication_date),
+      postedAt,
     });
   }
   return out;
-}
-
-function resolveJSearchCountry(location: string): string | null {
-  const l = (location || '').toLowerCase();
-  if (l.includes('pakistan') || l.includes('lahore') || l.includes('karachi') || l.includes('islamabad')) return 'pk';
-  if (l.includes('uae') || l.includes('dubai') || l.includes('abu dhabi')) return 'ae';
-  if (l.includes('saudi') || l.includes('riyadh') || l.includes('jeddah')) return 'sa';
-  if (l.includes('uk') || l.includes('united kingdom') || l.includes('london') || l.includes('manchester')) return 'gb';
-  if (l.includes('usa') || l.includes('united states') || l.includes('new york') || l.includes('california') || l.includes('chicago')) return 'us';
-  if (l.includes('canada') || l.includes('toronto') || l.includes('vancouver')) return 'ca';
-  if (l.includes('germany') || l.includes('berlin') || l.includes('munich')) return 'de';
-  if (l.includes('australia') || l.includes('sydney') || l.includes('melbourne')) return 'au';
-  if (l.includes('india') || l.includes('bangalore') || l.includes('mumbai') || l.includes('delhi')) return 'in';
-  return null;
 }
 
 async function fetchJSearchOptional(profile: ExtractedCvProfile): Promise<RawExternalJob[]> {
   const apiKey = env.RAPIDAPI_KEY;
   if (!apiKey) return [];
 
-  const query = `${profile.role} ${profile.remotePreferred ? 'remote' : profile.location}`.trim();
-  const country = profile.remotePreferred ? null : resolveJSearchCountry(profile.location);
+  const cleanLocation =
+    profile.location.toLowerCase().includes('remote') || profile.location.toLowerCase().includes('worldwide')
+      ? ''
+      : profile.location;
+
+  const queryParts = [profile.role];
+  if (profile.workScope === 'local' && cleanLocation) {
+    queryParts.push(`in ${cleanLocation}`);
+  } else if (profile.workScope === 'national' && cleanLocation) {
+    queryParts.push(cleanLocation);
+  } else if (profile.openToRemote) {
+    queryParts.push('remote');
+  }
+
+  const query = queryParts.join(' ').trim();
+  const country =
+    profile.workScope === 'international' ? null : resolveCountryCodeFromLocation(profile.location);
   const countryParam = country ? `&country=${encodeURIComponent(country)}` : '';
-  const url = `https://jsearch.p.rapidapi.com/search-v2?query=${encodeURIComponent(query)}&num_pages=1&date_posted=week${countryParam}`;
+  const remoteParam =
+    profile.workScope === 'local' && !profile.openToRemote
+      ? '&remote_jobs_only=false'
+      : profile.remotePreferred
+        ? '&remote_jobs_only=true'
+        : '';
+
+  const url = `https://jsearch.p.rapidapi.com/search-v2?query=${encodeURIComponent(query)}&num_pages=1&date_posted=week${countryParam}${remoteParam}`;
   const data = await fetchJsonWithTimeout(url, {
     'x-rapidapi-key': apiKey,
     'x-rapidapi-host': 'jsearch.p.rapidapi.com',
@@ -208,6 +226,9 @@ async function fetchJSearchOptional(profile: ExtractedCvProfile): Promise<RawExt
   for (const item of rows.slice(0, 20)) {
     const applyUrl = isSafeExternalUrl(item?.job_apply_link || item?.job_google_link);
     if (!applyUrl || !item?.job_title) continue;
+    const postedAt = parseDateSafe(item.job_posted_at_datetime_utc || item.job_posted_at_timestamp);
+    if (!isWithinExpiryWindow(postedAt)) continue;
+
     const locParts = [item.job_city, item.job_state, item.job_country].filter(Boolean);
     const formattedLoc = item.job_location || locParts.join(', ');
     const location = item.job_is_remote
@@ -237,20 +258,25 @@ async function fetchJSearchOptional(profile: ExtractedCvProfile): Promise<RawExt
       tags: Array.isArray(item.job_required_skills)
         ? item.job_required_skills.map((s: any) => String(s)).slice(0, 10)
         : [],
-      postedAt: parseDateSafe(item.job_posted_at_datetime_utc || item.job_posted_at_timestamp),
+      postedAt,
     });
   }
   return out;
 }
 
 export async function fetchJobsForProfile(profile: ExtractedCvProfile): Promise<RawExternalJob[]> {
-  const settled = await Promise.allSettled([
-    fetchRemotive(profile.searchQuery),
-    fetchArbeitnow(),
-    fetchRemoteOk(),
-    fetchTheMuse(),
-    fetchJSearchOptional(profile),
-  ]);
+  const tasks: Promise<RawExternalJob[]>[] = [fetchJSearchOptional(profile), fetchTheMuse()];
+
+  // Only query remote-first aggregators when user accepts remote or international scope
+  if (profile.openToRemote || profile.workScope === 'international') {
+    tasks.push(fetchRemotive(profile.searchQuery));
+    tasks.push(fetchRemoteOk());
+  }
+  if (profile.workScope !== 'local' || profile.openToRemote) {
+    tasks.push(fetchArbeitnow());
+  }
+
+  const settled = await Promise.allSettled(tasks);
 
   const seen = new Set<string>();
   const combined: RawExternalJob[] = [];
@@ -266,4 +292,3 @@ export async function fetchJobsForProfile(profile: ExtractedCvProfile): Promise<
 
   return combined;
 }
-

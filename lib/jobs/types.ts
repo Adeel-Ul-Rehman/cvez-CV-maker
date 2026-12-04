@@ -1,4 +1,10 @@
 export type JobAlertFrequency = 'instant' | 'daily';
+export type WorkScope = 'local' | 'national' | 'international';
+export type JobCvSource = 'library' | 'uploaded';
+
+export const JOB_DAILY_CAP = 5;
+export const JOB_MAX_INBOX = 20;
+export const JOB_EXPIRY_DAYS = 7;
 
 export interface JobAlertPreferencesDto {
   userId: string;
@@ -6,7 +12,15 @@ export interface JobAlertPreferencesDto {
   emailNotifications: boolean;
   inAppNotifications: boolean;
   activeCvId: string | null;
+  cvSource: JobCvSource;
+  uploadedCvName: string | null;
+  hasUploadedCv: boolean;
   frequency: JobAlertFrequency;
+  workScope: WorkScope;
+  openToRelocate: boolean;
+  openToRemote: boolean;
+  minMatchScore: number;
+  dailyCap: number;
   preferredLocation: string | null;
   preferredRole: string | null;
   remoteOnly: boolean;
@@ -17,13 +31,20 @@ export interface JobAlertPreferencesDto {
 export interface ExtractedCvProfile {
   cvId: string;
   cvTitle: string;
+  cvSource: JobCvSource;
   role: string;
   location: string;
   locationTokens: string[];
+  cityTokens: string[];
+  countryTokens: string[];
   skills: string[];
   keywords: string[];
   searchQuery: string;
   remotePreferred: boolean;
+  workScope: WorkScope;
+  openToRelocate: boolean;
+  openToRemote: boolean;
+  minMatchScore: number;
 }
 
 export interface RawExternalJob {
@@ -82,4 +103,3 @@ export interface UserNotificationDto {
   isRead: boolean;
   createdAt: string;
 }
-

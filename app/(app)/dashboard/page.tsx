@@ -95,18 +95,21 @@ export default function DashboardPage() {
 
   const handleQuickToggleJobs = async () => {
     if (!jobPrefs) return;
+    // Redirect to dedicated Job Settings setup before starting when turning ON
+    if (!jobPrefs.enabled) {
+      setConfirmJobsToggleOpen(false);
+      router.push('/jobs?setup=1');
+      return;
+    }
+
     setTogglingJobs(true);
     try {
-      const nextEnabled = !jobPrefs.enabled;
       const res = await api.patch<{
         preferences: { enabled: boolean; activeCvId: string | null };
         syncSummary?: { newCount: number } | null;
-      }>('/api/jobs/preferences', { enabled: nextEnabled });
+      }>('/api/jobs/preferences', { enabled: false });
       setJobPrefs(res.preferences);
-      toastSuccess(
-        nextEnabled ? 'Job Matcher Enabled' : 'Job Matcher Paused',
-        res.syncSummary?.newCount ? `Found ${res.syncSummary.newCount} matching jobs!` : undefined
-      );
+      toastSuccess('Job Matcher Paused');
       window.dispatchEvent(new Event('cvez:notifications-updated'));
       fetchJobBannerState();
     } catch (err: any) {
@@ -239,10 +242,10 @@ export default function DashboardPage() {
       )}
 
       {/* CV JOB MATCHER QUICK TOGGLE STRIP */}
-      {!loading && cvs.length > 0 && jobPrefs && (
+      {!loading && jobPrefs && (
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-            <div className="h-10 w-10 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-violet-50 dark:bg-violet-950/50 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
               <Briefcase className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
@@ -256,15 +259,15 @@ export default function DashboardPage() {
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {jobPrefs.enabled
-                  ? `${matchedJobCount} matched job${matchedJobCount === 1 ? '' : 's'} ready based on your CV skills & location.`
-                  : 'Turn on to receive CV-matched jobs and email alerts automatically.'}
+                  ? `${matchedJobCount} fresh job${matchedJobCount === 1 ? '' : 's'} matched to your CV.`
+                  : 'Configure location, scope, and min match score before starting.'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
+          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
             <Button
-              variant="outline"
+              variant={jobPrefs.enabled ? 'outline' : 'ai'}
               size="sm"
               loading={togglingJobs}
               onClick={() => setConfirmJobsToggleOpen(true)}
@@ -666,13 +669,13 @@ export default function DashboardPage() {
         onConfirm={handleQuickToggleJobs}
         loading={togglingJobs}
         variant={jobPrefs?.enabled ? 'warning' : 'primary'}
-        title={jobPrefs?.enabled ? 'Turn Off Job Matcher?' : 'Turn On Job Matcher?'}
+        title={jobPrefs?.enabled ? 'Turn Off Job Matcher?' : 'Configure & Turn On Job Matcher?'}
         message={
           jobPrefs?.enabled
             ? 'Pause automatic CV job matching and alerts.'
-            : 'Match live jobs based on your CV.'
+            : 'Choose your CV, job region, relocation, and minimum match score before starting.'
         }
-        confirmLabel={jobPrefs?.enabled ? 'Turn Off' : 'Turn On'}
+        confirmLabel={jobPrefs?.enabled ? 'Turn Off' : 'Continue to Settings'}
       />
 
       {/* CONFIRM DELETE DIALOG */}
