@@ -75,6 +75,10 @@ interface ResolvedDocxLayout {
   sidebarSide: 'left' | 'right';
   sidebarPct: number;
   sidebarBgHex: string;
+  bannerBgHex: string;
+  marginTopMm: number;
+  marginSideMm: number;
+  sidebarSectionKeys: string[];
   headerStyle: 'left' | 'centered' | 'banner';
   bulletChar: string;
   headingUppercase: boolean;
@@ -94,6 +98,9 @@ function resolveDocxLayout(
   let sidebarPct = 34;
   let sidebarBgHex = tintColorHex(primaryHex, 0.08);
   let headerStyle: 'left' | 'centered' | 'banner' = 'left';
+  const bannerBgHex = hints.bannerBg ? cleanHex(hints.bannerBg, primaryHex) : primaryHex;
+  const marginTopMm = typeof hints.marginTopMm === 'number' ? hints.marginTopMm : 12;
+  const marginSideMm = typeof hints.marginSideMm === 'number' ? hints.marginSideMm : 14;
 
   if (bp.layoutMode) {
     if (bp.layoutMode === 'split-sidebar-left' || bp.layoutMode === 'split-sidebar-right') {
@@ -157,14 +164,26 @@ function resolveDocxLayout(
     headerStyle = hints.headerStyle === 'centered' ? 'centered' : hints.headerStyle === 'banner' ? 'banner' : 'left';
   }
 
+  const defaultSidebarKeys = ['skills', 'languages', 'certifications', 'strengths', 'interests'];
+  const configuredSidebarKeys =
+    sidebarSide === 'left' && Array.isArray(hints.leftSections) && hints.leftSections.length > 0 && !hints.leftSections.includes('all')
+      ? hints.leftSections
+      : sidebarSide === 'right' && Array.isArray(hints.rightSections) && hints.rightSections.length > 0 && !hints.rightSections.includes('all')
+        ? hints.rightSections
+        : defaultSidebarKeys;
+
   return {
     columns,
     sidebarSide,
     sidebarPct,
     sidebarBgHex,
+    bannerBgHex,
+    marginTopMm,
+    marginSideMm,
+    sidebarSectionKeys: configuredSidebarKeys,
     headerStyle,
     bulletChar: bp.bulletChar || '•',
-    headingUppercase: config?.headingStyle !== 'capitalize',
+    headingUppercase: (config?.headingStyle || hints.headingStyle) !== 'capitalize',
   };
 }
 
@@ -527,9 +546,10 @@ export async function generateUniversalDocx(
 
   const pageWidthMm = config.pageSize === 'LETTER' ? 215.9 : 210;
   const pageHeightMm = config.pageSize === 'LETTER' ? 279.4 : 297;
-  const marginMm = layout.columns === 2 ? 0 : 14;
+  const marginSideMm = layout.columns === 2 ? 0 : layout.marginSideMm;
+  const marginTopMm = layout.columns === 2 ? 0 : layout.marginTopMm;
   const pageWidthTwips = convertMillimetersToTwip(pageWidthMm);
-  const printableWidthTwips = pageWidthTwips - convertMillimetersToTwip(marginMm * 2);
+  const printableWidthTwips = pageWidthTwips - convertMillimetersToTwip(marginSideMm * 2);
 
   const contactItems = [
     basics.location ? `Location: ${basics.location}` : '',
@@ -553,7 +573,7 @@ export async function generateUniversalDocx(
     const sidebarInnerTwips = Math.max(1200, sidebarTwips - sidebarCellPad.left - sidebarCellPad.right);
     const mainInnerTwips = Math.max(2400, mainTwips - mainCellPad.left - mainCellPad.right);
 
-    const sidebarTypes = new Set(['skills', 'languages', 'certifications', 'strengths', 'interests']);
+    const sidebarTypes = new Set(layout.sidebarSectionKeys);
     const sidebarSections = visibleSections.filter((s: any) => sidebarTypes.has(s.type));
     const mainSections = visibleSections.filter((s: any) => !sidebarTypes.has(s.type));
 
@@ -723,7 +743,7 @@ export async function generateUniversalDocx(
   const isBanner = layout.headerStyle === 'banner';
 
   if (isBanner) {
-    const bannerDark = isDarkHex(primaryHex);
+    const bannerDark = isDarkHex(layout.bannerBgHex);
     const nameCol = bannerDark ? 'FFFFFF' : '0F172A';
     const subCol = bannerDark ? 'DBEAFE' : primaryHex;
     const textCol = bannerDark ? 'F1F5F9' : '334155';
@@ -756,7 +776,7 @@ export async function generateUniversalDocx(
       new TableCell({
         width: { size: photoBuffer ? 78 : 100, type: WidthType.PERCENTAGE },
         verticalAlign: VerticalAlign.CENTER,
-        shading: { type: ShadingType.SOLID, fill: primaryHex, color: primaryHex },
+        shading: { type: ShadingType.SOLID, fill: layout.bannerBgHex, color: layout.bannerBgHex },
         margins: { top: 200, bottom: 200, left: 240, right: 200 },
         children: leftParas,
       }),
@@ -767,7 +787,7 @@ export async function generateUniversalDocx(
         new TableCell({
           width: { size: 22, type: WidthType.PERCENTAGE },
           verticalAlign: VerticalAlign.CENTER,
-          shading: { type: ShadingType.SOLID, fill: primaryHex, color: primaryHex },
+          shading: { type: ShadingType.SOLID, fill: layout.bannerBgHex, color: layout.bannerBgHex },
           margins: { top: 140, bottom: 140, left: 80, right: 200 },
           children: [
             new Paragraph({
@@ -894,10 +914,10 @@ export async function generateUniversalDocx(
               height: convertMillimetersToTwip(pageHeightMm),
             },
             margin: {
-              top: convertMillimetersToTwip(marginMm),
-              bottom: convertMillimetersToTwip(marginMm),
-              left: convertMillimetersToTwip(marginMm),
-              right: convertMillimetersToTwip(marginMm),
+              top: convertMillimetersToTwip(marginTopMm),
+              bottom: convertMillimetersToTwip(marginTopMm),
+              left: convertMillimetersToTwip(marginSideMm),
+              right: convertMillimetersToTwip(marginSideMm),
             },
           },
         },

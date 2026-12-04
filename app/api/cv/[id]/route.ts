@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sql, withTransaction } from '@/lib/db';
 import { requireAuth } from '@/lib/auth/middleware';
 import { updateCvSchema } from '@/lib/schemas/cv';
-import { cvConfigSchema, cvDataSchema } from '@/lib/cv/schema';
+import { cvConfigSchema, cvDataSchema, pickLayoutHints } from '@/lib/cv/schema';
 import { snapshotCurrentVersion, pruneOldVersions } from '@/lib/cv/versions';
 import { generateUniquePublicSlug } from '@/lib/cv/slug';
 import { badRequest, handleApiError, notFound } from '@/lib/errors';
@@ -142,21 +142,9 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
           templateKey && resolvedTargetTemplate
             ? {
                 ...(targetDefaults ? targetDefaults : {}),
-                ...(resolvedTargetTemplate.layoutHints
-                  ? {
-                      layoutHints: {
-                        columns: targetRawHints.columns,
-                        ...(targetRawHints.columnRatio ? { columnRatio: targetRawHints.columnRatio } : {}),
-                        headerStyle: targetRawHints.headerStyle,
-                        hasSidebar: Boolean(targetRawHints.hasSidebar),
-                        ...(targetRawHints.sidebarSide ? { sidebarSide: targetRawHints.sidebarSide } : {}),
-                        ...(targetRawHints.hasPhoto !== undefined
-                          ? { hasPhoto: Boolean(targetRawHints.hasPhoto) }
-                          : {}),
-                        ...(targetRawHints.sidebarBg ? { sidebarBg: targetRawHints.sidebarBg } : {}),
-                      },
-                    }
-                  : { layoutHints: undefined }),
+                layoutHints: resolvedTargetTemplate.layoutHints
+                  ? pickLayoutHints(targetRawHints)
+                  : undefined,
               }
             : {};
 

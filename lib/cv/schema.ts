@@ -245,6 +245,13 @@ export const cvConfigSchema = z.object({
       hasSidebar: z.boolean().optional(),
       sidebarSide: z.enum(['left', 'right']).optional(),
       sidebarBg: z.string().max(20).optional(),
+      bannerBg: z.string().max(20).optional(),
+      bodyBg: z.string().max(20).optional(),
+      marginTopMm: z.number().min(4).max(35).optional(),
+      marginSideMm: z.number().min(4).max(35).optional(),
+      headingStyle: z.enum(['uppercase', 'capitalize', 'underlined', 'bordered']).optional(),
+      leftSections: z.array(z.string().max(40)).max(24).optional(),
+      rightSections: z.array(z.string().max(40)).max(24).optional(),
     })
     .optional(),
   // Step Wizard progress tracking
@@ -257,6 +264,30 @@ export type CvConfig = z.infer<typeof cvConfigSchema>;
 // -------------------------------------------------------------
 // Defaults & Helper Functions
 // -------------------------------------------------------------
+
+export function pickLayoutHints(rawHints?: Record<string, any> | null) {
+  if (!rawHints || typeof rawHints !== 'object') return undefined;
+  return {
+    ...(rawHints.columns !== undefined ? { columns: Number(rawHints.columns) } : {}),
+    ...(rawHints.columnRatio ? { columnRatio: String(rawHints.columnRatio) } : {}),
+    ...(rawHints.headerStyle ? { headerStyle: rawHints.headerStyle } : {}),
+    hasSidebar: Boolean(rawHints.hasSidebar),
+    ...(rawHints.sidebarSide ? { sidebarSide: rawHints.sidebarSide } : {}),
+    ...(rawHints.hasPhoto !== undefined ? { hasPhoto: Boolean(rawHints.hasPhoto) } : {}),
+    ...(rawHints.sidebarBg ? { sidebarBg: String(rawHints.sidebarBg) } : {}),
+    ...(rawHints.bannerBg ? { bannerBg: String(rawHints.bannerBg) } : {}),
+    ...(rawHints.bodyBg ? { bodyBg: String(rawHints.bodyBg) } : {}),
+    ...(typeof rawHints.marginTopMm === 'number' ? { marginTopMm: rawHints.marginTopMm } : {}),
+    ...(typeof rawHints.marginSideMm === 'number' ? { marginSideMm: rawHints.marginSideMm } : {}),
+    ...(rawHints.headingStyle ? { headingStyle: rawHints.headingStyle } : {}),
+    ...(Array.isArray(rawHints.leftSections) && rawHints.leftSections.length > 0
+      ? { leftSections: rawHints.leftSections }
+      : {}),
+    ...(Array.isArray(rawHints.rightSections) && rawHints.rightSections.length > 0
+      ? { rightSections: rawHints.rightSections }
+      : {}),
+  };
+}
 
 export function defaultConfigFor(templateKey: string): CvConfig {
   const template = getTemplate(templateKey);

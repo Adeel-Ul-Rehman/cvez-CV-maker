@@ -33,14 +33,16 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
   const sp = config.spacingScale || 1.0;
   const basePt = config.fontSizePt || 9.8;
   const lineHeight = config.lineHeight || 1.45;
-  const headingStyle = config.headingStyle || 'uppercase';
+  const hints = (config as any).layoutHints || {};
+  const headingStyle = config.headingStyle || hints.headingStyle || 'uppercase';
   const showSkillLevels = (config as any).showSkillLevels !== false;
 
-  const hints = (config as any).layoutHints || {};
   const isTwoColumn = hints.columns !== 1;
   const headerStyle: 'left' | 'centered' | 'banner' = hints.headerStyle || 'left';
   const headerCentered = headerStyle === 'centered';
   const headerBanner = headerStyle === 'banner';
+  const marginTopMm = typeof hints.marginTopMm === 'number' ? hints.marginTopMm : 10;
+  const marginSideMm = typeof hints.marginSideMm === 'number' ? hints.marginSideMm : 13;
 
   const sidebarBg = hints.sidebarBg || hexToRgba(primaryColor, 0.045);
   const sidebarIsDark = isDarkHexColor(sidebarBg);
@@ -75,7 +77,22 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
   const candidateTitle = getCandidateHeadline(basics);
   const visibleSections = getVisibleSections(sections);
 
-  const sidebarTypes = new Set(['skills', 'strengths', 'certifications', 'languages', 'interests']);
+  const defaultSidebarTypes = ['skills', 'strengths', 'certifications', 'languages', 'interests'];
+  const configuredSidebarList =
+    isTwoColumn &&
+    sidebarSide === 'left' &&
+    Array.isArray(hints.leftSections) &&
+    hints.leftSections.length > 0 &&
+    !hints.leftSections.includes('all')
+      ? hints.leftSections
+      : isTwoColumn &&
+          sidebarSide === 'right' &&
+          Array.isArray(hints.rightSections) &&
+          hints.rightSections.length > 0 &&
+          !hints.rightSections.includes('all')
+        ? hints.rightSections
+        : defaultSidebarTypes;
+  const sidebarTypes = new Set<string>(configuredSidebarList);
   const mainSections = isTwoColumn
     ? visibleSections.filter((s: any) => !sidebarTypes.has(s.type))
     : visibleSections;
@@ -91,7 +108,7 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
     basics.website ? basics.website.replace(/^https?:\/\/(www\.)?/, '') : null,
   ].filter(Boolean) as string[];
 
-  const bannerBg = sidebarIsDark ? sidebarBg : primaryColor;
+  const bannerBg = hints.bannerBg || (sidebarIsDark ? sidebarBg : primaryColor);
   const bannerIsDark = isDarkHexColor(bannerBg);
 
   const SectionHeader = ({ title, darkSurface = false }: { title: string; darkSurface?: boolean }) => {
@@ -219,7 +236,7 @@ export const DynamicDocxTemplate: React.FC<TemplateProps> = ({ data, config }) =
         minHeight: config.pageSize === 'LETTER' ? '279.4mm' : '297mm',
         boxSizing: 'border-box',
         margin: '0 auto',
-        padding: '10mm 13mm',
+        padding: `${marginTopMm}mm ${marginSideMm}mm`,
         backgroundColor: '#ffffff',
         fontFamily,
         color: '#1e293b',

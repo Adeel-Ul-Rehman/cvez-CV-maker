@@ -13,7 +13,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { ArrowLeft, Save, Info, Layers, Trash2 } from 'lucide-react';
+import { ArrowLeft, Save, Trash2, Camera } from 'lucide-react';
 
 interface TemplateDetail {
   id: string;
@@ -24,6 +24,7 @@ interface TemplateDetail {
   thumbnailUrl: string | null;
   isActive: boolean;
   displayOrder: number;
+  isImported?: boolean;
 }
 
 export default function AdminTemplateEditPage() {
@@ -45,6 +46,8 @@ export default function AdminTemplateEditPage() {
   const [displayOrder, setDisplayOrder] = useState(1);
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [cvCount, setCvCount] = useState(0);
+  const [isImported, setIsImported] = useState(false);
+  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
     async function loadTemplate() {
@@ -62,6 +65,7 @@ export default function AdminTemplateEditPage() {
           setDisplayOrder(t.displayOrder);
           setThumbnailUrl(t.thumbnailUrl || '');
           setCvCount(res.cvCount || 0);
+          setIsImported(Boolean(t.isImported));
         }
       } catch (err: any) {
         toastError('Failed to load template', err.message);
@@ -82,7 +86,7 @@ export default function AdminTemplateEditPage() {
         category,
         isActive,
         displayOrder: Number(displayOrder),
-        thumbnailUrl: thumbnailUrl.trim() || undefined,
+        thumbnailUrl: thumbnailUrl.trim(),
       });
 
       toastSuccess('Template metadata updated');
@@ -105,6 +109,26 @@ export default function AdminTemplateEditPage() {
     } finally {
       setDeleting(false);
       setDeleteDialogOpen(false);
+    }
+  };
+
+  const handleCaptureThumbnail = async () => {
+    setCapturing(true);
+    try {
+      const res = await apiClient.post<{
+        captured: boolean;
+        thumbnailUrl: string | null;
+      }>(`/api/admin/templates/${templateId}/capture-thumbnail`);
+      if (res.data?.captured && res.data.thumbnailUrl) {
+        setThumbnailUrl(res.data.thumbnailUrl);
+        toastSuccess('Thumbnail Captured', 'Display preview image updated and saved.');
+      } else {
+        toastError('Capture skipped', 'Headless browser capture unavailable here.');
+      }
+    } catch (err: any) {
+      toastError('Capture failed', err.message);
+    } finally {
+      setCapturing(false);
     }
   };
 
@@ -197,29 +221,50 @@ export default function AdminTemplateEditPage() {
             </div>
           </div>
 
-          <div className="space-y-1.5 pt-2">
-            <Input
-              label="Cloudinary Thumbnail URL (Optional)"
-              value={thumbnailUrl}
-              onChange={(e) => setThumbnailUrl(e.target.value)}
-              placeholder="https://res.cloudinary.com/.../cv-maker/template-thumbnails/..."
-              className="bg-slate-950 border-slate-800 text-white font-mono text-xs"
-              helperText="Static thumbnails can be uploaded via /scripts/upload-thumbnails.ts"
-            />
+          <div className="space-y-2 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div className="flex-1">
+                <Input
+                  label="Display Thumbnail URL (Optional)"
+                  value={thumbnailUrl}
+                  onChange={(e) => setThumbnailUrl(e.target.value)}
+                  placeholder="https://res.cloudinary.com/.../cv-maker/template-thumbnails/..."
+                  className="bg-slate-950 border-slate-800 text-white font-mono text-xs"
+                  helperText="Auto-populated on Word import, or click Capture to generate a fresh Cloudinary image"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={capturing}
+                onClick={handleCaptureThumbnail}
+                leftIcon={<Camera className="h-4 w-4" />}
+                className="shrink-0 sm:mb-6 border-slate-700 text-slate-200 hover:bg-slate-800"
+              >
+                Capture Thumbnail
+              </Button>
+            </div>
           </div>
 
           <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              disabled={cvCount > 0}
-              onClick={() => setDeleteDialogOpen(true)}
-              leftIcon={<Trash2 className="h-4 w-4" />}
-              title={cvCount > 0 ? 'Cannot delete while CVs are using this template' : 'Delete template'}
-            >
-              Delete Template
-            </Button>
+            {isImported ? (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={cvCount > 0}
+                onClick={() => setDeleteDialogOpen(true)}
+                leftIcon={<Trash2 className="h-4 w-4" />}
+                title={cvCount > 0 ? 'Cannot delete while CVs are using this template' : 'Delete imported template'}
+              >
+                {cvCount > 0 ? `In Use (${cvCount} CVs)` : 'Delete Imported Template'}
+              </Button>
+            ) : (
+              <span className="text-xs text-slate-400">
+                Built-in registry template (use the Active switch above to turn ON/OFF)
+              </span>
+            )}
 
             <div className="flex items-center gap-3">
               <Link href="/admin/templates">

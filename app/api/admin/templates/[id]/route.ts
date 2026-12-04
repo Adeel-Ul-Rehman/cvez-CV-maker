@@ -6,101 +6,121 @@ import { adminUpdateTemplateSchema } from '@/lib/schemas/admin';
 import { logAdminAction } from '@/lib/admin/audit';
 import { enforceAdminRateLimit } from '@/lib/admin/rate-limit';
 import { deleteAsset } from '@/lib/cloudinary';
+import { resolveOrSeedAdminTemplateRow } from '@/lib/admin/templates';
+import { getTemplate } from '@/templates/registry';
 
-export const dynamic = 'force-dynamic';
+export async function GET(
+  req: NextRequest,
+  context: { params: { id: string } }
+) {
+  try {
+    const admin = await requireAdmin(req);
+    enforceAdminRateLimit(admin.userId, false);
+
+    const id = decodeURIComponent(context.params.id);
+    const row = await resolveOrSeedAdminTemplateRow(id);
+    if (!row) {
+      throw notFound('Template not found', 'TEMPLATE_NOT_FOUND');
+    }
+
+    const cvRows = await sql`
+      SELECT COUNT(*)::int AS count
+      FROM cvs
+      WHERE template_key = ${row.template_key};
+    `;
+    const cvCount = Number(cvRows?.[0]?.count || 0);
+    const isImported = !getTemplate(row.template_key);
+
+    return NextResponse.json({
+      ok: true,
+      template: {
+        id: row.id,
+        templateKey: row.template_key,
+        name: row.name,
+        description: row.description || '',
+        category: row.category,
+        thumbnailUrl: row.thumbnail_url,
+        isActive: row.is_active !== false,
+        displayOrder: Number(row.display_order || 0),
+        isImported,
+      },
+      cvCount,
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     const admin = await requireAdmin(req);
     enforceAdminRateLimit(admin.userId, true);
 
-    const { id } = params;
-    const body = await req.json();
-    const { name, description, category, isActive, displayOrder, thumbnailUrl } =
-      adminUpdateTemplateSchema.parse(body);
-
-    const existingRows = await sql`
-      SELECT id, template_key, thumbnail_public_id
-      FROM templates
-      WHERE id = ${id}
-      LIMIT 1;
-    `;
-
-    if (!existingRows || existingRows.length === 0) {
+    const id = decodeURIComponent(context.params.id);
+    const existing = await resolveOrSeedAdminTemplateRow(id);
+    if (!existing) {
       throw notFound('Template not found', 'TEMPLATE_NOT_FOUND');
     }
 
-    // Validate thumbnailUrl if provided
-    let newPublicId: string | null = null;
-    if (thumbnailUrl) {
-      let isValidUrl = false;
-      try {
-        const parsed = new URL(thumbnailUrl);
-        isValidUrl =
-          parsed.protocol === 'https:' &&
-          parsed.hostname.startsWith('res.cloudinary.com') &&
-          parsed.pathname.includes('cv-maker/template-thumbnails');
-      } catch {
-        isValidUrl = false;
-      }
-
-      if (!isValidUrl) {
-        throw badRequest(
-          'thumbnailUrl must be an HTTPS Cloudinary URL belonging to cv-maker/template-thumbnails/*',
-          'INVALID_THUMBNAIL_URL'
-        );
-      }
-
-      const match = thumbnailUrl.match(/cv-maker\/template-thumbnails\/[^.]+/);
-      if (match) {
-        newPublicId = match[0];
-      }
+    const body = await req.json();
+    const parsed = adminUpdateTemplateSchema.safeParse(body);
+    if (!parsed.success) {
+      throw badRequest(
+        parsed.error.issues[0]?.message || 'Invalid update payload',
+        'VALIDATION_ERROR'
+      );
     }
+
+    const updates = parsed.data;
+    const nextName = updates.name ?? existing.name;
+    const nextDesc =
+      updates.description !== undefined ? updates.description : existing.description;
+    const nextCat = updates.category ?? existing.category;
+    const nextActive =
+      updates.isActive !== undefined ? updates.isActive : existing.is_active;
+    const nextOrder =
+      updates.displayOrder !== undefined
+        ? updates.displayOrder
+        : existing.display_order;
+    const nextThumb =
+      updates.thumbnailUrl !== undefined
+        ? updates.thumbnailUrl.trim() || null
+        : existing.thumbnail_url;
 
     const updatedRows = await sql`
       UPDATE templates
       SET
-        name = COALESCE(${name || null}, name),
-        description = COALESCE(${description || null}, description),
-        category = COALESCE(${category || null}, category),
-        is_active = COALESCE(${isActive === undefined ? null : isActive}, is_active),
-        display_order = COALESCE(${displayOrder === undefined ? null : displayOrder}, display_order),
-        thumbnail_url = COALESCE(${thumbnailUrl || null}, thumbnail_url),
-        thumbnail_public_id = COALESCE(${newPublicId}, thumbnail_public_id),
+        name = ${nextName},
+        description = ${nextDesc},
+        category = ${nextCat},
+        is_active = ${nextActive},
+        display_order = ${nextOrder},
+        thumbnail_url = ${nextThumb},
         updated_at = now()
-      WHERE id = ${id}
-      RETURNING
-        id,
-        template_key AS "templateKey",
-        name,
-        description,
-        category,
-        thumbnail_url AS "thumbnailUrl",
-        definition,
-        is_active AS "isActive",
-        display_order AS "displayOrder",
-        created_at AS "createdAt",
-        updated_at AS "updatedAt";
+      WHERE id = ${existing.id}
+      RETURNING id, template_key, name, description, category, thumbnail_url, is_active, display_order, updated_at;
     `;
 
     const updated = updatedRows[0];
-
-    logAdminAction(admin.userId, 'template.update', 'template', id, {
-      templateKey: updated.templateKey,
-      updatedFields: Object.keys(body),
+    logAdminAction(admin.userId, 'update_template', 'template', updated.id, {
+      templateKey: updated.template_key,
+      isActive: updated.is_active,
     });
 
     return NextResponse.json({
       ok: true,
-      data: {
-        template: {
-          ...updated,
-          createdAt: new Date(updated.createdAt).toISOString(),
-          updatedAt: new Date(updated.updatedAt).toISOString(),
-        },
+      template: {
+        id: updated.id,
+        templateKey: updated.template_key,
+        name: updated.name,
+        description: updated.description || '',
+        category: updated.category,
+        thumbnailUrl: updated.thumbnail_url,
+        isActive: updated.is_active,
+        displayOrder: updated.display_order,
       },
     });
   } catch (error) {
@@ -110,62 +130,55 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     const admin = await requireAdmin(req);
     enforceAdminRateLimit(admin.userId, true);
 
-    const { id } = params;
-
-    const existingRows = await sql`
-      SELECT id, template_key, thumbnail_public_id
-      FROM templates
-      WHERE id = ${id}
-      LIMIT 1;
-    `;
-
-    if (!existingRows || existingRows.length === 0) {
+    const id = decodeURIComponent(context.params.id);
+    const existing = await resolveOrSeedAdminTemplateRow(id);
+    if (!existing) {
       throw notFound('Template not found', 'TEMPLATE_NOT_FOUND');
     }
 
-    const template = existingRows[0];
+    if (getTemplate(existing.template_key)) {
+      throw conflict(
+        'Built-in registry templates cannot be deleted permanently. Turn them OFF instead to hide them from users.',
+        'BUILTIN_TEMPLATE_PROTECTED'
+      );
+    }
 
-    // Check if any CVs currently use this template
-    const cvCountRows = await sql`
+    const cvRows = await sql`
       SELECT COUNT(*)::int AS count
       FROM cvs
-      WHERE template_key = ${template.template_key};
+      WHERE template_key = ${existing.template_key};
     `;
-    const cvCount = cvCountRows[0]?.count || 0;
-
+    const cvCount = Number(cvRows?.[0]?.count || 0);
     if (cvCount > 0) {
       throw conflict(
-        `Cannot delete template '${template.template_key}': ${cvCount} CV(s) are currently using it.`,
+        `Cannot delete "${existing.name}" because ${cvCount} user CV(s) currently use it. Toggle it OFF instead.`,
         'TEMPLATE_IN_USE'
       );
     }
 
-    // Optionally clean Cloudinary thumbnail
-    if (template.thumbnail_public_id) {
+    if (existing.thumbnail_public_id) {
       try {
-        await deleteAsset(template.thumbnail_public_id);
-      } catch (err) {
-        console.warn('Failed to delete thumbnail from Cloudinary:', err);
+        await deleteAsset(existing.thumbnail_public_id);
+      } catch {
+        // Non-blocking asset cleanup
       }
     }
 
-    await sql`DELETE FROM templates WHERE id = ${id};`;
+    await sql`DELETE FROM templates WHERE id = ${existing.id};`;
 
-    logAdminAction(admin.userId, 'template.delete', 'template', id, {
-      templateKey: template.template_key,
+    logAdminAction(admin.userId, 'delete_template', 'template', existing.id, {
+      templateKey: existing.template_key,
     });
 
     return NextResponse.json({
       ok: true,
-      data: {
-        message: 'Template deleted successfully',
-      },
+      message: 'Imported template deleted successfully',
     });
   } catch (error) {
     return handleApiError(error);

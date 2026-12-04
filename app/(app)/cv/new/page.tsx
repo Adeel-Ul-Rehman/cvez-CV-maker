@@ -24,6 +24,7 @@ interface TemplateOption {
   supportsPhoto: boolean;
   description: string;
   sampleUrl: string;
+  thumbnailUrl?: string | null;
 }
 
 const DEFAULT_TEMPLATES: TemplateOption[] = TEMPLATES.map((t) => ({
@@ -82,6 +83,7 @@ function NewCvForm() {
                   : templateSupportsPhoto(t.key),
               description: t.description,
               sampleUrl: t.sampleUrl,
+              thumbnailUrl: t.thumbnailUrl || null,
             }));
             setTemplateOptions(mapped);
           }
@@ -317,7 +319,10 @@ function NewCvForm() {
                   }`}
                 >
                   <div className="relative aspect-[1/1.38] w-full rounded-lg sm:rounded-xl overflow-hidden bg-white mb-2 sm:mb-3 border border-slate-100 dark:border-slate-800">
-                    <TemplatePreviewFrame templateKey={tpl.key} />
+                    <TemplatePreviewFrame
+                      templateKey={tpl.key}
+                      thumbnailUrl={tpl.thumbnailUrl}
+                    />
 
                     {/* Photo / No-Photo Category Pill */}
                     <div className="absolute top-1.5 left-1.5 right-8 pointer-events-none">

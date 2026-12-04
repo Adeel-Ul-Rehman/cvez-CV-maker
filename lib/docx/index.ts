@@ -26,7 +26,7 @@ export async function generateDocx(
     case 'europass':
       return await generateEuropassDocx(context);
     default: {
-      const templateDef = await resolveTemplateDefinition(templateKey).catch(() => undefined);
+      const templateDef = await resolveTemplateDefinition(templateKey, { includeInactive: true }).catch(() => undefined);
       return await generateUniversalDocx(templateKey, context, templateDef);
     }
   }

@@ -161,6 +161,7 @@ export interface DocxExtractOutput {
       spacingScale: number;
       showPhoto: boolean;
       photoPosition?: 'left' | 'center' | 'right';
+      headingStyle?: 'uppercase' | 'capitalize' | 'underlined' | 'bordered';
       pageSize: 'A4' | 'LETTER';
     };
     layoutHints: {
@@ -171,6 +172,10 @@ export interface DocxExtractOutput {
       hasSidebar?: boolean;
       sidebarSide?: 'left' | 'right';
       sidebarBg?: string;
+      bannerBg?: string;
+      marginTopMm?: number;
+      marginSideMm?: number;
+      headingStyle?: 'uppercase' | 'capitalize' | 'underlined' | 'bordered';
       leftSections: string[];
       rightSections: string[];
     };
@@ -236,28 +241,47 @@ export function extractDocxTemplateFromBuffer(
     primaryFont = 'Arial';
   }
 
-  // 2. Extract dominant accent hex color from document.xml first (fall back to styles.xml)
+  // 2. Extract dominant accent hex color from document.xml first (fall back to styles.xml / shading)
+  const NEUTRAL_HEXES = new Set([
+    '#000000',
+    '#0D0D0D',
+    '#111111',
+    '#222222',
+    '#333333',
+    '#444444',
+    '#555555',
+    '#666666',
+    '#777777',
+    '#0F172A',
+    '#1E293B',
+    '#334155',
+    '#475569',
+    '#64748B',
+    '#111827',
+    '#1F2937',
+    '#374151',
+    '#4B5563',
+    '#6B7280',
+    '#FFFFFF',
+    '#F8FAFC',
+    '#F2F2F2',
+  ]);
+  const isVeryLightInk = (hex: string): boolean => {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return false;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.8;
+  };
   const collectColors = (xmlSource: string) => {
     const counts = new Map<string, number>();
     const valColorRegex = /<w:color\b[^>]*w:val="([0-9A-Fa-f]{6})"/g;
     let match: RegExpExecArray | null;
     while ((match = valColorRegex.exec(xmlSource)) !== null) {
       const hex = cleanHex(match[1]);
-      if (
-        hex &&
-        ![
-          '#000000',
-          '#0D0D0D',
-          '#111111',
-          '#222222',
-          '#333333',
-          '#444444',
-          '#555555',
-          '#666666',
-          '#FFFFFF',
-          '#F2F2F2',
-        ].includes(hex)
-      ) {
+      if (hex && !NEUTRAL_HEXES.has(hex) && !isVeryLightInk(hex)) {
         counts.set(hex, (counts.get(hex) || 0) + 1);
       }
     }
@@ -269,21 +293,39 @@ export function extractDocxTemplateFromBuffer(
     colorCounts = collectColors(stylesXml);
   }
   let primaryColor = '#1E40AF';
+  let hasExplicitAccentRun = false;
   if (colorCounts.size > 0) {
     primaryColor = Array.from(colorCounts.entries()).sort((a, b) => b[1] - a[1])[0][0];
+    hasExplicitAccentRun = true;
   }
 
-  // Extract optional table cell shading for sidebar accent
-  let sidebarBg: string | undefined;
-  const shdMatch = documentXml.match(/<w:shd\b[^>]*w:fill="([0-9A-Fa-f]{6})"/);
-  if (shdMatch) {
-    const bgHex = cleanHex(shdMatch[1]);
-    if (bgHex && bgHex !== '#FFFFFF' && bgHex !== '#000000') {
-      sidebarBg = bgHex;
+  // 2b. Extract body font size (most common <w:sz> in readable 8pt–13pt range)
+  let fontSizePt = 10;
+  const szCounts = new Map<number, number>();
+  const szRegex = /<w:sz\b[^>]*w:val="(\d+)"/g;
+  let szMatch: RegExpExecArray | null;
+  while ((szMatch = szRegex.exec(documentXml)) !== null) {
+    const halfPt = parseInt(szMatch[1], 10);
+    if (halfPt >= 16 && halfPt <= 26) {
+      szCounts.set(halfPt, (szCounts.get(halfPt) || 0) + 1);
     }
   }
+  if (szCounts.size > 0) {
+    const dominantHalfPt = Array.from(szCounts.entries()).sort((a, b) => b[1] - a[1])[0][0];
+    fontSizePt = Math.round((dominantHalfPt / 2) * 2) / 2;
+  }
 
-  // 3. Detect page size (US Letter vs A4 from <w:pgSz w:w="..." />)
+  // 2c. Extract heading style from Word paragraph borders / caps
+  let headingStyle: 'uppercase' | 'capitalize' | 'underlined' | 'bordered' = 'uppercase';
+  if (/<w:pBdr>[\s\S]{0,300}<w:left\b/.test(combinedXml)) {
+    headingStyle = 'bordered';
+  } else if (/<w:pBdr>[\s\S]{0,300}<w:bottom\b/.test(combinedXml)) {
+    headingStyle = 'underlined';
+  } else if (/<w:caps\b/.test(combinedXml)) {
+    headingStyle = 'uppercase';
+  }
+
+  // 3. Detect page size & margins (<w:pgSz>, <w:pgMar>)
   let pageSize: 'A4' | 'LETTER' = 'A4';
   const pgSzMatch = documentXml.match(/<w:pgSz\b[^>]*w:w="(\d+)"[^>]*w:h="(\d+)"/);
   if (pgSzMatch) {
@@ -294,7 +336,101 @@ export function extractDocxTemplateFromBuffer(
     }
   }
 
-  // 4. Detect 1-column vs 2-column layout, exact width ratio, and sidebar side
+  let marginTopMm = 10;
+  let marginSideMm = 13;
+  const pgMarMatch = documentXml.match(/<w:pgMar\b([^>]*)/);
+  if (pgMarMatch) {
+    const attrs = pgMarMatch[1];
+    const topMatch = attrs.match(/w:top="(\d+)"/);
+    const leftMatch = attrs.match(/w:left="(\d+)"/);
+    if (topMatch) {
+      const mm = Math.round(parseInt(topMatch[1], 10) / 56.6929);
+      marginTopMm = Math.min(24, Math.max(6, mm || 10));
+    }
+    if (leftMatch) {
+      const mm = Math.round(parseInt(leftMatch[1], 10) / 56.6929);
+      marginSideMm = Math.min(24, Math.max(6, mm || 13));
+    }
+  }
+
+  // Helper to strip tags and inspect a <w:tc> table cell accurately
+  const inspectTableCell = (tcXml: string) => {
+    const tcPrMatch = tcXml.match(/<w:tcPr>([\s\S]*?)<\/w:tcPr>/);
+    const tcPr = tcPrMatch ? tcPrMatch[1] : '';
+    const shdM = tcPr.match(/<w:shd\b[^>]*w:fill="([0-9A-Fa-f]{6})"/);
+    const shdHex = shdM ? cleanHex(shdM[1]) : null;
+    const fillHex = shdHex && shdHex !== '#FFFFFF' && shdHex !== '#000000' ? shdHex : undefined;
+    const tcWMatch = tcPr.match(/<w:tcW\b[^>]*w:w="(\d+)"/);
+    const widthVal = tcWMatch ? parseInt(tcWMatch[1], 10) : 0;
+    const headingLines: string[] = [];
+    const pMatches = Array.from(tcXml.matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g));
+    for (const pm of pMatches) {
+      const pRuns = Array.from(pm[1].matchAll(/<w:t(?:\s+[^>]*)?>([^<]+)<\/w:t>/g)).map((r) =>
+        decodeXmlEntities(r[1])
+      );
+      const line = pRuns.join('').trim();
+      if (line.length >= 2 && line.length <= 42) {
+        headingLines.push(line);
+      }
+    }
+    const textParts: string[] = [];
+    const cellTextRegex = /<w:t(?:\s+[^>]*)?>([^<]+)<\/w:t>/g;
+    let tm: RegExpExecArray | null;
+    while ((tm = cellTextRegex.exec(tcXml)) !== null) {
+      textParts.push(decodeXmlEntities(tm[1]));
+    }
+    return {
+      fillHex,
+      widthVal,
+      headingText: headingLines.join('\n'),
+      text: textParts.join(' ').trim(),
+    };
+  };
+
+  const detectSectionKeysInText = (txt: string): string[] => {
+    const lower = txt.toLowerCase();
+    const detected: string[] = [];
+    const rules: Array<[string, RegExp]> = [
+      ['summary', /\b(summary|profile|objective|about me)\b/],
+      ['experience', /\b(experience|employment|work history|career)\b/],
+      ['education', /\b(education|academic|qualifications|degrees)\b/],
+      ['skills', /\b(skills|competencies|expertise|proficiencies|technologies)\b/],
+      ['projects', /\b(projects|portfolio|key initiatives)\b/],
+      ['certifications', /\b(certifications|certificates|licenses|credentials)\b/],
+      ['languages', /\b(languages|linguistic)\b/],
+      ['strengths', /\b(strengths|highlights|achievements)\b/],
+      ['interests', /\b(interests|hobbies)\b/],
+      ['awards', /\b(awards|honors|recognitions)\b/],
+      ['references', /\b(references|referees)\b/],
+    ];
+    for (const [key, rx] of rules) {
+      if (rx.test(lower)) detected.push(key);
+    }
+    return detected;
+  };
+
+  // 4. Inspect rows (<w:tr>) to separate header banners from 2-column content layout
+  let sidebarBg: string | undefined;
+  let bannerBg: string | undefined;
+  let twoColCells: [ReturnType<typeof inspectTableCell>, ReturnType<typeof inspectTableCell>] | null = null;
+  const rowMatches = Array.from(documentXml.matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g));
+  for (let rIdx = 0; rIdx < rowMatches.length; rIdx++) {
+    const rowXml = rowMatches[rIdx][1];
+    const cellMatches = Array.from(rowXml.matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g));
+    if (cellMatches.length === 1 && rIdx <= 1 && !bannerBg) {
+      const c0 = inspectTableCell(cellMatches[0][0]);
+      if (c0.fillHex) bannerBg = c0.fillHex;
+    } else if (cellMatches.length === 2) {
+      const c0 = inspectTableCell(cellMatches[0][0]);
+      const c1 = inspectTableCell(cellMatches[1][0]);
+      // Prefer main body 2-column row over compact top contact rows
+      const totalChars = c0.text.length + c1.text.length;
+      if (!twoColCells || totalChars > twoColCells[0].text.length + twoColCells[1].text.length) {
+        twoColCells = [c0, c1];
+      }
+    }
+  }
+
   const tblGridMatches = Array.from(documentXml.matchAll(/<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/g));
   let chosenWidths: number[] | null = null;
   for (const gm of tblGridMatches) {
@@ -306,8 +442,14 @@ export function extractDocxTemplateFromBuffer(
       break;
     }
   }
+  if (!chosenWidths && twoColCells && twoColCells[0].widthVal > 0 && twoColCells[1].widthVal > 0) {
+    chosenWidths = [twoColCells[0].widthVal, twoColCells[1].widthVal];
+  }
 
-  const hasTwoGridCols = Boolean(chosenWidths) || (documentXml.match(/<w:gridCol\b/g) || []).length >= 2;
+  const hasTwoGridCols =
+    Boolean(twoColCells) ||
+    Boolean(chosenWidths) ||
+    (documentXml.match(/<w:gridCol\b/g) || []).length >= 2;
   const hasMultiCols = /<w:cols\b[^>]*w:num="(?:2|3)"/.test(documentXml);
   const hasTwoTablesSideBySide =
     documentXml.includes('wp:anchor') &&
@@ -331,14 +473,45 @@ export function extractDocxTemplateFromBuffer(
         sidebarSide = 'right';
       }
     }
-  } else if (numColumns === 2) {
-    // Default left/right check: if shading appears very early inside first column
-    const firstRowTcMatch = documentXml.match(/<w:tr\b[\s\S]*?<w:tc>([\s\S]*?)<\/w:tc>/);
-    if (firstRowTcMatch && /<w:shd\b[^>]*w:fill="([0-9A-Fa-f]{6})"/.test(firstRowTcMatch[1])) {
+  }
+
+  if (numColumns === 2 && twoColCells) {
+    const [c0, c1] = twoColCells;
+    if (c0.fillHex && !c1.fillHex) {
       sidebarSide = 'left';
-      leftPct = 34;
-      rightPct = 66;
+      sidebarBg = c0.fillHex;
+      if (!chosenWidths) {
+        leftPct = 34;
+        rightPct = 66;
+      }
+    } else if (c1.fillHex && !c0.fillHex) {
+      sidebarSide = 'right';
+      sidebarBg = c1.fillHex;
+      if (!chosenWidths) {
+        leftPct = 66;
+        rightPct = 34;
+      }
+    } else if (c0.fillHex && c1.fillHex) {
+      sidebarBg = sidebarSide === 'left' ? c0.fillHex : c1.fillHex;
     }
+  }
+
+  // Fallback shading check only if 2-col table didn't distinguish banner vs sidebar
+  if (!sidebarBg && !bannerBg) {
+    const shdMatch = documentXml.match(/<w:shd\b[^>]*w:fill="([0-9A-Fa-f]{6})"/);
+    if (shdMatch) {
+      const bgHex = cleanHex(shdMatch[1]);
+      if (bgHex && bgHex !== '#FFFFFF' && bgHex !== '#000000') {
+        if (numColumns === 2) sidebarBg = bgHex;
+        else bannerBg = bgHex;
+      }
+    }
+  }
+
+  // Use brand sidebar/banner shade if primaryColor had no non-neutral text runs
+  if (!hasExplicitAccentRun) {
+    if (bannerBg && !NEUTRAL_HEXES.has(bannerBg)) primaryColor = bannerBg;
+    else if (sidebarBg && !NEUTRAL_HEXES.has(sidebarBg)) primaryColor = sidebarBg;
   }
 
   const columnRatio = numColumns === 2 ? `${leftPct}/${rightPct}` : '100';
@@ -348,10 +521,11 @@ export function extractDocxTemplateFromBuffer(
   const headerCentered = /<w:jc\b[^>]*w:val="center"/.test(topSlice);
   const headerRight = /<w:jc\b[^>]*w:val="right"/.test(topSlice);
   const hasTopBannerShading =
-    numColumns === 1 &&
-    /<w:tc>[\s\S]*?<w:gridSpan\b|<w:tbl>[\s\S]{0,1200}<w:shd\b[^>]*w:fill="(?!FFFFFF)[0-9A-Fa-f]{6}"/i.test(
-      topSlice
-    );
+    Boolean(bannerBg) ||
+    (numColumns === 1 &&
+      /<w:tc>[\s\S]*?<w:gridSpan\b|<w:tbl>[\s\S]{0,1200}<w:shd\b[^>]*w:fill="(?!FFFFFF)[0-9A-Fa-f]{6}"/i.test(
+        topSlice
+      ));
   const headerStyle: 'left' | 'centered' | 'banner' = hasTopBannerShading
     ? 'banner'
     : headerCentered
@@ -366,6 +540,69 @@ export function extractDocxTemplateFromBuffer(
         : headerRight
           ? 'right'
           : 'right';
+
+  // Derive actual leftSections / rightSections from the uploaded Word columns
+  const defaultSidebarSectionList = ['skills', 'strengths', 'certifications', 'languages', 'interests'];
+  const defaultMainSectionList = ['summary', 'experience', 'education', 'projects', 'awards', 'references'];
+  let detectedLeftSections: string[] =
+    numColumns === 2
+      ? sidebarSide === 'left'
+        ? [...defaultSidebarSectionList]
+        : [...defaultMainSectionList]
+      : ['all'];
+  let detectedRightSections: string[] =
+    numColumns === 2
+      ? sidebarSide === 'left'
+        ? [...defaultMainSectionList]
+        : [...defaultSidebarSectionList]
+      : [];
+
+  if (numColumns === 2 && twoColCells) {
+    const c0Keys = detectSectionKeysInText(
+      twoColCells[0].headingText || twoColCells[0].text
+    ).filter((k) => k !== 'summary');
+    const c1Keys = detectSectionKeysInText(
+      twoColCells[1].headingText || twoColCells[1].text
+    ).filter((k) => k !== 'summary');
+    if (c0Keys.length > 0 && c1Keys.length > 0) {
+      const c0RawSet = new Set(c0Keys);
+      const c1RawSet = new Set(c1Keys);
+      const uniqueC0: string[] = [];
+      const uniqueC1: string[] = [];
+      const allKnown = [
+        'experience',
+        'education',
+        'skills',
+        'projects',
+        'strengths',
+        'certifications',
+        'languages',
+        'interests',
+        'awards',
+        'references',
+        'custom',
+      ];
+      for (const k of allKnown) {
+        const in0 = c0RawSet.has(k);
+        const in1 = c1RawSet.has(k);
+        const belongsInSidebar = defaultSidebarSectionList.includes(k);
+        const preferC0 =
+          (sidebarSide === 'left' && belongsInSidebar) ||
+          (sidebarSide === 'right' && !belongsInSidebar);
+        if (in0 && !in1) {
+          uniqueC0.push(k);
+        } else if (in1 && !in0) {
+          uniqueC1.push(k);
+        } else if (preferC0) {
+          uniqueC0.push(k);
+        } else {
+          uniqueC1.push(k);
+        }
+      }
+      detectedLeftSections = uniqueC0;
+      detectedRightSections = uniqueC1;
+    }
+  }
 
   // 4. Inspect embedded media for profile photo
   let photoBuffer: Buffer | null = null;
@@ -433,11 +670,12 @@ export function extractDocxTemplateFromBuffer(
     ],
     defaultConfig: {
       fontFamily: primaryFont,
-      fontSizePt: 10,
+      fontSizePt,
       primaryColor,
       spacingScale: 1.0,
       showPhoto: hasPhoto,
       photoPosition,
+      headingStyle,
       pageSize,
     },
     layoutHints: {
@@ -448,18 +686,12 @@ export function extractDocxTemplateFromBuffer(
       hasSidebar: numColumns === 2,
       ...(numColumns === 2 ? { sidebarSide } : {}),
       ...(sidebarBg ? { sidebarBg } : {}),
-      leftSections:
-        numColumns === 2
-          ? sidebarSide === 'left'
-            ? ['skills', 'strengths', 'certifications', 'languages', 'interests']
-            : ['summary', 'experience', 'education', 'projects']
-          : ['all'],
-      rightSections:
-        numColumns === 2
-          ? sidebarSide === 'left'
-            ? ['summary', 'experience', 'education', 'projects']
-            : ['skills', 'strengths', 'certifications', 'languages', 'interests']
-          : [],
+      ...(bannerBg ? { bannerBg } : {}),
+      marginTopMm,
+      marginSideMm,
+      headingStyle,
+      leftSections: detectedLeftSections,
+      rightSections: detectedRightSections,
     },
   };
 

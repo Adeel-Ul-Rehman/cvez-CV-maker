@@ -36,6 +36,7 @@ interface TemplateItem {
   isAts: boolean;
   supportsPhoto?: boolean;
   sampleUrl: string;
+  thumbnailUrl?: string | null;
 }
 
 const ALL_TEMPLATES: TemplateItem[] = TEMPLATES.map((t) => ({
@@ -432,7 +433,10 @@ export default function TemplatesPage() {
                     {/* Thumbnail Preview Area with Live Iframe Mini */}
                     <div className="relative aspect-[1/1.38] w-full bg-white overflow-hidden border-b border-slate-200 dark:border-slate-800">
                       <Link href={`/templates/${template.key}/preview`} className="block w-full h-full">
-                        <TemplatePreviewFrame templateKey={template.key} />
+                        <TemplatePreviewFrame
+                          templateKey={template.key}
+                          thumbnailUrl={template.thumbnailUrl}
+                        />
                       </Link>
 
                       {/* Hover Overlay (Desktop) */}

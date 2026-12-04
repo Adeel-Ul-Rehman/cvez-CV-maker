@@ -6,8 +6,7 @@ import { requireAdmin } from '@/lib/auth/middleware';
 import { handleApiError, badRequest, conflict } from '@/lib/errors';
 import { logAdminAction } from '@/lib/admin/audit';
 import { enforceAdminRateLimit } from '@/lib/admin/rate-limit';
-import { getBrowser, attachSsrfGuard } from '@/lib/export/browser';
-import { renderCvHtml } from '@/lib/export/render-html';
+import { captureAndUploadTemplateThumbnail } from '@/lib/admin/templates';
 import { extractDocxTemplateFromBuffer } from '@/lib/templates/docx-importer';
 import { validateDocxZipMagicBytes } from '@/lib/security';
 import { ALLOWED_FOLDERS, uploadBuffer } from '@/lib/cloudinary';
@@ -47,62 +46,6 @@ function resolveSafeLocalTemplatePath(rawPath: string): string {
     throw badRequest('Template file not found in downloaded_templates directory.', 'FILE_NOT_FOUND');
   }
   return resolved;
-}
-
-/**
- * Renders the imported template directly via server-rendered HTML + Puppeteer SSRF guard
- * (never navigating to untrusted Host headers), and persists thumbnail to Cloudinary
- * or local dev thumbnails directory.
- */
-async function generateAndStoreThumbnail(
-  templateKey: string,
-  sampleData: any,
-  config: any
-): Promise<string> {
-  const html = await renderCvHtml({
-    templateKey,
-    data: sampleData,
-    config,
-  });
-
-  let screenshotBuf: Buffer | null = null;
-  try {
-    const browser = await getBrowser();
-    const page = await browser.newPage();
-    try {
-      await attachSsrfGuard(page);
-      await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1.5 });
-      await page.setContent(html, { waitUntil: 'load', timeout: 20000 });
-      const shot = await page.screenshot({ type: 'png' });
-      screenshotBuf = Buffer.from(shot);
-    } finally {
-      await page.close();
-    }
-  } catch (err) {
-    console.warn('Puppeteer thumbnail capture skipped:', err);
-  }
-
-  if (screenshotBuf) {
-    try {
-      const uploaded = await uploadBuffer(screenshotBuf, {
-        folder: ALLOWED_FOLDERS.TEMPLATE_THUMBS,
-        publicId: `tpl-thumb-${templateKey}-${Date.now()}`,
-        format: 'png',
-      });
-      return uploaded.url;
-    } catch {
-      // Fallback to local disk only in writable dev environments
-      try {
-        const thumbDir = path.join(process.cwd(), 'public', 'template-thumbnails');
-        if (!fs.existsSync(thumbDir)) fs.mkdirSync(thumbDir, { recursive: true });
-        fs.writeFileSync(path.join(thumbDir, `${templateKey}.png`), screenshotBuf);
-      } catch {
-        // Ignore read-only serverless disk
-      }
-    }
-  }
-
-  return `/template-thumbnails/${templateKey}.png`;
 }
 
 export async function POST(req: NextRequest) {
@@ -229,14 +172,16 @@ export async function POST(req: NextRequest) {
     };
 
     // 2. Capture & persist display thumbnail cleanly (no untrusted Host navigation)
-    const thumbnailUrl = await generateAndStoreThumbnail(
+    const thumbResult = await captureAndUploadTemplateThumbnail({
       templateKey,
-      extraction.sampleData,
-      {
+      data: extraction.sampleData,
+      config: {
         ...templateDef.defaultConfig,
         layoutHints: templateDef.layoutHints,
-      }
-    );
+      },
+    });
+    const thumbnailUrl = thumbResult.url;
+    const thumbnailPublicId = thumbResult.publicId;
 
     // 3. Upsert into PostgreSQL templates table
     const maxOrderRows = await sql`
@@ -251,6 +196,7 @@ export async function POST(req: NextRequest) {
         description,
         category,
         thumbnail_url,
+        thumbnail_public_id,
         definition,
         is_active,
         display_order
@@ -261,6 +207,7 @@ export async function POST(req: NextRequest) {
         ${templateDef.description || 'Imported Word CV Template'},
         ${category.slice(0, 40)},
         ${thumbnailUrl},
+        ${thumbnailPublicId},
         ${JSON.stringify(templateDef)}::jsonb,
         TRUE,
         ${nextOrder}
@@ -271,6 +218,7 @@ export async function POST(req: NextRequest) {
         category = EXCLUDED.category,
         definition = EXCLUDED.definition,
         thumbnail_url = EXCLUDED.thumbnail_url,
+        thumbnail_public_id = EXCLUDED.thumbnail_public_id,
         is_active = TRUE,
         updated_at = now();
     `;
@@ -282,6 +230,7 @@ export async function POST(req: NextRequest) {
         category,
         columns: templateDef.layoutHints.columns,
         hasPhoto: templateDef.layoutHints.hasPhoto,
+        thumbCaptured: thumbResult.captured,
         sourceFile: originalFileName,
       });
     } catch {
@@ -296,6 +245,7 @@ export async function POST(req: NextRequest) {
         name: templateName,
         category,
         thumbnailUrl,
+        thumbCaptured: thumbResult.captured,
         definition: templateDef,
       },
     });

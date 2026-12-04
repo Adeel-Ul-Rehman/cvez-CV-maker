@@ -18,6 +18,7 @@ interface SwitcherItem {
   description: string;
   defaultConfig?: any;
   layoutHints?: any;
+  thumbnailUrl?: string | null;
 }
 
 interface TemplateSwitcherModalProps {
@@ -75,6 +76,7 @@ export function TemplateSwitcherModal({
             description: t.description || '',
             defaultConfig: t.defaultConfig,
             layoutHints: t.layoutHints,
+            thumbnailUrl: t.thumbnailUrl || null,
           }))
         );
       })
@@ -206,7 +208,10 @@ export function TemplateSwitcherModal({
                     }`}
                   >
                     <div className="relative aspect-[1/1.38] w-full rounded-lg overflow-hidden bg-white border border-slate-100 dark:border-slate-800 mb-2">
-                      <TemplatePreviewFrame templateKey={tpl.key} />
+                      <TemplatePreviewFrame
+                        templateKey={tpl.key}
+                        thumbnailUrl={tpl.thumbnailUrl}
+                      />
                       <div
                         className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 ${
                           tpl.supportsPhoto

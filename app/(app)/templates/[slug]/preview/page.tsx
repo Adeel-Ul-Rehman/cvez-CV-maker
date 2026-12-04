@@ -28,9 +28,9 @@ export default function TemplatePreviewPage() {
   const [zoomMode, setZoomMode] = useState<'fit' | 'actual'>('fit');
   const [containerWidth, setContainerWidth] = useState<number>(0);
 
-  // Look up template metadata
+  // Look up template metadata cleanly from static registry + live active DB catalog
   const registered = getTemplate(slug);
-  const info = registered
+  const initialInfo = registered
     ? {
         name: registered.name,
         category: registered.category,
@@ -43,6 +43,30 @@ export default function TemplatePreviewPage() {
         ats: true,
         description: 'Professional recruiter-approved curriculum vitae layout.',
       };
+
+  const [info, setInfo] = useState(initialInfo);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/templates')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !Array.isArray(json?.templates)) return;
+        const match = json.templates.find((t: any) => t.key === slug);
+        if (match) {
+          setInfo({
+            name: match.name,
+            category: match.category,
+            ats: Boolean(match.isAts),
+            description: match.description || initialInfo.description,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [slug]);
 
   // Measure container and scale iframe to fit viewport perfectly
   useEffect(() => {

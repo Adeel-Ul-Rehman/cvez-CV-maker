@@ -444,8 +444,16 @@ export default function AdminTemplateImportPage() {
                 </span>
               </div>
               <div className="relative aspect-[1/1.414] max-w-md mx-auto w-full rounded-2xl overflow-hidden bg-white border border-slate-800 shadow-2xl">
-                <TemplatePreviewFrame templateKey={importResult.templateKey} />
+                <TemplatePreviewFrame
+                  templateKey={importResult.templateKey}
+                  thumbnailUrl={importResult.thumbnailUrl}
+                />
               </div>
+              {importResult.thumbnailUrl && (
+                <p className="text-[11px] text-emerald-400 text-center">
+                  Auto-captured display thumbnail saved for main site catalog grids.
+                </p>
+              )}
             </div>
 
             <div className="pt-4 border-t border-slate-800 flex flex-wrap justify-end gap-3">

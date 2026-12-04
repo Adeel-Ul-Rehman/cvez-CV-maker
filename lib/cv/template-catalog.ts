@@ -7,10 +7,10 @@ import type { TemplateDefinition } from '@/types';
  * or an active imported template record stored in PostgreSQL.
  */
 export async function resolveTemplateDefinition(
-  templateKey: string
+  templateKey: string,
+  options?: { includeInactive?: boolean }
 ): Promise<TemplateDefinition | undefined> {
   const staticDef = getTemplate(templateKey);
-  if (staticDef) return staticDef;
 
   try {
     const rows = await sql`
@@ -20,45 +20,77 @@ export async function resolveTemplateDefinition(
       LIMIT 1;
     `;
     const row = rows?.[0];
-    if (!row || row.is_active === false) return undefined;
+    if (row) {
+      if (row.is_active === false && !options?.includeInactive) {
+        return undefined;
+      }
 
-    const def = (row.definition || {}) as any;
-    return {
-      key: row.template_key,
-      name: row.name || templateKey,
-      description: row.description || def.description || 'Imported CV Template',
-      category: row.category || def.category || 'Modern',
-      sourceFile: def.sourceFile || '',
-      supportedSections: def.supportedSections || [
-        'experience',
-        'education',
-        'skills',
-        'projects',
-        'strengths',
-        'certifications',
-        'languages',
-        'interests',
-        'references',
-        'awards',
-        'custom',
-      ],
-      defaultConfig: {
-        fontFamily: def?.defaultConfig?.fontFamily || 'Inter',
-        fontSizePt: Number(def?.defaultConfig?.fontSizePt || 10),
-        primaryColor: def?.defaultConfig?.primaryColor || '#1E40AF',
-        spacingScale: Number(def?.defaultConfig?.spacingScale || 1.0),
-        showPhoto: Boolean(def?.defaultConfig?.showPhoto),
-        pageSize: def?.defaultConfig?.pageSize === 'LETTER' ? 'LETTER' : 'A4',
-      },
-      layoutHints: def?.layoutHints || {
-        columns: 2,
-        hasSidebar: true,
-        headerStyle: 'left',
-      },
-    } as TemplateDefinition;
+      const rawDef = (
+        typeof row.definition === 'string'
+          ? JSON.parse(row.definition)
+          : row.definition || {}
+      ) as any;
+
+      if (staticDef) {
+        return {
+          ...staticDef,
+          name: row.name || staticDef.name,
+          description: row.description ?? staticDef.description,
+          category: (row.category || staticDef.category) as TemplateDefinition['category'],
+          supportedSections:
+            Array.isArray(rawDef.supportedSections) && rawDef.supportedSections.length > 0
+              ? rawDef.supportedSections
+              : staticDef.supportedSections,
+          defaultConfig: {
+            ...staticDef.defaultConfig,
+            ...(rawDef.defaultConfig || {}),
+          },
+          layoutHints: {
+            ...(staticDef.layoutHints || {}),
+            ...(rawDef.layoutHints || {}),
+          },
+        } as TemplateDefinition;
+      }
+
+      return {
+        key: row.template_key,
+        name: row.name || templateKey,
+        description: row.description || rawDef.description || 'Imported CV Template',
+        category: row.category || rawDef.category || 'Modern',
+        sourceFile: rawDef.sourceFile || '',
+        supportedSections: rawDef.supportedSections || [
+          'experience',
+          'education',
+          'skills',
+          'projects',
+          'strengths',
+          'certifications',
+          'languages',
+          'interests',
+          'references',
+          'awards',
+          'custom',
+        ],
+        defaultConfig: {
+          fontFamily: rawDef?.defaultConfig?.fontFamily || 'Inter',
+          fontSizePt: Number(rawDef?.defaultConfig?.fontSizePt || 10),
+          primaryColor: rawDef?.defaultConfig?.primaryColor || '#1E40AF',
+          spacingScale: Number(rawDef?.defaultConfig?.spacingScale || 1.0),
+          showPhoto: Boolean(rawDef?.defaultConfig?.showPhoto),
+          pageSize: rawDef?.defaultConfig?.pageSize === 'LETTER' ? 'LETTER' : 'A4',
+        },
+        layoutHints: rawDef?.layoutHints || {
+          columns: 2,
+          hasSidebar: true,
+          headerStyle: 'left',
+        },
+      } as TemplateDefinition;
+    }
   } catch {
-    return undefined;
+    // Fallback to static registry on DB hiccup when staticDef exists
   }
+
+  return staticDef;
 }
 
 export interface CatalogTemplateItem {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withTransaction } from '@/lib/db';
 import { requireAuth } from '@/lib/auth/middleware';
 import { createCvSchema } from '@/lib/schemas/cv';
-import { cvConfigSchema, cvDataSchema, defaultConfigFor, emptyCvData } from '@/lib/cv/schema';
+import { cvConfigSchema, cvDataSchema, defaultConfigFor, emptyCvData, pickLayoutHints } from '@/lib/cv/schema';
 import { MAX_CVS_PER_USER } from '@/lib/cv/limits';
 import { badRequest, forbidden, handleApiError, notFound } from '@/lib/errors';
 import { resolveTemplateDefinition } from '@/lib/cv/template-catalog';
@@ -95,17 +95,7 @@ export async function POST(req: NextRequest) {
       const mergedConfig = {
         ...defaultConf,
         ...(templateDef.layoutHints
-          ? {
-              layoutHints: {
-                columns: rawHints.columns,
-                ...(rawHints.columnRatio ? { columnRatio: rawHints.columnRatio } : {}),
-                headerStyle: rawHints.headerStyle,
-                hasSidebar: Boolean(rawHints.hasSidebar),
-                ...(rawHints.sidebarSide ? { sidebarSide: rawHints.sidebarSide } : {}),
-                ...(rawHints.hasPhoto !== undefined ? { hasPhoto: Boolean(rawHints.hasPhoto) } : {}),
-                ...(rawHints.sidebarBg ? { sidebarBg: rawHints.sidebarBg } : {}),
-              },
-            }
+          ? { layoutHints: pickLayoutHints(rawHints) }
           : {}),
         wizardCompleted: Boolean(partialConfig?.wizardCompleted ?? partialData?.meta?.wizardCompleted ?? false),
         wizardStep: Number(partialConfig?.wizardStep ?? partialData?.meta?.wizardStep ?? 1),

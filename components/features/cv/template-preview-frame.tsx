@@ -4,18 +4,31 @@ import React, { useRef, useState, useEffect } from 'react';
 
 interface TemplatePreviewFrameProps {
   templateKey: string;
+  thumbnailUrl?: string | null;
   className?: string;
   aspectRatio?: string;
 }
 
 export function TemplatePreviewFrame({
   templateKey,
+  thumbnailUrl,
   className = '',
 }: TemplatePreviewFrameProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(0.5);
   const [shouldLoad, setShouldLoad] = useState<boolean>(false);
   const [loaded, setLoaded] = useState<boolean>(false);
+  const [thumbFailed, setThumbFailed] = useState<boolean>(false);
+
+  const hasCapturedImage =
+    Boolean(thumbnailUrl) &&
+    !thumbFailed &&
+    (/^https?:\/\//i.test(String(thumbnailUrl)) || String(thumbnailUrl).includes('?v='));
+
+  useEffect(() => {
+    setThumbFailed(false);
+    setLoaded(false);
+  }, [templateKey, thumbnailUrl]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -35,7 +48,7 @@ export function TemplatePreviewFrame({
     });
     resizeObserver.observe(el);
 
-    // Lazy-mount iframe only when near the viewport
+    // Lazy-mount preview only when near the viewport
     let io: IntersectionObserver | null = null;
     if (typeof IntersectionObserver !== 'undefined') {
       io = new IntersectionObserver(
@@ -61,7 +74,7 @@ export function TemplatePreviewFrame({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden bg-slate-50 select-none ${className}`}
+      className={`relative w-full h-full overflow-hidden bg-white select-none ${className}`}
     >
       {!loaded && (
         <div className="absolute inset-0 flex flex-col justify-between p-4 bg-gradient-to-br from-slate-50 to-slate-100 animate-pulse">
@@ -81,7 +94,23 @@ export function TemplatePreviewFrame({
         </div>
       )}
 
-      {shouldLoad && (
+      {shouldLoad && hasCapturedImage && (
+        <img
+          src={String(thumbnailUrl)}
+          alt={`${templateKey} template preview`}
+          loading="lazy"
+          onLoad={() => setLoaded(true)}
+          onError={() => {
+            setThumbFailed(true);
+            setLoaded(false);
+          }}
+          className={`w-full h-full object-cover object-top transition-opacity duration-200 ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+
+      {shouldLoad && !hasCapturedImage && (
         <iframe
           src={`/api/templates/${templateKey}/sample-preview?raw=1`}
           title={`${templateKey} sample preview`}

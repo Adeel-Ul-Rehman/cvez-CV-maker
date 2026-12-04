@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
 export const TEMPLATE_CATEGORIES = [
+  'Simple',
   'ATS',
+  'Business',
   'Modern',
   'Classic',
   'EU',
@@ -11,6 +13,7 @@ export const TEMPLATE_CATEGORIES = [
   'Creative',
   'Minimal',
   'Academic',
+  'Technical',
 ] as const;
 
 // -------------------------------------------------------------
