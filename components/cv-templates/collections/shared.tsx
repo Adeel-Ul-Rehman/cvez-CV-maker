@@ -72,15 +72,15 @@ export function renderStandardSectionItems(
           const lines = splitLines(item.description);
           return (
             <div key={idx}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
-                <div style={{ fontSize: `${basePt}pt`, fontWeight: 700, color: headingColor }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px' }}>
+                <div style={{ flex: 1, minWidth: 0, fontSize: `${basePt}pt`, fontWeight: 700, color: headingColor }}>
                   {item.role || item.title}
                   {item.company && (
                     <span style={{ fontWeight: 600, color: primaryColor }}> — {item.company}</span>
                   )}
                 </div>
                 {dateRange && (
-                  <span style={{ fontSize: subPt, color: mutedColor, whiteSpace: 'nowrap', fontStyle: 'italic' }}>
+                  <span style={{ flexShrink: 0, fontSize: subPt, color: mutedColor, whiteSpace: 'nowrap', fontStyle: 'italic' }}>
                     {dateRange}
                   </span>
                 )}
@@ -120,12 +120,12 @@ export function renderStandardSectionItems(
           const lines = splitLines(item.description);
           return (
             <div key={idx}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
-                <div style={{ fontSize: `${basePt}pt`, fontWeight: 700, color: headingColor }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px' }}>
+                <div style={{ flex: 1, minWidth: 0, fontSize: `${basePt}pt`, fontWeight: 700, color: headingColor }}>
                   {degreeLine}
                 </div>
                 {dateRange && (
-                  <span style={{ fontSize: subPt, color: mutedColor, whiteSpace: 'nowrap', fontStyle: 'italic' }}>
+                  <span style={{ flexShrink: 0, fontSize: subPt, color: mutedColor, whiteSpace: 'nowrap', fontStyle: 'italic' }}>
                     {dateRange}
                   </span>
                 )}

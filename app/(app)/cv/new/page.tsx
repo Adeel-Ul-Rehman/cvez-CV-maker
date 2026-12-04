@@ -10,7 +10,7 @@ import { TailorExistingCvPanel } from '@/components/features/ai/tailor-existing-
 import { TemplateActionBar } from '@/components/features/cv/template-start-dialog';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
-import { Sparkles, ArrowRight, Check, Camera, FileText, Search, Layers } from 'lucide-react';
+import { Sparkles, ArrowRight, Check, Camera, FileText, Search, Layers, Wand2 } from 'lucide-react';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
 import { Spinner } from '@/components/ui/spinner';
 import { TEMPLATES, templateSupportsPhoto } from '@/templates/registry';
@@ -197,12 +197,12 @@ function NewCvForm() {
             onClick={() => setCreationMode('tailor')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
               creationMode === 'tailor'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-violet-600 text-white shadow-xs'
+                : 'text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-950/40'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5 text-primary-600" />
-            <span>Import &amp; Tailor</span>
+            <Wand2 className="h-3.5 w-3.5" />
+            <span>Tailor Old CV</span>
           </button>
         </div>
       </div>
@@ -298,7 +298,7 @@ function NewCvForm() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-6">
             {displayedOptions.map((tpl) => {
               const isSelected = selectedTemplate === tpl.key;
 

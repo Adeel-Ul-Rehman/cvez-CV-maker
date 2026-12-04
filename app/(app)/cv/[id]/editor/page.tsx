@@ -73,7 +73,6 @@ import {
   ArrowDown,
   Share2,
   Sparkles,
-  History,
   Eye,
   EyeOff,
   GripVertical,
@@ -1007,12 +1006,6 @@ export default function CvEditorPage() {
             </Button>
           </Link>
 
-          <Link href={`/cv/${cvId}/versions`} className="hidden lg:inline-flex">
-            <Button variant="ghost" size="sm" leftIcon={<History className="h-4 w-4" />}>
-              History
-            </Button>
-          </Link>
-
           {/* AI Tools Dropdown (Desktop) */}
           <div className="relative hidden md:block">
             <Button
@@ -1149,13 +1142,6 @@ export default function CvEditorPage() {
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Open Step Wizard</span>
-                  </Link>
-                  <Link
-                    href={`/cv/${cvId}/versions`}
-                    className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-700 dark:text-slate-300"
-                  >
-                    <History className="h-3.5 w-3.5" />
-                    <span>Version History</span>
                   </Link>
                   <button
                     type="button"

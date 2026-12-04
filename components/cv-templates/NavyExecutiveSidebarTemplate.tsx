@@ -48,14 +48,12 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
       style={{
         width: '100%',
         maxWidth: '210mm',
-        height: '297mm',
-        maxHeight: '297mm',
+        minHeight: '297mm',
         boxSizing: 'border-box',
         margin: '0 auto',
         backgroundColor: '#ffffff',
         fontFamily,
         color: '#1a1a1a',
-        overflow: 'hidden',
         position: 'relative',
         display: 'flex',
         flexDirection: 'row',
@@ -327,8 +325,8 @@ export const NavyExecutiveSidebarTemplate: React.FC<TemplateProps> = ({ data, co
             <div style={{ display: 'flex', flexDirection: 'column', gap: `${10 * sp}px` }}>
               {experienceSection.items.map((exp: any, idx: number) => (
                 <div key={idx}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                    <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px' }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <span
                         style={{
                           fontSize: `${(basePt + 0.8).toFixed(1)}pt`,

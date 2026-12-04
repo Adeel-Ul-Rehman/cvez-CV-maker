@@ -12,7 +12,7 @@ import {
   Sparkles,
   CheckCircle2,
   Download,
-  History,
+  Undo2,
   ShieldCheck,
   ChevronDown,
   ArrowRight,
@@ -51,10 +51,10 @@ export default function LandingPage() {
         'Direct streaming export to pixel-perfect PDF, native editable Microsoft Word (.docx), high-res PNG, and JPG.',
     },
     {
-      icon: History,
-      title: 'Version History & Restore',
+      icon: Undo2,
+      title: 'Instant Undo & Redo',
       description:
-        'Automatic snapshotting on every revision. Easily review previous versions or restore changes with a single click.',
+        'Step backward and forward across every content or design edit while tuning your CV.',
     },
     {
       icon: ShieldCheck,

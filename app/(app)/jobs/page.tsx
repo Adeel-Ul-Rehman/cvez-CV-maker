@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { toastSuccess, toastError, toastInfo } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 import {
@@ -174,6 +175,7 @@ function JobsPageContent() {
   const [selectedJob, setSelectedJob] = useState<MatchedJob | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(initialTab === 'settings');
+  const [pendingMatcherState, setPendingMatcherState] = useState<boolean | null>(null);
 
   const [filterTab, setFilterTab] = useState<'all' | 'unread' | 'saved'>('all');
   const [sortBy, setSortBy] = useState<'relevant' | 'latest'>('relevant');
@@ -449,12 +451,7 @@ function JobsPageContent() {
                 label="Toggle CV Job Alerts"
                 checked={Boolean(preferences?.enabled)}
                 disabled={savingPrefs || cvs.length === 0}
-                onChange={(val) =>
-                  handlePatchPreferences(
-                    { enabled: val },
-                    val ? 'Job Matcher turned ON!' : 'Job Matcher paused.'
-                  )
-                }
+                onChange={(val) => setPendingMatcherState(val)}
               />
             </div>
 
@@ -727,7 +724,7 @@ function JobsPageContent() {
             onAction={
               preferences?.enabled
                 ? handleManualSync
-                : () => handlePatchPreferences({ enabled: true }, 'Job Matcher enabled!')
+                : () => setPendingMatcherState(true)
             }
           />
         </div>
@@ -892,6 +889,30 @@ function JobsPageContent() {
           </div>
         </div>
       )}
+
+      {/* Confirm Job Matcher On/Off Dialog */}
+      <ConfirmDialog
+        isOpen={pendingMatcherState !== null}
+        onClose={() => setPendingMatcherState(null)}
+        onConfirm={async () => {
+          if (pendingMatcherState === null) return;
+          const nextVal = pendingMatcherState;
+          await handlePatchPreferences(
+            { enabled: nextVal },
+            nextVal ? 'Job Matcher enabled!' : 'Job Matcher paused.'
+          );
+          setPendingMatcherState(null);
+        }}
+        loading={savingPrefs}
+        variant={pendingMatcherState === false ? 'warning' : 'primary'}
+        title={pendingMatcherState ? 'Turn On Job Matcher?' : 'Turn Off Job Matcher?'}
+        message={
+          pendingMatcherState
+            ? 'Match live jobs based on your active CV.'
+            : 'Pause automatic job matching and alerts.'
+        }
+        confirmLabel={pendingMatcherState ? 'Turn On' : 'Turn Off'}
+      />
     </div>
   );
 }

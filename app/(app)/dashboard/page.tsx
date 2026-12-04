@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAppSelector } from '@/store/hooks';
 import { api, apiClient, ApiError, triggerBlobDownload } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -19,17 +19,15 @@ import { CvDownloadDropdown } from '@/components/features/cv/cv-download-dropdow
 import { shareViaNativeSheet, sharePdfFileViaNativeSheet } from '@/lib/mobile-share';
 import {
   PlusCircle,
-  FileText,
   Copy,
   Share2,
   Trash2,
   Edit3,
-  CheckCircle,
-  Calendar,
   AlertCircle,
   ExternalLink,
   MoreVertical,
   Sparkles,
+  Wand2,
   Briefcase,
   ArrowRight,
   X,
@@ -61,6 +59,7 @@ export default function DashboardPage() {
   const [jobPrefs, setJobPrefs] = useState<{ enabled: boolean; activeCvId: string | null } | null>(null);
   const [matchedJobCount, setMatchedJobCount] = useState(0);
   const [togglingJobs, setTogglingJobs] = useState(false);
+  const [confirmJobsToggleOpen, setConfirmJobsToggleOpen] = useState(false);
 
   const fetchCvs = async () => {
     try {
@@ -111,6 +110,7 @@ export default function DashboardPage() {
       toastError('Could not update job alerts', err?.message);
     } finally {
       setTogglingJobs(false);
+      setConfirmJobsToggleOpen(false);
     }
   };
 
@@ -206,8 +206,13 @@ export default function DashboardPage() {
           ) : (
             <div className="flex items-center gap-2">
               <Link href="/cv/new?mode=tailor">
-                <Button variant="outline" size="sm" leftIcon={<Sparkles className="h-4 w-4 text-primary-600" />}>
-                  Import &amp; Tailor
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Wand2 className="h-4 w-4" />}
+                  className="bg-violet-600 hover:bg-violet-700 dark:bg-violet-600 dark:hover:bg-violet-500 text-white border-0 shadow-sm shadow-violet-600/20"
+                >
+                  Tailor Old CV
                 </Button>
               </Link>
               <Link href="/cv/new">
@@ -225,65 +230,10 @@ export default function DashboardPage() {
         <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="text-xs sm:text-sm text-amber-800 dark:text-amber-300">
-            <span className="font-semibold">Maximum CV Limit Reached (5 of 5):</span> You have reached your allocated quota. Delete an existing CV if you wish to create or duplicate another.
+            <span className="font-semibold">Maximum CV Limit Reached (5 of 5):</span> Delete an existing CV to create or duplicate another.
           </div>
         </div>
       )}
-
-      {/* STATS ROW */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-        <Card>
-          <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
-            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
-              <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-                My CVs
-              </p>
-              <p className="text-base sm:text-2xl font-bold font-display text-slate-900 dark:text-white mt-0.5">
-                {cvs.length} <span className="text-[11px] sm:text-sm font-normal text-slate-400">/ 5</span>
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
-            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-                Account
-              </p>
-              <div className="mt-1 flex items-center justify-center sm:justify-start">
-                {user?.emailVerified ? (
-                  <Badge variant="success" className="text-[10px] sm:text-xs px-2 py-0.5">Verified</Badge>
-                ) : (
-                  <Badge variant="warning" className="text-[10px] sm:text-xs px-2 py-0.5">Unverified</Badge>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-3 sm:p-5 flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
-            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
-              <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-                Plan
-              </p>
-              <p className="text-sm sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                Free Forever
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* CV JOB MATCHER QUICK TOGGLE STRIP */}
       {!loading && cvs.length > 0 && jobPrefs && (
@@ -314,7 +264,7 @@ export default function DashboardPage() {
               variant="outline"
               size="sm"
               loading={togglingJobs}
-              onClick={handleQuickToggleJobs}
+              onClick={() => setConfirmJobsToggleOpen(true)}
             >
               {jobPrefs.enabled ? 'Turn Off' : 'Turn On'}
             </Button>
@@ -374,7 +324,14 @@ export default function DashboardPage() {
 
       {/* CV LIST */}
       <div>
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Your Documents</h2>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">My CVs</h2>
+            <Badge variant="outline" className="text-xs font-bold px-2 py-0.5">
+              {cvs.length} / 5
+            </Badge>
+          </div>
+        </div>
 
         {loading ? (
           <div className="py-20 flex justify-center">
@@ -388,7 +345,7 @@ export default function DashboardPage() {
             onAction={() => router.push('/cv/new')}
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
             {cvs.map((cv) => {
               const isCompleted =
                 cv.config?.wizardCompleted === true || cv.data?.meta?.wizardCompleted === true;
@@ -443,18 +400,18 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                {/* Mobile Actions (Clean full-width row opening bottom sheet) */}
-                <div className="sm:hidden p-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2">
+                {/* Mobile Actions (Compact 2-col card bar + bottom sheet) */}
+                <div className="sm:hidden p-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1">
                   <Link href={primaryTargetUrl} className="flex-1 min-w-0">
                     <Button
                       variant={isCompleted ? 'primary' : 'secondary'}
                       size="sm"
                       fullWidth
-                      className={`text-xs h-9 font-semibold ${
+                      className={`text-[11px] px-1.5 h-8 font-semibold truncate ${
                         !isCompleted ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''
                       }`}
                     >
-                      {isCompleted ? 'Edit CV' : `Resume · ${currentStep}/10`}
+                      {isCompleted ? 'Edit' : `Step ${currentStep}/10`}
                     </Button>
                   </Link>
 
@@ -463,7 +420,7 @@ export default function DashboardPage() {
                     size="sm"
                     direction="up"
                     align="right"
-                    label="Download"
+                    label=""
                     loading={downloadingId === cv.id}
                     onSelectFormat={(fmt) => handleExportDownload(cv.id, fmt, cv.title)}
                     onSharePdf={async () => {
@@ -474,17 +431,17 @@ export default function DashboardPage() {
                         handleExportDownload(cv.id, 'pdf', cv.title);
                       }
                     }}
-                    className="h-9 px-3 text-xs font-semibold text-primary-600 dark:text-primary-400 border-primary-200 dark:border-primary-900 shrink-0"
+                    className="h-8 px-1.5 text-primary-600 dark:text-primary-400 border-primary-200 dark:border-primary-900 shrink-0"
                   />
 
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setMobileSheetCv(cv)}
-                    className="h-9 w-9 p-0 text-slate-600 dark:text-slate-300 shrink-0"
+                    className="h-8 w-8 p-0 text-slate-600 dark:text-slate-300 shrink-0"
                     aria-label="More actions"
                   >
-                    <MoreVertical className="h-4 w-4" />
+                    <MoreVertical className="h-3.5 w-3.5" />
                   </Button>
                 </div>
 
@@ -740,6 +697,22 @@ export default function DashboardPage() {
         }}
       />
 
+      {/* CONFIRM JOBS MATCHER DIALOG */}
+      <ConfirmDialog
+        isOpen={confirmJobsToggleOpen && Boolean(jobPrefs)}
+        onClose={() => setConfirmJobsToggleOpen(false)}
+        onConfirm={handleQuickToggleJobs}
+        loading={togglingJobs}
+        variant={jobPrefs?.enabled ? 'warning' : 'primary'}
+        title={jobPrefs?.enabled ? 'Turn Off Job Matcher?' : 'Turn On Job Matcher?'}
+        message={
+          jobPrefs?.enabled
+            ? 'Pause automatic CV job matching and alerts.'
+            : 'Match live jobs based on your CV.'
+        }
+        confirmLabel={jobPrefs?.enabled ? 'Turn Off' : 'Turn On'}
+      />
+
       {/* CONFIRM DELETE DIALOG */}
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
@@ -747,7 +720,7 @@ export default function DashboardPage() {
         onConfirm={confirmDelete}
         loading={deleting}
         title="Delete CV Document"
-        message={`Are you sure you want to delete "${deleteTarget?.title}"? All version snapshots will be permanently removed.`}
+        message={`Delete "${deleteTarget?.title}"? This action cannot be undone.`}
         confirmLabel="Delete Permanently"
       />
     </div>

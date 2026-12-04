@@ -8,6 +8,9 @@ import {
   TableCell,
   WidthType,
   AlignmentType,
+  Tab,
+  TabStopType,
+  TableLayoutType,
   ImageRun,
   convertMillimetersToTwip,
   BorderStyle,
@@ -170,23 +173,44 @@ function buildSectionHeading(
   accentHex: string,
   fontFamily: string,
   baseHalfPt: number,
-  uppercase: boolean,
-  isDarkSurface: boolean
+  headingStyle: string,
+  isDarkSurface: boolean,
+  sp = 1
 ): Paragraph {
+  const uppercase = headingStyle !== 'capitalize';
   const displayTitle = uppercase ? title.toUpperCase() : title;
   const headingColor = isDarkSurface ? 'FFFFFF' : accentHex;
   const ruleColor = isDarkSurface ? '93C5FD' : accentHex;
 
+  const isBordered = headingStyle === 'bordered';
+
   return new Paragraph({
-    spacing: { before: 150, after: 65 },
-    border: {
-      bottom: {
-        color: ruleColor,
-        space: 2,
-        style: BorderStyle.SINGLE,
-        size: 6,
-      },
-    },
+    spacing: { before: Math.round(150 * sp), after: Math.round(65 * sp) },
+    indent: isBordered ? { left: 100 } : undefined,
+    shading: isBordered
+      ? {
+          type: ShadingType.SOLID,
+          fill: isDarkSurface ? '1E3A5F' : tintColorHex(accentHex, 0.08),
+          color: isDarkSurface ? '1E3A5F' : tintColorHex(accentHex, 0.08),
+        }
+      : undefined,
+    border: isBordered
+      ? {
+          left: {
+            color: isDarkSurface ? 'FFFFFF' : accentHex,
+            space: 6,
+            style: BorderStyle.SINGLE,
+            size: 18,
+          },
+        }
+      : {
+          bottom: {
+            color: ruleColor,
+            space: 2,
+            style: BorderStyle.SINGLE,
+            size: headingStyle === 'underlined' ? 10 : 6,
+          },
+        },
     children: [
       new TextRun({
         text: displayTitle,
@@ -206,7 +230,14 @@ function renderSectionParagraphs(
   baseHalfPt: number,
   bulletChar: string,
   isDarkSurface: boolean,
-  showSkillLevels: boolean
+  showSkillLevels: boolean,
+  opts: {
+    rightTabTwips: number;
+    bodyAlignment: (typeof AlignmentType)[keyof typeof AlignmentType];
+    lineSpacingTwips: number;
+    headingStyle: string;
+    sp: number;
+  }
 ): Paragraph[] {
   const items = Array.isArray(section?.items) ? section.items : [];
   if (items.length === 0) return [];
@@ -215,9 +246,10 @@ function renderSectionParagraphs(
   const bodyTextColor = isDarkSurface ? 'E2E8F0' : '334155';
   const mutedTextColor = isDarkSurface ? 'CBD5E1' : '64748B';
   const accentTextColor = isDarkSurface ? '93C5FD' : accentHex;
+  const { rightTabTwips, bodyAlignment, lineSpacingTwips, headingStyle, sp } = opts;
 
   const out: Paragraph[] = [
-    buildSectionHeading(section.title || section.type, accentHex, fontFamily, baseHalfPt, true, isDarkSurface),
+    buildSectionHeading(section.title || section.type, accentHex, fontFamily, baseHalfPt, headingStyle, isDarkSurface, sp),
   ];
 
   const stype = section.type;
@@ -227,14 +259,15 @@ function renderSectionParagraphs(
       const dateStr = formatDateRange(item.startDate, item.endDate, Boolean(item.current));
       out.push(
         new Paragraph({
-          spacing: { before: 55, after: 15 },
+          spacing: { before: Math.round(60 * sp), after: 20, line: lineSpacingTwips },
+          tabStops: dateStr ? [{ type: TabStopType.RIGHT, position: rightTabTwips }] : undefined,
           children: [
             new TextRun({ text: item.role || '', bold: true, font: fontFamily, size: baseHalfPt, color: titleTextColor }),
             ...(item.company
               ? [new TextRun({ text: `  @ ${item.company}`, font: fontFamily, size: baseHalfPt, color: accentTextColor, bold: true })]
               : []),
             ...(dateStr
-              ? [new TextRun({ text: `   |   ${dateStr}`, font: fontFamily, size: baseHalfPt - 2, color: mutedTextColor })]
+              ? [new TextRun({ children: [new Tab(), dateStr], font: fontFamily, size: baseHalfPt - 2, color: mutedTextColor, italics: true })]
               : []),
           ],
         })
@@ -242,7 +275,7 @@ function renderSectionParagraphs(
       if (item.location) {
         out.push(
           new Paragraph({
-            spacing: { after: 20 },
+            spacing: { after: 20, line: lineSpacingTwips },
             children: [new TextRun({ text: item.location, italics: true, font: fontFamily, size: baseHalfPt - 3, color: mutedTextColor })],
           })
         );
@@ -250,8 +283,9 @@ function renderSectionParagraphs(
       for (const line of splitDescriptionLines(item.description)) {
         out.push(
           new Paragraph({
-            spacing: { after: 25 },
-            indent: { left: 220 },
+            alignment: bodyAlignment,
+            spacing: { after: Math.round(25 * sp), line: lineSpacingTwips },
+            indent: { left: 240, hanging: 160 },
             children: [
               new TextRun({ text: `${bulletChar} `, bold: true, font: fontFamily, size: baseHalfPt - 1, color: accentTextColor }),
               new TextRun({ text: line, font: fontFamily, size: baseHalfPt - 1, color: bodyTextColor }),
@@ -268,7 +302,8 @@ function renderSectionParagraphs(
       const dateStr = formatDateRange(item.startDate, item.endDate, Boolean(item.current));
       out.push(
         new Paragraph({
-          spacing: { before: 50, after: 15 },
+          spacing: { before: Math.round(55 * sp), after: 15, line: lineSpacingTwips },
+          tabStops: dateStr ? [{ type: TabStopType.RIGHT, position: rightTabTwips }] : undefined,
           children: [
             new TextRun({
               text: `${item.degree || ''}${item.field ? ` in ${item.field}` : ''}`,
@@ -278,14 +313,14 @@ function renderSectionParagraphs(
               color: titleTextColor,
             }),
             ...(dateStr
-              ? [new TextRun({ text: `   |   ${dateStr}`, font: fontFamily, size: baseHalfPt - 2, color: mutedTextColor })]
+              ? [new TextRun({ children: [new Tab(), dateStr], font: fontFamily, size: baseHalfPt - 2, color: mutedTextColor, italics: true })]
               : []),
           ],
         })
       );
       out.push(
         new Paragraph({
-          spacing: { after: 30 },
+          spacing: { after: Math.round(35 * sp), line: lineSpacingTwips },
           children: [
             new TextRun({
               text: `${item.institution || ''}${item.location ? ` · ${item.location}` : ''}`,
@@ -299,8 +334,9 @@ function renderSectionParagraphs(
       for (const line of splitDescriptionLines(item.description)) {
         out.push(
           new Paragraph({
-            spacing: { after: 20 },
-            indent: { left: 200 },
+            alignment: bodyAlignment,
+            spacing: { after: Math.round(20 * sp), line: lineSpacingTwips },
+            indent: { left: 220, hanging: 150 },
             children: [new TextRun({ text: `${bulletChar} ${line}`, font: fontFamily, size: baseHalfPt - 2, color: bodyTextColor })],
           })
         );
@@ -320,12 +356,13 @@ function renderSectionParagraphs(
           textRuns.push(new TextRun({ text: '  •  ', font: fontFamily, size: baseHalfPt - 1, color: accentTextColor }));
         }
       });
-      out.push(new Paragraph({ spacing: { before: 30, after: 45 }, children: textRuns }));
+      out.push(new Paragraph({ alignment: bodyAlignment, spacing: { before: 30, after: Math.round(45 * sp), line: lineSpacingTwips }, children: textRuns }));
     } else {
       for (const s of items) {
         out.push(
           new Paragraph({
-            spacing: { before: 25, after: 20 },
+            spacing: { before: 20, after: Math.round(22 * sp), line: lineSpacingTwips },
+            indent: { left: 200, hanging: 150 },
             children: [
               new TextRun({ text: `${bulletChar} `, bold: true, font: fontFamily, size: baseHalfPt - 1, color: accentTextColor }),
               new TextRun({ text: s.name || '', bold: true, font: fontFamily, size: baseHalfPt - 1, color: titleTextColor }),
@@ -347,7 +384,8 @@ function renderSectionParagraphs(
     for (const l of items) {
       out.push(
         new Paragraph({
-          spacing: { after: 25 },
+          spacing: { after: Math.round(25 * sp), line: lineSpacingTwips },
+          indent: { left: 200, hanging: 150 },
           children: [
             new TextRun({ text: `${bulletChar} `, font: fontFamily, size: baseHalfPt - 1, color: accentTextColor }),
             new TextRun({ text: l.name || '', bold: true, font: fontFamily, size: baseHalfPt - 1, color: titleTextColor }),
@@ -366,17 +404,18 @@ function renderSectionParagraphs(
       const dateStr = formatDateRange(p.startDate, p.endDate, false);
       out.push(
         new Paragraph({
-          spacing: { before: 45, after: 15 },
+          spacing: { before: Math.round(45 * sp), after: 15, line: lineSpacingTwips },
+          tabStops: dateStr ? [{ type: TabStopType.RIGHT, position: rightTabTwips }] : undefined,
           children: [
             new TextRun({ text: p.name || '', bold: true, font: fontFamily, size: baseHalfPt, color: titleTextColor }),
-            ...(dateStr ? [new TextRun({ text: `  (${dateStr})`, font: fontFamily, size: baseHalfPt - 2, color: mutedTextColor })] : []),
+            ...(dateStr ? [new TextRun({ children: [new Tab(), dateStr], font: fontFamily, size: baseHalfPt - 2, color: mutedTextColor, italics: true })] : []),
           ],
         })
       );
       if (p.url) {
         out.push(
           new Paragraph({
-            spacing: { after: 15 },
+            spacing: { after: 15, line: lineSpacingTwips },
             children: [new TextRun({ text: p.url, font: fontFamily, size: baseHalfPt - 2, color: accentTextColor })],
           })
         );
@@ -384,8 +423,9 @@ function renderSectionParagraphs(
       for (const line of splitDescriptionLines(p.description)) {
         out.push(
           new Paragraph({
-            spacing: { after: 20 },
-            indent: { left: 200 },
+            alignment: bodyAlignment,
+            spacing: { after: Math.round(20 * sp), line: lineSpacingTwips },
+            indent: { left: 220, hanging: 150 },
             children: [new TextRun({ text: `${bulletChar} ${line}`, font: fontFamily, size: baseHalfPt - 1, color: bodyTextColor })],
           })
         );
@@ -398,7 +438,8 @@ function renderSectionParagraphs(
     for (const c of items) {
       out.push(
         new Paragraph({
-          spacing: { after: 25 },
+          spacing: { after: Math.round(25 * sp), line: lineSpacingTwips },
+          indent: { left: 200, hanging: 150 },
           children: [
             new TextRun({ text: `${bulletChar} `, font: fontFamily, size: baseHalfPt - 1, color: accentTextColor }),
             new TextRun({ text: c.name || '', bold: true, font: fontFamily, size: baseHalfPt - 1, color: titleTextColor }),
@@ -418,7 +459,9 @@ function renderSectionParagraphs(
     if (!label && !sub) continue;
     out.push(
       new Paragraph({
-        spacing: { after: 30 },
+        alignment: bodyAlignment,
+        spacing: { after: Math.round(30 * sp), line: lineSpacingTwips },
+        indent: { left: 200, hanging: 150 },
         children: [
           new TextRun({ text: `${bulletChar} `, bold: true, font: fontFamily, size: baseHalfPt - 1, color: accentTextColor }),
           new TextRun({ text: label, bold: true, font: fontFamily, size: baseHalfPt - 1, color: titleTextColor }),
@@ -447,6 +490,23 @@ export async function generateUniversalDocx(
   const basePt = Math.min(12, Math.max(8.5, Number(config.fontSizePt || 9.5)));
   const baseHalfPt = Math.round(basePt * 2);
   const showSkillLevels = (config as any).showSkillLevels !== false;
+  const sp = Number(config.spacingScale || 1.0);
+  const lineHeight = Number((config as any).lineHeight || 1.35);
+  const lineSpacingTwips = Math.round(240 * Math.min(1.65, Math.max(1.15, lineHeight * 0.92)));
+  const headingStyle = String((config as any).headingStyle || 'uppercase');
+  const rawAlign = String((config as any).textAlign || 'left');
+  const bodyAlignment =
+    rawAlign === 'justify'
+      ? AlignmentType.BOTH
+      : rawAlign === 'center'
+      ? AlignmentType.CENTER
+      : AlignmentType.LEFT;
+  const photoAlign =
+    (config as any).photoPosition === 'left'
+      ? AlignmentType.LEFT
+      : (config as any).photoPosition === 'right'
+      ? AlignmentType.RIGHT
+      : AlignmentType.CENTER;
 
   const layout = resolveDocxLayout(templateKey, config, templateDef);
   const headlineText = (basics as any).headline || (basics as any).title || '';
@@ -467,8 +527,9 @@ export async function generateUniversalDocx(
 
   const pageWidthMm = config.pageSize === 'LETTER' ? 215.9 : 210;
   const pageHeightMm = config.pageSize === 'LETTER' ? 279.4 : 297;
-  const marginMm = layout.columns === 2 ? 10 : 14;
-  const printableWidthTwips = convertMillimetersToTwip(pageWidthMm - marginMm * 2);
+  const marginMm = layout.columns === 2 ? 0 : 14;
+  const pageWidthTwips = convertMillimetersToTwip(pageWidthMm);
+  const printableWidthTwips = pageWidthTwips - convertMillimetersToTwip(marginMm * 2);
 
   const contactItems = [
     basics.location ? `Location: ${basics.location}` : '',
@@ -483,9 +544,14 @@ export async function generateUniversalDocx(
   // =========================================================================
   if (layout.columns === 2) {
     const sidebarIsDark = isDarkHex(layout.sidebarBgHex);
-    const sidebarTitleCol = sidebarIsDark ? 'FFFFFF' : '0F172A';
     const sidebarTextCol = sidebarIsDark ? 'E2E8F0' : '334155';
-    const sidebarMutedCol = sidebarIsDark ? 'CBD5E1' : '64748B';
+
+    const sidebarTwips = Math.round((printableWidthTwips * layout.sidebarPct) / 100);
+    const mainTwips = printableWidthTwips - sidebarTwips;
+    const sidebarCellPad = { top: 440, bottom: 440, left: 320, right: 320 };
+    const mainCellPad = { top: 440, bottom: 440, left: 380, right: 380 };
+    const sidebarInnerTwips = Math.max(1200, sidebarTwips - sidebarCellPad.left - sidebarCellPad.right);
+    const mainInnerTwips = Math.max(2400, mainTwips - mainCellPad.left - mainCellPad.right);
 
     const sidebarTypes = new Set(['skills', 'languages', 'certifications', 'strengths', 'interests']);
     const sidebarSections = visibleSections.filter((s: any) => sidebarTypes.has(s.type));
@@ -496,13 +562,13 @@ export async function generateUniversalDocx(
     if (photoBuffer) {
       sidebarChildren.push(
         new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 40, after: 120 },
+          alignment: photoAlign,
+          spacing: { before: 20, after: Math.round(140 * sp) },
           children: [
             new ImageRun({
               type: detectImageType(photoBuffer),
               data: photoBuffer,
-              transformation: { width: 82, height: 94 },
+              transformation: { width: 82, height: 92 },
             }),
           ],
         })
@@ -511,12 +577,12 @@ export async function generateUniversalDocx(
 
     if (contactItems.length > 0) {
       sidebarChildren.push(
-        buildSectionHeading('Contact', primaryHex, fontFamily, baseHalfPt, true, sidebarIsDark)
+        buildSectionHeading('Contact', primaryHex, fontFamily, baseHalfPt, headingStyle, sidebarIsDark, sp)
       );
       for (const cLine of contactItems) {
         sidebarChildren.push(
           new Paragraph({
-            spacing: { after: 35 },
+            spacing: { after: Math.round(35 * sp), line: lineSpacingTwips },
             children: [
               new TextRun({ text: cLine, font: fontFamily, size: baseHalfPt - 2, color: sidebarTextCol }),
             ],
@@ -527,7 +593,13 @@ export async function generateUniversalDocx(
 
     for (const sec of sidebarSections) {
       sidebarChildren.push(
-        ...renderSectionParagraphs(sec, primaryHex, fontFamily, baseHalfPt, layout.bulletChar, sidebarIsDark, showSkillLevels)
+        ...renderSectionParagraphs(sec, primaryHex, fontFamily, baseHalfPt, layout.bulletChar, sidebarIsDark, showSkillLevels, {
+          rightTabTwips: sidebarInnerTwips,
+          bodyAlignment: AlignmentType.LEFT,
+          lineSpacingTwips,
+          headingStyle,
+          sp,
+        })
       );
     }
 
@@ -553,7 +625,7 @@ export async function generateUniversalDocx(
     if (headlineText) {
       mainChildren.push(
         new Paragraph({
-          spacing: { after: 80 },
+          spacing: { after: Math.round(80 * sp) },
           children: [
             new TextRun({
               text: headlineText,
@@ -569,9 +641,10 @@ export async function generateUniversalDocx(
 
     if (basics.summary && basics.summary.trim()) {
       mainChildren.push(
-        buildSectionHeading('Profile Summary', primaryHex, fontFamily, baseHalfPt, true, false),
+        buildSectionHeading('Profile Summary', primaryHex, fontFamily, baseHalfPt, headingStyle, false, sp),
         new Paragraph({
-          spacing: { before: 30, after: 80 },
+          alignment: bodyAlignment,
+          spacing: { before: 30, after: Math.round(80 * sp), line: lineSpacingTwips },
           children: [
             new TextRun({
               text: basics.summary.trim(),
@@ -586,29 +659,33 @@ export async function generateUniversalDocx(
 
     for (const sec of mainSections) {
       mainChildren.push(
-        ...renderSectionParagraphs(sec, primaryHex, fontFamily, baseHalfPt, layout.bulletChar, false, showSkillLevels)
+        ...renderSectionParagraphs(sec, primaryHex, fontFamily, baseHalfPt, layout.bulletChar, false, showSkillLevels, {
+          rightTabTwips: mainInnerTwips,
+          bodyAlignment,
+          lineSpacingTwips,
+          headingStyle,
+          sp,
+        })
       );
     }
-
-    const sidebarTwips = Math.round((printableWidthTwips * layout.sidebarPct) / 100);
-    const mainTwips = printableWidthTwips - sidebarTwips;
 
     const sidebarCell = new TableCell({
       width: { size: sidebarTwips, type: WidthType.DXA },
       verticalAlign: VerticalAlign.TOP,
       shading: { type: ShadingType.SOLID, fill: layout.sidebarBgHex, color: layout.sidebarBgHex },
-      margins: { top: 220, bottom: 220, left: 200, right: 200 },
+      margins: sidebarCellPad,
       children: sidebarChildren,
     });
 
     const mainCell = new TableCell({
       width: { size: mainTwips, type: WidthType.DXA },
       verticalAlign: VerticalAlign.TOP,
-      margins: { top: 220, bottom: 220, left: 240, right: 180 },
+      margins: mainCellPad,
       children: mainChildren,
     });
 
     const rowCells = layout.sidebarSide === 'left' ? [sidebarCell, mainCell] : [mainCell, sidebarCell];
+    const columnWidths = layout.sidebarSide === 'left' ? [sidebarTwips, mainTwips] : [mainTwips, sidebarTwips];
 
     const doc = new Document({
       sections: [
@@ -616,20 +693,17 @@ export async function generateUniversalDocx(
           properties: {
             page: {
               size: {
-                width: convertMillimetersToTwip(pageWidthMm),
+                width: pageWidthTwips,
                 height: convertMillimetersToTwip(pageHeightMm),
               },
-              margin: {
-                top: convertMillimetersToTwip(marginMm),
-                bottom: convertMillimetersToTwip(marginMm),
-                left: convertMillimetersToTwip(marginMm),
-                right: convertMillimetersToTwip(marginMm),
-              },
+              margin: { top: 0, bottom: 0, left: 0, right: 0 },
             },
           },
           children: [
             new Table({
-              width: { size: 100, type: WidthType.PERCENTAGE },
+              width: { size: printableWidthTwips, type: WidthType.DXA },
+              layout: TableLayoutType.FIXED,
+              columnWidths,
               borders: NO_TABLE_BORDERS,
               rows: [new TableRow({ children: rowCells })],
             }),
@@ -789,9 +863,10 @@ export async function generateUniversalDocx(
 
   if (basics.summary && basics.summary.trim()) {
     docChildren.push(
-      buildSectionHeading('Profile Summary', primaryHex, fontFamily, baseHalfPt, layout.headingUppercase, false),
+      buildSectionHeading('Profile Summary', primaryHex, fontFamily, baseHalfPt, headingStyle, false, sp),
       new Paragraph({
-        spacing: { before: 30, after: 75 },
+        alignment: bodyAlignment,
+        spacing: { before: 30, after: Math.round(75 * sp), line: lineSpacingTwips },
         children: [new TextRun({ text: basics.summary.trim(), font: fontFamily, size: baseHalfPt - 1, color: '334155' })],
       })
     );
@@ -799,7 +874,13 @@ export async function generateUniversalDocx(
 
   for (const sec of visibleSections) {
     docChildren.push(
-      ...renderSectionParagraphs(sec, primaryHex, fontFamily, baseHalfPt, layout.bulletChar, false, showSkillLevels)
+      ...renderSectionParagraphs(sec, primaryHex, fontFamily, baseHalfPt, layout.bulletChar, false, showSkillLevels, {
+        rightTabTwips: printableWidthTwips,
+        bodyAlignment,
+        lineSpacingTwips,
+        headingStyle,
+        sp,
+      })
     );
   }
 
