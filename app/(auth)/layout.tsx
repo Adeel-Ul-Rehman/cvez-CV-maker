@@ -2,15 +2,13 @@ import React from 'react';
 import Link from 'next/link';
 import { Logo } from '@/components/ui/logo';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { FloatingBackgroundSymbols } from '@/components/ui/motion-primitives';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen flex flex-col justify-between bg-slate-50 dark:bg-[#090d16] transition-colors p-4 sm:p-6 md:p-8 overflow-hidden">
       <div aria-hidden="true" className="absolute inset-0 bg-dot-grid opacity-70 pointer-events-none" />
-      <div
-        aria-hidden="true"
-        className="absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-[640px] rounded-full bg-primary-500/10 blur-[110px] pointer-events-none"
-      />
+      <FloatingBackgroundSymbols variant="auth" />
 
       <div className="relative z-10 flex items-center justify-between w-full max-w-5xl mx-auto">
         <Logo size="md" />

@@ -21,6 +21,12 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TemplatePreviewFrame } from '@/components/features/cv/template-preview-frame';
+import {
+  AiPipelineShowcase,
+  FloatingBackgroundSymbols,
+  FloatingChip,
+  RevealOnScroll,
+} from '@/components/ui/motion-primitives';
 
 export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -172,6 +178,7 @@ export default function LandingPage() {
         {/* HERO SECTION */}
         <section className="relative pt-12 pb-16 sm:pt-16 sm:pb-24 md:pt-20 md:pb-28 overflow-hidden">
           <div aria-hidden="true" className="absolute inset-0 bg-dot-grid opacity-60 pointer-events-none" />
+          <FloatingBackgroundSymbols variant="light" />
           <div
             aria-hidden="true"
             className="absolute -top-28 left-1/2 -translate-x-1/2 h-[420px] w-[720px] rounded-full bg-primary-500/10 blur-[120px] pointer-events-none"
@@ -179,9 +186,9 @@ export default function LandingPage() {
 
           <Container className="relative z-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              <div className="lg:col-span-7 text-center lg:text-left space-y-5 sm:space-y-6">
+              <RevealOnScroll className="lg:col-span-7 text-center lg:text-left space-y-5 sm:space-y-6">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-xs font-medium text-slate-700 dark:text-slate-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary-600" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary-600 animate-pulse" />
                   <span>108+ Free Templates · AI Writing · Matched Job Alerts</span>
                 </div>
 
@@ -218,15 +225,28 @@ export default function LandingPage() {
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Zero watermarks
                   </span>
                 </div>
-              </div>
+              </RevealOnScroll>
 
               {/* Hero Visual Mockup */}
-              <div className="lg:col-span-5 flex justify-center">
+              <RevealOnScroll delay={0.12} className="lg:col-span-5 flex justify-center">
                 <div className="relative w-full max-w-sm sm:max-w-md aspect-[1/1.38] rounded-2xl p-2 bg-white dark:bg-slate-900 shadow-[0_20px_50px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)] border border-slate-200/90 dark:border-slate-800">
+                  <FloatingChip
+                    distance={6}
+                    duration={5.2}
+                    className="absolute -top-3 left-3 sm:-top-3.5 sm:-left-4 bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl px-3 py-1.5 shadow-lg shadow-violet-600/25 flex items-center gap-1.5 z-10 text-[11px] font-semibold whitespace-nowrap"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>AI Resume Studio</span>
+                  </FloatingChip>
                   <div className="w-full h-full rounded-xl overflow-hidden bg-white relative border border-slate-100 dark:border-slate-800">
                     <TemplatePreviewFrame templateKey="europass" />
                   </div>
-                  <div className="absolute bottom-3 right-3 sm:-bottom-4 sm:-right-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl px-3.5 py-2.5 shadow-xl border border-slate-200/90 dark:border-slate-800 flex items-center gap-3 z-10">
+                  <FloatingChip
+                    distance={7}
+                    duration={4.6}
+                    delay={0.6}
+                    className="absolute bottom-3 right-3 sm:-bottom-4 sm:-right-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl px-3.5 py-2.5 shadow-xl border border-slate-200/90 dark:border-slate-800 flex items-center gap-3 z-10"
+                  >
                     <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
                       98%
                     </div>
@@ -234,9 +254,9 @@ export default function LandingPage() {
                       <p className="font-semibold text-slate-900 dark:text-white">ATS Fit Score</p>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">Verified layout hierarchy</p>
                     </div>
-                  </div>
+                  </FloatingChip>
                 </div>
-              </div>
+              </RevealOnScroll>
             </div>
           </Container>
         </section>
@@ -252,6 +272,23 @@ export default function LandingPage() {
               <span>CV-Matched Job Alerts</span>
               <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
               <span>PDF, DOCX, PNG, JPG</span>
+            </div>
+          </Container>
+        </section>
+
+        {/* ANIMATED AI RESUME PIPELINE */}
+        <section className="py-12 sm:py-16 bg-slate-50/70 dark:bg-[#090d16]">
+          <Container>
+            <div className="max-w-4xl mx-auto space-y-6">
+              <RevealOnScroll className="text-center space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-600 dark:text-violet-400">
+                  Live Workflow Engine
+                </p>
+                <h2 className="text-xl sm:text-3xl font-display font-bold tracking-tight text-slate-900 dark:text-white">
+                  From Rough Notes to Job-Ready CV
+                </h2>
+              </RevealOnScroll>
+              <AiPipelineShowcase />
             </div>
           </Container>
         </section>
@@ -275,16 +312,15 @@ export default function LandingPage() {
               {features.map((feat, idx) => {
                 const Icon = feat.icon;
                 return (
-                  <div
-                    key={idx}
-                    className="p-6 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/85 dark:border-slate-800/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200"
-                  >
-                    <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-primary-600 dark:text-primary-400 flex items-center justify-center mb-4">
-                      <Icon className="h-5 w-5" />
+                  <RevealOnScroll key={idx} delay={idx * 0.05}>
+                    <div className="h-full p-6 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/85 dark:border-slate-800/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200">
+                      <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 text-primary-600 dark:text-primary-400 flex items-center justify-center mb-4">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">{feat.title}</h3>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{feat.description}</p>
                     </div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">{feat.title}</h3>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{feat.description}</p>
-                  </div>
+                  </RevealOnScroll>
                 );
               })}
             </div>
@@ -423,6 +459,7 @@ export default function LandingPage() {
 
         {/* FINAL CTA BANNER */}
         <section className="py-16 sm:py-24 bg-slate-950 text-white relative overflow-hidden border-t border-slate-900">
+          <FloatingBackgroundSymbols variant="dark" />
           <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none opacity-25 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:20px_20px]"

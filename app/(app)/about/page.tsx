@@ -4,6 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
+  CreatorTechBadges,
+  FloatingBackgroundSymbols,
+  RevealOnScroll,
+} from '@/components/ui/motion-primitives';
+import {
   Globe,
   Mail,
   MessageCircle,
@@ -89,52 +94,64 @@ export default function AboutCreatorPage() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto py-4 sm:py-10 px-1 sm:px-0 space-y-10 sm:space-y-14">
+    <div className="relative max-w-4xl mx-auto py-4 sm:py-10 px-1 sm:px-0 space-y-10 sm:space-y-14 overflow-hidden">
+      <FloatingBackgroundSymbols variant="light" />
+
       {/* EDITORIAL PAGE HEADER */}
-      <header className="space-y-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-600 dark:text-primary-400">
-          Creator &amp; Philosophy
-        </p>
-        <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-display font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-          Designed cleanly. Free for everyone.
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-          CVez is independently engineered so students, graduates, and working professionals can build recruiter-ready CVs without barriers.
-        </p>
-      </header>
+      <RevealOnScroll>
+        <header className="relative z-10 space-y-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-600 dark:text-primary-400">
+            Creator &amp; Philosophy
+          </p>
+          <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-display font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+            Designed cleanly. Free for everyone.
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+            CVez is independently engineered so students, graduates, and working professionals can build recruiter-ready CVs without barriers.
+          </p>
+        </header>
+      </RevealOnScroll>
 
       {/* EXECUTIVE CREATOR PROFILE CARD */}
-      <section className="rounded-2xl border border-slate-200/85 dark:border-slate-800/90 bg-white dark:bg-slate-900/95 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_10px_30px_rgba(15,23,42,0.03)] p-5 sm:p-8 lg:p-10">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-7 sm:gap-10 items-start">
-          {/* Portrait & Identity */}
-          <div className="md:col-span-4 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
-            <div className="w-36 h-40 sm:w-44 sm:h-48 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 shadow-sm">
-              <img
-                src="/me.png"
-                alt="Adeel Ul Rehman"
-                className="w-full h-full object-cover object-top"
-              />
-            </div>
+      <RevealOnScroll delay={0.08}>
+        <section className="relative z-10 rounded-2xl border border-slate-200/85 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 shadow-[0_1px_3px_rgba(15,23,42,0.03),0_10px_30px_rgba(15,23,42,0.03)] p-5 sm:p-8 lg:p-10">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-7 sm:gap-10 items-start">
+            {/* Portrait & Identity */}
+            <div className="md:col-span-4 flex flex-col items-center md:items-start text-center md:text-left space-y-4">
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-2 rounded-3xl bg-gradient-to-br from-primary-500/20 via-violet-500/15 to-emerald-500/20 blur-md animate-pulse pointer-events-none"
+                />
+                <div className="relative w-36 h-40 sm:w-44 sm:h-48 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 shadow-sm">
+                  <img
+                    src="/me.png"
+                    alt="Adeel Ul Rehman"
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              </div>
 
-            <div className="space-y-1.5">
-              <h2 className="text-xl font-display font-bold text-slate-900 dark:text-white">
-                Adeel Ul Rehman
-              </h2>
-              <p className="text-xs sm:text-sm font-medium text-primary-600 dark:text-primary-400">
-                Software Engineer · Creator of CVez
-              </p>
-              <div className="pt-1 space-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <p className="flex items-center justify-center md:justify-start gap-1.5">
-                  <GraduationCap className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <span>CS Undergraduate, UET Lahore</span>
+              <div className="space-y-1.5">
+                <h2 className="text-xl font-display font-bold text-slate-900 dark:text-white">
+                  Adeel Ul Rehman
+                </h2>
+                <p className="text-xs sm:text-sm font-medium text-primary-600 dark:text-primary-400">
+                  Software Engineer · Creator of CVez
                 </p>
-                <p className="flex items-center justify-center md:justify-start gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <span>Lahore, Pakistan</span>
-                </p>
+                <div className="pt-1 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="flex items-center justify-center md:justify-start gap-1.5">
+                    <GraduationCap className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span>CS Undergraduate, UET Lahore</span>
+                  </p>
+                  <p className="flex items-center justify-center md:justify-start gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span>Lahore, Pakistan</span>
+                  </p>
+                </div>
+                <CreatorTechBadges />
               </div>
             </div>
-          </div>
 
           {/* Simple Narrative + Clean Contact Links */}
           <div className="md:col-span-8 space-y-6">
@@ -186,56 +203,62 @@ export default function AboutCreatorPage() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
       {/* CLEAN SPEC ROW */}
-      <section className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/70">
-        {metrics.map((m) => (
-          <div key={m.label} className="p-5 sm:p-6">
-            <p className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-slate-900 dark:text-white">
-              {m.value}
-            </p>
-            <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 mt-1">
-              {m.label}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{m.detail}</p>
-          </div>
-        ))}
-      </section>
+      <RevealOnScroll delay={0.12}>
+        <section className="relative z-10 grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/75">
+          {metrics.map((m) => (
+            <div key={m.label} className="p-5 sm:p-6">
+              <p className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-slate-900 dark:text-white">
+                {m.value}
+              </p>
+              <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 mt-1">
+                {m.label}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{m.detail}</p>
+            </div>
+          ))}
+        </section>
+      </RevealOnScroll>
 
       {/* CORE PILLARS */}
-      <section className="space-y-5">
-        <div>
-          <h2 className="text-lg sm:text-xl font-display font-bold text-slate-900 dark:text-white">
-            Product Principles
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            How CVez is designed and maintained.
-          </p>
-        </div>
+      <section className="relative z-10 space-y-5">
+        <RevealOnScroll>
+          <div>
+            <h2 className="text-lg sm:text-xl font-display font-bold text-slate-900 dark:text-white">
+              Product Principles
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              How CVez is designed and maintained.
+            </p>
+          </div>
+        </RevealOnScroll>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {pillars.map((pillar) => (
-            <div
-              key={pillar.index}
-              className="p-5 sm:p-6 rounded-2xl border border-slate-200/85 dark:border-slate-800/90 bg-white dark:bg-slate-900/90 space-y-2.5"
-            >
-              <span className="text-xs font-mono font-semibold text-primary-600 dark:text-primary-400">
-                {pillar.index}
-              </span>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {pillar.title}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                {pillar.body}
-              </p>
-            </div>
+          {pillars.map((pillar, idx) => (
+            <RevealOnScroll key={pillar.index} delay={idx * 0.06}>
+              <div className="h-full p-5 sm:p-6 rounded-2xl border border-slate-200/85 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/90 space-y-2.5 hover:-translate-y-0.5 hover:shadow-md transition-all">
+                <span className="text-xs font-mono font-semibold text-primary-600 dark:text-primary-400">
+                  {pillar.index}
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {pillar.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {pillar.body}
+                </p>
+              </div>
+            </RevealOnScroll>
           ))}
         </div>
       </section>
 
       {/* ARCHITECTURAL DARK CTA */}
-      <section className="rounded-2xl bg-slate-950 dark:bg-slate-900 border border-slate-800 px-6 py-8 sm:px-10 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-white">
-        <div className="space-y-1.5 max-w-lg">
+      <RevealOnScroll delay={0.1}>
+        <section className="relative z-10 overflow-hidden rounded-2xl bg-slate-950 dark:bg-slate-900 border border-slate-800 px-6 py-8 sm:px-10 sm:py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-white">
+          <FloatingBackgroundSymbols variant="dark" />
+          <div className="relative z-10 space-y-1.5 max-w-lg">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-white">
             Ready to build your next CV?
           </h2>
@@ -244,7 +267,7 @@ export default function AboutCreatorPage() {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+        <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
           <Link href="/cv/new">
             <Button
               variant="primary"
@@ -267,6 +290,7 @@ export default function AboutCreatorPage() {
           </Link>
         </div>
       </section>
+      </RevealOnScroll>
     </div>
   );
 }
