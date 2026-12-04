@@ -436,7 +436,7 @@ export default function TemplatesPage() {
                       </Link>
 
                       {/* Hover Overlay (Desktop) */}
-                      <div className="hidden sm:flex absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex-col items-center justify-center gap-3 p-4 backdrop-blur-xs">
+                      <div className="hidden sm:flex absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex-col items-center justify-center gap-3 p-4 backdrop-blur-sm">
                         <Link href={`/templates/${template.key}/preview`}>
                           <Button variant="secondary" size="sm" leftIcon={<Eye className="h-4 w-4" />}>
                             Full Preview
@@ -453,17 +453,17 @@ export default function TemplatesPage() {
                       </div>
 
                       {/* Badges on Thumbnail */}
-                      <div className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 flex flex-wrap gap-1 pointer-events-none">
+                      <div className="absolute top-1.5 left-1.5 right-1.5 sm:top-3 sm:left-3 sm:right-3 flex flex-wrap gap-1 pointer-events-none">
                         <Badge
                           variant="default"
-                          className="bg-white/95 dark:bg-slate-900/95 text-[9px] sm:text-xs px-1.5 py-0.5 backdrop-blur-xs font-medium"
+                          className="bg-white/95 dark:bg-slate-900/95 text-[9px] sm:text-xs px-1.5 py-0.5 backdrop-blur-sm font-medium max-w-full truncate"
                         >
                           {template.category}
                         </Badge>
                         {(template.supportsPhoto ?? templateSupportsPhoto(template.key)) ? (
                           <Badge
                             variant="primary"
-                            className="bg-blue-600/90 text-white text-[9px] sm:text-[11px] px-1.5 py-0.5 backdrop-blur-xs inline-flex items-center gap-0.5"
+                            className="bg-blue-600/90 text-white text-[9px] sm:text-[11px] px-1.5 py-0.5 backdrop-blur-sm inline-flex items-center gap-0.5"
                           >
                             <Camera className="h-2.5 w-2.5" />
                             <span>Photo</span>
@@ -471,7 +471,7 @@ export default function TemplatesPage() {
                         ) : (
                           <Badge
                             variant="outline"
-                            className="bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 text-[9px] sm:text-[11px] px-1.5 py-0.5 backdrop-blur-xs inline-flex items-center gap-0.5"
+                            className="bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 text-[9px] sm:text-[11px] px-1.5 py-0.5 backdrop-blur-sm inline-flex items-center gap-0.5"
                           >
                             <FileText className="h-2.5 w-2.5" />
                             <span>No Photo</span>
@@ -480,7 +480,7 @@ export default function TemplatesPage() {
                         {template.isAts && (
                           <Badge
                             variant="success"
-                            className="bg-emerald-500/90 text-white text-[9px] sm:text-xs px-1.5 py-0.5 backdrop-blur-xs hidden sm:inline-flex"
+                            className="bg-emerald-500/90 text-white text-[9px] sm:text-xs px-1.5 py-0.5 backdrop-blur-sm hidden sm:inline-flex"
                           >
                             ATS Ready
                           </Badge>

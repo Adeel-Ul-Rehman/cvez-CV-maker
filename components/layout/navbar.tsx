@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Container } from './container';
 import { Logo } from '../ui/logo';
 import { Button } from '../ui/button';
+import { useLockBodyScroll } from '../ui/modal';
 import { ThemeToggle } from '../ui/theme-toggle';
 import { Avatar } from '../ui/avatar';
 import { Badge } from '../ui/badge';
@@ -26,6 +27,7 @@ import {
   ChevronRight,
   Sparkles,
   Briefcase,
+  LifeBuoy,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -39,6 +41,8 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = React.useRef<HTMLDivElement>(null);
+
+  useLockBodyScroll(drawerOpen);
 
   const openDrawer = useCallback(() => {
     setIsClosing(false);
@@ -122,6 +126,7 @@ export function Navbar() {
     { label: 'Create New CV', href: '/cv/new', icon: PlusCircle, requiresAuth: false, highlight: true },
     { label: 'Account Profile', href: '/account', icon: UserIcon, requiresAuth: true },
     { label: 'About Creator', href: '/about', icon: Info, requiresAuth: false },
+    { label: 'Report an Issue', href: '/report-issue', icon: LifeBuoy, requiresAuth: false },
   ];
 
   if (user?.role === 'admin') {
@@ -297,7 +302,7 @@ export function Navbar() {
           {/* Dark Backdrop Overlay with fade in/out */}
           <div
             className={cn(
-              'fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity duration-300 ease-in-out',
+              'fixed inset-0 bg-slate-950/70 backdrop-blur-md transition-opacity duration-300 ease-in-out',
               drawerMounted && !isClosing ? 'opacity-100' : 'opacity-0'
             )}
             onClick={closeDrawer}

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, Download, FileImage, FileText, FileType2, Share2 } from 'lucide-react';
 
@@ -43,19 +44,81 @@ export function CvDownloadDropdown({
   className = '',
 }: CvDownloadDropdownProps) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [menuPos, setMenuPos] = useState<{
+    left: number;
+    top?: number;
+    bottom?: number;
+    width: number;
+  } | null>(null);
+  const triggerWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const isBusy = Boolean(loading || loadingFormat);
   const buttonText = loadingFormat
     ? `${loadingFormat.toUpperCase()}...`
     : label;
 
-  const menuPosition = [
-    direction === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
-    align === 'left' ? 'left-0' : 'right-0',
-  ].join(' ');
+  const updateMenuPosition = useCallback(() => {
+    if (typeof window === 'undefined' || !triggerWrapRef.current) return;
+    const rect = triggerWrapRef.current.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 8;
+    const desiredWidth = fullWidth ? Math.max(196, rect.width) : 200;
+    const width = Math.min(desiredWidth, vw - margin * 2);
+
+    // Compute horizontal position and clamp strictly inside viewport bounds
+    const rawLeft = align === 'left' ? rect.left : rect.right - width;
+    const left = Math.max(margin, Math.min(rawLeft, vw - width - margin));
+
+    // Estimate menu height (~245px with Share PDF, ~195px without) and pick best vertical side
+    const estHeight = onSharePdf ? 250 : 200;
+    const spaceAbove = rect.top - margin;
+    const spaceBelow = vh - rect.bottom - margin;
+    const openUp =
+      direction === 'up'
+        ? spaceAbove >= estHeight || spaceAbove > spaceBelow
+        : spaceBelow < estHeight && spaceAbove > spaceBelow;
+
+    if (openUp) {
+      setMenuPos({
+        left,
+        bottom: Math.max(margin, vh - rect.top + 6),
+        width,
+      });
+    } else {
+      setMenuPos({
+        left,
+        top: Math.max(margin, rect.bottom + 6),
+        width,
+      });
+    }
+  }, [align, direction, fullWidth, onSharePdf]);
+
+  useEffect(() => {
+    if (!open) return;
+    updateMenuPosition();
+
+    const handleClose = () => setOpen(false);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', handleClose, true);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', handleClose, true);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [open, updateMenuPosition]);
 
   return (
-    <div className={`relative ${fullWidth ? 'w-full' : 'inline-block'}`}>
+    <div ref={triggerWrapRef} className={`relative ${fullWidth ? 'w-full' : 'inline-block'}`}>
       <Button
         type="button"
         variant={variant}
@@ -75,16 +138,20 @@ export function CvDownloadDropdown({
         )}
       </Button>
 
-      {open && (
+      {open && mounted && menuPos && createPortal(
         <>
           <div
-            className="fixed inset-0 z-40"
+            className="fixed inset-0 z-[75]"
             onClick={() => setOpen(false)}
           />
           <div
-            className={`absolute ${menuPosition} min-w-[180px] ${
-              fullWidth ? 'w-full' : 'w-48'
-            } rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-1 z-50 text-xs font-medium animate-in fade-in zoom-in-95`}
+            style={{
+              left: `${menuPos.left}px`,
+              top: menuPos.top !== undefined ? `${menuPos.top}px` : undefined,
+              bottom: menuPos.bottom !== undefined ? `${menuPos.bottom}px` : undefined,
+              width: `${menuPos.width}px`,
+            }}
+            className="fixed rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-1.5 z-[80] text-xs font-medium animate-in fade-in zoom-in-95"
           >
             {FORMAT_ITEMS.map((item) => (
               <button
@@ -96,11 +163,11 @@ export function CvDownloadDropdown({
                 }}
                 className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 text-slate-800 dark:text-slate-100"
               >
-                <span className="flex items-center gap-2 font-semibold">
+                <span className="flex items-center gap-2 font-semibold whitespace-nowrap">
                   {item.icon}
                   <span>{item.label}</span>
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono">{item.ext}</span>
+                <span className="text-[10px] text-slate-400 font-mono shrink-0">{item.ext}</span>
               </button>
             ))}
 
@@ -113,17 +180,17 @@ export function CvDownloadDropdown({
                     setOpen(false);
                     onSharePdf();
                   }}
-                  className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between text-primary-600 dark:text-primary-400 font-semibold"
+                  className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-2 text-primary-600 dark:text-primary-400 font-semibold whitespace-nowrap"
                 >
                   <span>Share PDF to Apps</span>
-                  <Share2 className="h-3.5 w-3.5" />
+                  <Share2 className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </>
             )}
           </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );
 }
-

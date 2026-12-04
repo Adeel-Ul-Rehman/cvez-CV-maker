@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { toastError, toastSuccess } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api-client';
-import { Sparkles, Check, RefreshCw, Layers } from 'lucide-react';
+import { Sparkles, Check, Layers } from 'lucide-react';
 import { CvContext } from '@/lib/schemas/ai';
 
 interface Suggestion {
@@ -25,6 +25,12 @@ interface ImproveSummaryModalProps {
   onApply: (text: string) => void;
 }
 
+const STYLE_LABELS: Record<Suggestion['style'], { label: string; variant: 'primary' | 'info' | 'success' }> = {
+  professional: { label: 'Professional', variant: 'primary' },
+  concise: { label: 'Concise', variant: 'info' },
+  'achievement-focused': { label: 'Achievement-Focused', variant: 'success' },
+};
+
 export function ImproveSummaryModal({
   isOpen,
   onClose,
@@ -36,7 +42,6 @@ export function ImproveSummaryModal({
   const [jobDescription, setJobDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [provider, setProvider] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (isOpen && !jobTitle && cvContext?.headline) {
@@ -44,12 +49,11 @@ export function ImproveSummaryModal({
     }
   }, [isOpen, cvContext?.headline, jobTitle]);
 
-  const hasContext = Boolean(
-    cvContext?.templateName ||
-    (cvContext?.experiences && cvContext.experiences.length > 0) ||
-    (cvContext?.education && cvContext.education.length > 0) ||
-    (cvContext?.skills && cvContext.skills.length > 0)
-  );
+  const contextItems = [
+    cvContext?.experiences?.length ? `${cvContext.experiences.length} Role${cvContext.experiences.length > 1 ? 's' : ''}` : '',
+    cvContext?.education?.length ? `${cvContext.education.length} Degree${cvContext.education.length > 1 ? 's' : ''}` : '',
+    cvContext?.skills?.length ? `${cvContext.skills.length} Skill${cvContext.skills.length > 1 ? 's' : ''}` : '',
+  ].filter(Boolean);
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -67,8 +71,7 @@ export function ImproveSummaryModal({
 
       if (res.data?.suggestions) {
         setSuggestions(res.data.suggestions);
-        setProvider(res.data.provider);
-        toastSuccess('Generated suggestions', 'Pick the summary that best highlights your value.');
+        toastSuccess('Summary options ready', 'Select one below to apply.');
       }
     } catch (err: any) {
       toastError(err.message || 'Failed to generate suggestions');
@@ -87,123 +90,95 @@ export function ImproveSummaryModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="AI Professional Summary Optimizer"
-      description="Refine or craft a high-impact executive summary tailored to your target role."
+      title="AI Improve Summary"
+      description="Generate or refine your CV summary."
       size="lg"
     >
       <div className="space-y-4">
-        {hasContext && (
-          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-primary-50 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-800 text-xs text-primary-800 dark:text-primary-300">
-            <Layers className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
-            <span>
-              <strong>Smart CV Context active:</strong>{' '}
-              {cvContext?.templateName ? `Template "${cvContext.templateName}" · ` : ''}
-              AI synthesizes your{' '}
-              {[
-                cvContext?.experiences?.length ? `${cvContext.experiences.length} experience(s)` : '',
-                cvContext?.education?.length ? `${cvContext.education.length} degree(s)` : '',
-                cvContext?.skills?.length ? `${cvContext.skills.length} skill(s)` : '',
-              ]
-                .filter(Boolean)
-                .join(', ') || 'entered CV details'}{' '}
-              into tailored summaries.
+        {contextItems.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-primary-600 dark:text-primary-400">
+              <Layers className="h-3.5 w-3.5" />
+              Using your CV:
             </span>
+            {contextItems.map((item) => (
+              <Badge key={item} variant="outline" size="sm">
+                {item}
+              </Badge>
+            ))}
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-3">
+        <div className="space-y-3">
           <Input
-            label="Target Job Title (Optional)"
-            placeholder="e.g. Senior Full Stack Engineer"
+            label="Target Role (Optional)"
+            placeholder="e.g. Full Stack Developer"
             value={jobTitle}
             onChange={(e) => setJobTitle(e.target.value)}
           />
           <Textarea
-            label="Target Job Description (Optional)"
-            placeholder="Paste job posting snippet to tailor keywords and skills..."
-            rows={3}
+            label="Job Details (Optional)"
+            placeholder="Paste key requirements to tailor keywords..."
+            rows={2}
             value={jobDescription}
             onChange={(e) => setJobDescription(e.target.value)}
           />
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <Button
-            variant="primary"
-            onClick={handleGenerate}
-            loading={loading}
-            leftIcon={<Sparkles className="h-4 w-4" />}
-          >
-            {suggestions.length > 0 ? 'Regenerate Suggestions' : 'Generate Suggestions'}
-          </Button>
-          {suggestions.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleGenerate}
-              disabled={loading}
-              leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            >
-              Retry
-            </Button>
-          )}
-        </div>
+        <Button
+          variant="ai"
+          size="md"
+          fullWidth
+          onClick={handleGenerate}
+          loading={loading}
+          leftIcon={<Sparkles className="h-4 w-4" />}
+        >
+          {suggestions.length > 0 ? 'Regenerate Summary Options' : 'Generate Summary Options'}
+        </Button>
 
         {loading && (
-          <div className="p-8 text-center bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-            <Spinner size="lg" className="mx-auto text-primary-600" />
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-              AI is crafting your tailored summaries...
+          <div className="py-8 px-4 text-center bg-slate-50 dark:bg-slate-950/50 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <Spinner size="md" className="mx-auto text-violet-600" />
+            <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300">
+              Writing summary options...
             </p>
           </div>
         )}
 
         {!loading && suggestions.length > 0 && (
-          <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Select a summary style:
+          <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Choose an Option
             </h4>
-            <div className="space-y-3">
-              {suggestions.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary-500 transition-all space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <Badge
-                      variant={
-                        item.style === 'achievement-focused'
-                          ? 'success'
-                          : item.style === 'concise'
-                          ? 'info'
-                          : 'primary'
-                      }
-                    >
-                      {item.style}
-                    </Badge>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleSelect(item.text)}
-                      leftIcon={<Check className="h-3.5 w-3.5" />}
-                    >
-                      Use this
-                    </Button>
+            <div className="space-y-2.5">
+              {suggestions.map((item, idx) => {
+                const styleMeta = STYLE_LABELS[item.style] || { label: item.style, variant: 'primary' as const };
+                return (
+                  <div
+                    key={idx}
+                    className="p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 hover:border-violet-400 transition-all space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant={styleMeta.variant} size="sm">
+                        {styleMeta.label}
+                      </Badge>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => handleSelect(item.text)}
+                        leftIcon={<Check className="h-3.5 w-3.5" />}
+                        className="h-7 px-3 text-xs shrink-0"
+                      >
+                        Apply
+                      </Button>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {item.text}
+                    </p>
                   </div>
-                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {item.text}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
-          </div>
-        )}
-
-        {provider && (
-          <div className="pt-2 text-right">
-            <span className="text-[11px] text-slate-400 font-mono">
-              Powered by {provider.toUpperCase()} AI
-            </span>
           </div>
         )}
       </div>

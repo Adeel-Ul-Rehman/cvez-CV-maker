@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { toastError } from '@/components/ui/toast';
+import { useLockBodyScroll } from '@/components/ui/modal';
 import { Menu, X, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
@@ -16,6 +17,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const { user, initialized } = useAppSelector((state) => state.auth);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  useLockBodyScroll(mobileDrawerOpen);
 
   useEffect(() => {
     if (initialized) {
@@ -37,9 +40,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Mobile Drawer */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-[70] lg:hidden flex overscroll-contain">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/75 backdrop-blur-md"
             onClick={() => setMobileDrawerOpen(false)}
           />
           <div className="relative z-10 w-72 max-w-[80vw]">

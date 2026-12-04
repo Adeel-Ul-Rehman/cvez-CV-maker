@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Container } from './container';
 import { Logo } from '../ui/logo';
+import { Mail } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -11,20 +12,30 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 text-center sm:text-left">
             <Logo size="sm" />
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              108+ free CV templates & AI builder · Made by{' '}
+              108+ free CV templates &amp; AI builder · Made by{' '}
               <Link href="/about" className="font-medium text-slate-700 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
                 Adeel Ul Rehman
               </Link>
             </span>
           </div>
 
-          <div className="flex items-center gap-6 text-sm text-slate-600 dark:text-slate-400">
-            <Link href="/templates" className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-6 text-sm text-slate-600 dark:text-slate-400">
+            <Link href="/templates" className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors whitespace-nowrap">
               Templates
             </Link>
-            <Link href="/about" className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+            <Link href="/about" className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors whitespace-nowrap">
               Creator
             </Link>
+            <Link href="/report-issue" className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors whitespace-nowrap">
+              Report an Issue
+            </Link>
+            <a
+              href="mailto:cvezcveasy@gmail.com"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 transition-colors whitespace-nowrap"
+            >
+              <Mail className="h-3.5 w-3.5 shrink-0 text-primary-600 dark:text-primary-400" />
+              <span>cvezcveasy@gmail.com</span>
+            </a>
           </div>
         </div>
 

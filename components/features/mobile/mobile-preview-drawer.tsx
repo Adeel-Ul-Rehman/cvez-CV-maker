@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Eye, X, Share2, ZoomIn, ZoomOut, ChevronUp } from 'lucide-react';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
 import { LiveCvCanvas } from '@/components/features/cv/live-cv-canvas';
+import { useLockBodyScroll } from '@/components/ui/modal';
 import { CvDownloadDropdown, type CvDownloadFormat } from '@/components/features/cv/cv-download-dropdown';
 
 interface MobilePreviewDrawerProps {
@@ -36,6 +37,8 @@ export function MobilePreviewDrawer({
   const [scale, setScale] = useState(0.48);
   const sheetRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef<number | null>(null);
+
+  useLockBodyScroll(isOpen);
 
   // Auto adjust initial scale to fit mobile screen width
   useEffect(() => {
@@ -126,7 +129,7 @@ export function MobilePreviewDrawer({
         <>
           {/* Backdrop */}
           <div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs animate-in fade-in"
+            className="fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-md overscroll-contain animate-in fade-in"
             onClick={() => setIsOpen(false)}
           />
 
@@ -134,7 +137,7 @@ export function MobilePreviewDrawer({
             ref={sheetRef}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="fixed inset-x-0 bottom-0 z-50 h-[88vh] rounded-t-3xl bg-slate-950 text-white shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
+            className="fixed inset-x-0 bottom-0 z-[75] h-[88vh] rounded-t-3xl bg-slate-950 text-white shadow-2xl flex flex-col overflow-hidden overscroll-contain animate-in slide-in-from-bottom duration-300"
           >
             {/* Sheet Handle & Header */}
             <div className="p-3 border-b border-slate-800 bg-slate-900/90 shrink-0">

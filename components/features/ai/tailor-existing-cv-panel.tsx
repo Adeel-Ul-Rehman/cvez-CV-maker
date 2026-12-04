@@ -623,19 +623,8 @@ export function TailorExistingCvPanel() {
                       Tap to choose or drag your CV here
                     </p>
                     <p className="text-xs text-slate-500">
-                      PDF, Word (.docx), or Photo/Screenshot of your CV · Max 6 MB
+                      Max size 6 MB
                     </p>
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-1.5 pt-1 text-[10px] text-slate-500">
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1">
-                      <FileText className="h-3 w-3 text-rose-500" /> PDF
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1">
-                      <FileText className="h-3 w-3 text-blue-500" /> DOCX
-                    </span>
-                    <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 inline-flex items-center gap-1">
-                      <ImageIcon className="h-3 w-3 text-emerald-500" /> PNG / JPG / WebP
-                    </span>
                   </div>
                 </>
               )}
@@ -657,17 +646,12 @@ export function TailorExistingCvPanel() {
 
         {/* Right: Target Job Description + Optional Notes */}
         <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="h-6 w-6 rounded-full bg-primary-600 text-white text-xs font-bold inline-flex items-center justify-center">
-                2
-              </span>
-              Paste Target Job Description
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              We&apos;ll match the best template and tailor your headline, summary, and bullets for this role.
-            </p>
-          </div>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span className="h-6 w-6 rounded-full bg-primary-600 text-white text-xs font-bold inline-flex items-center justify-center">
+              2
+            </span>
+            Target Job Description
+          </h2>
 
           <Textarea
             label="Job Description"
@@ -675,33 +659,29 @@ export function TailorExistingCvPanel() {
             required
             value={jobDescription}
             onChange={(e) => setJobDescription(e.target.value)}
-            placeholder="Paste the full job requirements, responsibilities, and qualifications here..."
+            placeholder="Paste job requirements and key responsibilities..."
           />
 
           <Input
-            label="Additional Updates (Optional)"
+            label="Additional Notes (Optional)"
             value={extraNotes}
             onChange={(e) => setExtraNotes(e.target.value)}
-            placeholder="e.g. Relocated to Dubai, available immediately, focus on React & Next.js"
+            placeholder="e.g. Relocated to Dubai, available immediately"
           />
         </div>
       </div>
 
       {/* Submit Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-        <p className="text-xs text-slate-500 flex items-center gap-1.5">
-          <Briefcase className="h-3.5 w-3.5 text-primary-500 shrink-0" />
-          <span>Strictly truthful tailoring — zero fabricated experience or fake skills.</span>
-        </p>
-
+      <div className="flex justify-end pt-1">
         <Button
           type="submit"
-          variant="primary"
+          variant="ai"
           size="lg"
           loading={analyzing}
           leftIcon={analyzing ? undefined : <Sparkles className="h-4 w-4" />}
+          className="w-full sm:w-auto"
         >
-          {analyzing ? 'Verifying CV & Tailoring...' : 'Verify CV & Generate Tailored Draft'}
+          {analyzing ? 'Verifying & Tailoring...' : 'Verify & Tailor CV'}
         </Button>
       </div>
 

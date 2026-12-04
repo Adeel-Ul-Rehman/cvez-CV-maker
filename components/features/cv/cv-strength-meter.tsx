@@ -78,7 +78,7 @@ export function CvStrengthMeter({
       {popoverOpen && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/20 sm:bg-transparent"
+            className="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-md sm:bg-transparent sm:backdrop-blur-none"
             onClick={() => setPopoverOpen(false)}
           />
           <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 text-left">

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useLockBodyScroll } from '@/components/ui/modal';
 import { toastSuccess, toastError, toastInfo } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 import {
@@ -174,6 +175,7 @@ function JobsPageContent() {
 
   const [selectedJob, setSelectedJob] = useState<MatchedJob | null>(null);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  useLockBodyScroll(mobileDetailOpen && Boolean(selectedJob));
   const [settingsOpen, setSettingsOpen] = useState(initialTab === 'settings');
   const [pendingMatcherState, setPendingMatcherState] = useState<boolean | null>(null);
 
@@ -862,7 +864,12 @@ function JobsPageContent() {
 
       {/* MOBILE SLIDE-UP JOB DETAIL SHEET */}
       {mobileDetailOpen && selectedJob && (
-        <div className="fixed inset-0 z-50 lg:hidden flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
+        <div
+          className="fixed inset-0 z-[70] lg:hidden flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-md overscroll-contain animate-in fade-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileDetailOpen(false);
+          }}
+        >
           <div className="w-full max-w-xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">

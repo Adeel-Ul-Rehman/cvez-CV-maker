@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logoutUser } from '@/store/slices/authSlice';
-import { LayoutDashboard, FileText, User, LogOut, PlusCircle, Shield, Info, Briefcase } from 'lucide-react';
+import { LayoutDashboard, FileText, User, LogOut, PlusCircle, Shield, Info, Briefcase, LifeBuoy } from 'lucide-react';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +20,7 @@ export function AppSidebar() {
     { label: 'Browse Templates', href: '/templates', icon: FileText },
     { label: 'Account Profile', href: '/account', icon: User },
     { label: 'About Creator', href: '/about', icon: Info },
+    { label: 'Report an Issue', href: '/report-issue', icon: LifeBuoy },
   ];
 
   if (user?.role === 'admin') {

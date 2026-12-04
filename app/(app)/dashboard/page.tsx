@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useLockBodyScroll } from '@/components/ui/modal';
 import { toastSuccess, toastError, toastInfo } from '@/components/ui/toast';
 import { formatDate } from '@/lib/utils';
 import { CvPreviewFrame } from '@/components/features/cv/cv-preview-frame';
@@ -60,6 +61,8 @@ export default function DashboardPage() {
   const [matchedJobCount, setMatchedJobCount] = useState(0);
   const [togglingJobs, setTogglingJobs] = useState(false);
   const [confirmJobsToggleOpen, setConfirmJobsToggleOpen] = useState(false);
+
+  useLockBodyScroll(Boolean(mobileSheetCv));
 
   const fetchCvs = async () => {
     try {
@@ -204,19 +207,19 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link href="/cv/new?mode=tailor">
                 <Button
                   variant="primary"
                   size="sm"
                   leftIcon={<Wand2 className="h-4 w-4" />}
-                  className="bg-violet-600 hover:bg-violet-700 dark:bg-violet-600 dark:hover:bg-violet-500 text-white border-0 shadow-sm shadow-violet-600/20"
+                  className="bg-violet-600 hover:bg-violet-700 dark:bg-violet-600 dark:hover:bg-violet-500 text-white border-0 shadow-sm shadow-violet-600/20 whitespace-nowrap"
                 >
                   Tailor Old CV
                 </Button>
               </Link>
               <Link href="/cv/new">
-                <Button variant="primary" size="sm" leftIcon={<PlusCircle className="h-4 w-4" />}>
+                <Button variant="primary" size="sm" leftIcon={<PlusCircle className="h-4 w-4" />} className="whitespace-nowrap">
                   New CV
                 </Button>
               </Link>
@@ -238,12 +241,12 @@ export default function DashboardPage() {
       {/* CV JOB MATCHER QUICK TOGGLE STRIP */}
       {!loading && cvs.length > 0 && jobPrefs && (
         <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_3px_0_rgb(15_23_42/0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
             <div className="h-10 w-10 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
               <Briefcase className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
                 <p className="text-sm font-bold text-slate-900 dark:text-white">
                   Smart CV Job Matcher
                 </p>
@@ -259,65 +262,21 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 self-end sm:self-center">
+          <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
             <Button
               variant="outline"
               size="sm"
               loading={togglingJobs}
               onClick={() => setConfirmJobsToggleOpen(true)}
+              className="whitespace-nowrap"
             >
               {jobPrefs.enabled ? 'Turn Off' : 'Turn On'}
             </Button>
             <Link href="/jobs">
-              <Button variant="primary" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+              <Button variant="primary" size="sm" rightIcon={<ArrowRight className="h-3.5 w-3.5" />} className="whitespace-nowrap">
                 {matchedJobCount > 0 ? `View Jobs (${matchedJobCount})` : 'Open Jobs'}
               </Button>
             </Link>
-          </div>
-        </div>
-      )}
-
-      {/* QUICK ONBOARDING GUIDE FOR FIRST-TIME USERS */}
-      {!loading && cvs.length <= 1 && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-slate-900 dark:text-white font-semibold text-xs sm:text-sm">
-              <Sparkles className="h-4 w-4 text-primary-600 dark:text-primary-400" />
-              <span>Quick Start Guide</span>
-            </div>
-            <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">3 simple steps</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800/80">
-              <div className="h-6 w-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-primary-600 font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                1
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Select Template</p>
-                <p className="text-[11px] text-slate-500 truncate">108+ ATS &amp; modern layouts</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800/80">
-              <div className="h-6 w-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-primary-600 font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                2
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Enhance with AI</p>
-                <p className="text-[11px] text-slate-500 truncate">Auto-fill &amp; STAR bullets</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800/80">
-              <div className="h-6 w-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-primary-600 font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                3
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Export &amp; Match</p>
-                <p className="text-[11px] text-slate-500 truncate">PDF, Word &amp; job alerts</p>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -367,10 +326,10 @@ export default function DashboardPage() {
                     </Link>
 
                     {/* Status Badge */}
-                    <div className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 pointer-events-none">
+                    <div className="absolute top-1.5 left-1.5 right-1.5 sm:top-2.5 sm:left-2.5 sm:right-auto pointer-events-none">
                       {!isCompleted ? (
-                        <Badge variant="warning" className="text-[9px] sm:text-xs px-1.5 py-0 bg-amber-500 text-white shadow-xs font-semibold">
-                          Step {currentStep}/10 (Draft)
+                        <Badge variant="warning" className="text-[9px] sm:text-xs px-1.5 py-0 bg-amber-500 text-white shadow-xs font-semibold max-w-full truncate">
+                          Step {currentStep}/10<span className="hidden sm:inline">&nbsp;(Draft)</span>
                         </Badge>
                       ) : cv.is_public ? (
                         <Badge variant="success" className="text-[9px] sm:text-xs px-1.5 py-0 shadow-xs">Public</Badge>
@@ -401,13 +360,13 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Mobile Actions (Compact 2-col card bar + bottom sheet) */}
-                <div className="sm:hidden p-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1">
+                <div className="sm:hidden p-1.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-1">
                   <Link href={primaryTargetUrl} className="flex-1 min-w-0">
                     <Button
                       variant={isCompleted ? 'primary' : 'secondary'}
                       size="sm"
                       fullWidth
-                      className={`text-[11px] px-1.5 h-8 font-semibold truncate ${
+                      className={`text-[11px] px-1.5 h-8 font-semibold truncate whitespace-nowrap ${
                         !isCompleted ? 'bg-amber-500 hover:bg-amber-600 text-white' : ''
                       }`}
                     >
@@ -438,7 +397,7 @@ export default function DashboardPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setMobileSheetCv(cv)}
-                    className="h-8 w-8 p-0 text-slate-600 dark:text-slate-300 shrink-0"
+                    className="h-8 w-7 p-0 text-slate-600 dark:text-slate-300 shrink-0"
                     aria-label="More actions"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
@@ -526,21 +485,21 @@ export default function DashboardPage() {
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link href="/templates" className="block">
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary-500 transition-colors flex items-center justify-between">
-              <div>
-                <p className="font-semibold text-sm text-slate-900 dark:text-white">Explore Resume Templates</p>
-                <p className="text-xs text-slate-500">Browse 108+ ATS, executive, regional, and photo layouts</p>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary-500 transition-colors flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-slate-900 dark:text-white truncate">Explore Resume Templates</p>
+                <p className="text-xs text-slate-500 truncate">Browse 108+ ATS, executive, regional &amp; photo layouts</p>
               </div>
-              <ExternalLink className="h-4 w-4 text-slate-400" />
+              <ExternalLink className="h-4 w-4 text-slate-400 shrink-0" />
             </div>
           </Link>
           <Link href="/cv/new" className="block">
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary-500 transition-colors flex items-center justify-between">
-              <div>
-                <p className="font-semibold text-sm text-slate-900 dark:text-white">Launch Guided Resume Wizard</p>
-                <p className="text-xs text-slate-500">Step-by-step assistant with real-time AI bullet suggestions</p>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary-500 transition-colors flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-sm text-slate-900 dark:text-white truncate">Launch Guided Resume Wizard</p>
+                <p className="text-xs text-slate-500 truncate">Step-by-step assistant with smart AI suggestions</p>
               </div>
-              <ExternalLink className="h-4 w-4 text-slate-400" />
+              <ExternalLink className="h-4 w-4 text-slate-400 shrink-0" />
             </div>
           </Link>
         </div>
@@ -548,7 +507,10 @@ export default function DashboardPage() {
 
       {/* MOBILE BOTTOM ACTION SHEET (ZERO CLIPPING) */}
       {mobileSheetCv && (
-        <div className="fixed inset-0 z-50 sm:hidden flex items-end justify-center bg-slate-950/60 backdrop-blur-xs animate-in fade-in" onClick={() => setMobileSheetCv(null)}>
+        <div
+          className="fixed inset-0 z-[70] sm:hidden flex items-end justify-center bg-slate-950/65 backdrop-blur-md overscroll-contain animate-in fade-in"
+          onClick={() => setMobileSheetCv(null)}
+        >
           <div
             className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pb-6 space-y-2"
             onClick={(e) => e.stopPropagation()}
